@@ -1,5 +1,5 @@
 /* Live-Quiz – ergänzt app/styles.css (Typesafe-Stil) */
-:root { --quiz-css: 19; }
+:root { --quiz-css: 20; }
 .qz { max-width: 560px; margin: 0 auto; padding: calc(var(--safe-t) + 14px) var(--gutter) calc(var(--safe-b) + 60px); animation: enter .35s var(--ease) both; }
 .qz.still { animation: none; }
 .qz .row > .btn.sm { flex: 1 1 calc(50% - 10px); }
@@ -352,3 +352,14 @@ body.ov-open { overflow: hidden; }
 .qz .num-edit .field { min-width: 0; }
 .qz .num-edit .input { width: 100%; min-height: 46px; }
 @media (max-width: 360px) { .qz .num-edit { grid-template-columns: 1fr; } }
+
+/* Anti-Cheat (Fenster/App verlassen -> -1 Punkt) */
+.qz .rankbar .rk-pen { display: inline-block; margin-left: 4px; padding: 2px 6px; background: var(--bad); color: #fff; font: 700 12px/1 var(--mono); vertical-align: 2px; }
+.qz .rankbar.pen-hit { box-shadow: inset 0 -3px 0 #FF7B8E; }
+.qz .ac-warn { margin-top: 10px; border-width: 2px; }
+.qz .ac-info:not(:empty) { margin-top: 6px; padding: 8px 10px; border: 2px solid var(--ink); background: var(--pink-soft); font-size: 14.5px; line-height: 1.35; }
+.qz .pen-num { color: var(--bad); font-weight: 800; }
+.qz .pop.pen { color: #FF7B8E; font-size: calc(5px * var(--s) + 8px); animation-duration: 1.4s; }
+.qz .runner.pen { animation: rpen .45s ease-out 2; }
+.qz .lane.has-pen .okc { color: #FFB8C4; font-weight: 700; }
+@keyframes rpen { 0%, 100% { filter: none; } 40% { filter: drop-shadow(0 0 8px #FF4D6D); transform: translateX(-6px); } }

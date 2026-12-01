@@ -38,7 +38,10 @@
 
   const slotHtml = (p, k, o) => {
     if (!p) return `<div class="cer-slot s${k + 1} none"><div class="cer-blk"><b>${k + 1}</b></div></div>`;
-    const extra = p.bn ? `${p.ok} richtig + ${p.bn} Bonus` : `${p.ok} von ${o.n} richtig`;
+    const parts = [p.bn || p.pen ? `${p.ok} richtig` : `${p.ok} von ${o.n} richtig`];
+    if (p.bn) parts.push(`+ ${p.bn} Bonus`);
+    if (p.pen) parts.push(`− ${p.pen} Abzug`);
+    const extra = parts.join(" ");
     return `<div class="cer-slot s${k + 1} pre" data-k="${k}" data-i="${p.i}">
       ${k === 0 ? `<svg class="cer-crown" viewBox="0 0 9 6" width="54" height="36" aria-hidden="true"><path d="M0 6V1l2 2 2.5-3L7 3l2-2v5z" fill="#FFD84D" stroke="#1E1E1E" stroke-width=".7" stroke-linejoin="round"/></svg>` : ""}
       <div class="cer-horse" aria-hidden="true"></div>

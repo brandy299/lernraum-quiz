@@ -25,6 +25,8 @@ create table if not exists quiz_rooms (
 );
 
 alter table quiz_rooms add column if not exists bonus boolean not null default false;
+-- Anti-Cheat: Verlassen von Fenster/App während des laufenden Quiz zieht direkt 1 Punkt ab
+alter table quiz_rooms add column if not exists anticheat boolean not null default true;
 -- Quiz auf Zeit: Zeitlimit in Sekunden (leer = unbegrenzt), Startzeit wird beim Start durch die Lehrkraft gesetzt
 alter table quiz_rooms add column if not exists time_limit int;
 alter table quiz_rooms add column if not exists started_at timestamptz;
@@ -41,6 +43,8 @@ create table if not exists quiz_players (
 
 -- Spielstand des Warteraum-Spiels (nur Zahl, nur zum Spitznamen, nur im Warteraum)
 alter table quiz_players add column if not exists game_best int not null default 0;
+-- Anti-Cheat: Anzahl der Punktabzüge (nur Zahl, verschwindet mit dem Raum nach 24 h)
+alter table quiz_players add column if not exists penalties int not null default 0;
 
 create table if not exists quiz_answers (
   player_id uuid not null references quiz_players(id) on delete cascade,
@@ -168,7 +172,7 @@ begin
   v_tok := replace(gen_random_uuid()::text, '-', '');
   insert into quiz_players(code, nick, token) values (p_code, v_nick, v_tok) returning id into v_id;
   return jsonb_build_object('pid', v_id, 'token', v_tok, 'nick', v_nick, 'title', r.title,
-                            'questions', quiz_strip(r.questions), 'status', r.status);
+                            'questions', quiz_strip(r.questions), 'status', r.status, 'anticheat', r.anticheat);
 end $$;
 
 -- Antworten (Schüler/in) --------------------------------------------------
@@ -227,12 +231,12 @@ end $$;
 -- Stand abfragen (Schüler/in: Wiedereinstieg + Raum beendet?) ------------------
 create or replace function quiz_player_state(p_code text, p_pid uuid, p_token text)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare r quiz_rooms; v_answers jsonb;
+declare r quiz_rooms; v_answers jsonb; v_pen int;
 begin
   select * into r from quiz_rooms where code = p_code;
   if not found then raise exception 'NO_ROOM'; end if;
-  if not exists (select 1 from quiz_players where id = p_pid and code = p_code and token = p_token) then
-    raise exception 'NO_PLAYER'; end if;
+  select penalties into v_pen from quiz_players where id = p_pid and code = p_code and token = p_token;
+  if not found then raise exception 'NO_PLAYER'; end if;
   select coalesce(jsonb_agg(jsonb_build_object(
            'q', a.q, 'ok', a.ok, 'given', a.given,
            'a', case when r.questions->a.q->>'t' = 'text' then r.questions->a.q->'a'->0 else r.questions->a.q->'a' end,
@@ -241,7 +245,8 @@ begin
   return jsonb_build_object('status', r.status, 'title', r.title,
                             'questions', quiz_strip(r.questions), 'answers', v_answers,
                             'count', (select count(*) from quiz_players where code = p_code),
-                            'tl', r.time_limit, 'left', quiz_left(r), 'ge', r.game_event);
+                            'tl', r.time_limit, 'left', quiz_left(r), 'ge', r.game_event,
+                            'anticheat', r.anticheat, 'pen', v_pen);
 end $$;
 
 -- Live-Stand (Lehrkraft) ------------------------------------------------------
@@ -252,7 +257,7 @@ begin
   select * into r from quiz_rooms where code = p_code and secret = p_secret;
   if not found then raise exception 'NO_ROOM'; end if;
   select coalesce(jsonb_agg(jsonb_build_object(
-      'id', p.id, 'nick', p.nick, 'gs', p.game_best,
+      'id', p.id, 'nick', p.nick, 'gs', p.game_best, 'pen', p.penalties,
       'bn', (select count(*) from quiz_answers a where a.player_id = p.id and a.bonus),
       'lt', (select round(extract(epoch from (max(a.at) - coalesce(r.started_at, r.created_at)))::numeric, 2) from quiz_answers a where a.player_id = p.id and a.ok),
       'r', (select jsonb_agg((select a.ok from quiz_answers a where a.player_id = p.id and a.q = g) order by g)
@@ -261,7 +266,7 @@ begin
   into v_players from quiz_players p where p.code = p_code;
   return jsonb_build_object('status', r.status, 'title', r.title, 'questions', r.questions,
                             'players', v_players, 'created', r.created_at, 'bonus', r.bonus,
-                            'tl', r.time_limit, 'left', quiz_left(r));
+                            'anticheat', r.anticheat, 'tl', r.time_limit, 'left', quiz_left(r));
 end $$;
 
 -- Zuschauer-Ansicht für fertige Schüler/innen: nur Spitzname und Fortschritt, keine Antworten ------
@@ -274,7 +279,7 @@ begin
   if not exists (select 1 from quiz_players where id = p_pid and code = p_code and token = p_token) then
     raise exception 'NO_PLAYER'; end if;
   select coalesce(jsonb_agg(jsonb_build_object(
-      'id', p.n::text, 'me', p.id = p_pid, 'nick', p.nick,
+      'id', p.n::text, 'me', p.id = p_pid, 'nick', p.nick, 'pen', p.penalties,
       'done', (select count(*) from quiz_answers a where a.player_id = p.id),
       'ok', (select count(*) from quiz_answers a where a.player_id = p.id and a.ok),
       'bn', (select count(*) from quiz_answers a where a.player_id = p.id and a.bonus),
@@ -282,7 +287,8 @@ begin
     ) order by p.n), '[]'::jsonb)
   into v_players
   from (select q.*, row_number() over (order by q.joined_at) as n from quiz_players q where q.code = p_code) p;
-  return jsonb_build_object('status', r.status, 'n', jsonb_array_length(r.questions), 'bonus', r.bonus, 'players', v_players,
+  return jsonb_build_object('status', r.status, 'n', jsonb_array_length(r.questions), 'bonus', r.bonus,
+                            'anticheat', r.anticheat, 'players', v_players,
                             'tl', r.time_limit, 'left', quiz_left(r));
 end $$;
 
@@ -314,6 +320,39 @@ returns void language plpgsql security definer set search_path = public as $$
 begin
   update quiz_rooms set bonus = coalesce(p_bonus, false) where code = p_code and secret = p_secret;
   if not found then raise exception 'NO_ROOM'; end if;
+end $$;
+
+create or replace function quiz_set_anticheat(p_code text, p_secret text, p_anticheat boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  update quiz_rooms set anticheat = coalesce(p_anticheat, false) where code = p_code and secret = p_secret;
+  if not found then raise exception 'NO_ROOM'; end if;
+end $$;
+
+-- Anti-Cheat: Fenster/App während des laufenden Quiz verlassen -> direkt 1 Punkt Abzug
+create or replace function quiz_penalize(p_code text, p_pid uuid, p_token text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare r quiz_rooms; v_pen int; v_done int;
+begin
+  select * into r from quiz_rooms where code = p_code;
+  if not found then raise exception 'NO_ROOM'; end if;
+  select penalties into v_pen from quiz_players where id = p_pid and code = p_code and token = p_token;
+  if not found then raise exception 'NO_PLAYER'; end if;
+  if r.status <> 'open' or not r.anticheat then
+    return jsonb_build_object('pen', v_pen, 'applied', false);
+  end if;
+  if r.time_limit is not null and r.started_at is not null
+     and now() > r.started_at + (r.time_limit + 3) * interval '1 second' then
+    return jsonb_build_object('pen', v_pen, 'applied', false);
+  end if;
+  select count(*) into v_done from quiz_answers where player_id = p_pid;
+  if v_done >= jsonb_array_length(r.questions) then
+    return jsonb_build_object('pen', v_pen, 'applied', false);
+  end if;
+  update quiz_players set penalties = least(penalties + 1, 999)
+   where id = p_pid and code = p_code and token = p_token
+   returning penalties into v_pen;
+  return jsonb_build_object('pen', v_pen, 'applied', true);
 end $$;
 
 -- Goldrausch für alle (nur im Warteraum): erhöht den Zähler, die Handys starten den Münzregen
@@ -370,6 +409,8 @@ grant execute on function
   quiz_watch_state(text, uuid, text),
   quiz_set_status(text, text, text),
   quiz_set_bonus(text, text, boolean),
+  quiz_set_anticheat(text, text, boolean),
+  quiz_penalize(text, uuid, text),
   quiz_set_time(text, text, int),
   quiz_game_rush(text, text),
   quiz_remove_player(text, text, uuid),
