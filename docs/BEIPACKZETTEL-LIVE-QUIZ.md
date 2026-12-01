@@ -95,27 +95,26 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ---
 
-## Das Warte-Spiel „Hürdenritt“ (Level, Gegner, Power-ups)
+## Das Warte-Spiel „Hürdenritt 2.0“ (neu: Arcade-Steuerung, ⚡ Boost, 6 Welten & Skins)
 
-![Spiel-Start](img/19-spiel-start.jpg)
+![Hürdenritt 2.0 mit Arcade-Steuerung](img/27-spiel-v2-steuerung.jpg) ![Aktiver ⚡ Boost 2× Punkte](img/28-spiel-v2-boost.jpg)
 
-- **Steuerung:** Rechts aufs Bild tippen = springen (halten = höher). **Links tippen = rutschen.** In der Luft bringt dich links tippen schnell nach unten. Nach unten wischen geht auch. Am Computer: Leertaste und Pfeil runter.
-- Am Anfang zeigt das Spiel die beiden Tipp-Zonen:
-
-![Tipp-Zonen](img/20-spiel-zonen.jpg)
-
-- **Level:** Reite bis zur **Zielflagge**. Dann kommt das nächste Level in einer neuen Welt (Steppe, Stadt, Cyberpunk, Weltraum), dazu +50 Punkte und ein Herz. Oben links stehen Level und ein Balken bis zur Flagge.
-- **Hindernisse und Gegner:**
-  - **Hängender Balken** (mit Pfeil ↓): nur drunter durchrutschen.
-  - **Sprungfeder:** draufreiten, dann fliegt das Pferd sehr hoch, oben hängen Münzen.
+- **Direkte Steuerung:** Unter dem Spielfeld liegen drei große Knöpfe (**↓ Rutschen** · **⚡ Boost** · **↑ Springen**), sodass deine Daumen das Spielfeld nicht verdecken (Tippen/Wischen direkt im Bild geht weiterhin). Am Computer: `Leertaste`/`↑`/`W` = springen, `↓`/`S` = rutschen/stampfen, `Shift`/`→`/`E` = Boost. Kurzes Tippen springt flach und knackig, Halten springt hoch.
+- **⚡ Boost (schneller + 2× Punkte!):** Münzen, Gegner-Stomps, Boost-Ringe und Drunterrutschen laden den Boost-Knopf auf. Ab 35 % Ladung leuchtet er auf: Tippen startet den Turbo (**+42 % Tempo**, dafür **doppelte Punkte auf alles**!). Nochmal tippen bremst jederzeit wieder ab.
+- **Sturzflug-Stampfer & Combo:** In der Luft `↓` drücken lässt das Pferd schnell nach unten stampfen – damit zerschmetterst du sogar **Holzkisten** (+30 Pkt, im Boost +60!). Mehrere Stomps/Boost-Ringe in Folge bringen einen **Combo-Multiplikator (×2 bis ×4)**.
+- **6 Welten:** Reite bis zur **Zielflagge** (+50 Pkt, +1 Herz) und wechsle durch **Steppe → Wüste → Stadt → Cyberpunk → Vulkan → Weltraum**.
+- **Hindernisse, Ringe & Gegner:**
+  - **Boost-Ringe** in der Luft: durchspringen gibt Extrapunkte und +35 % Boost-Ladung.
+  - **Hängender Balken** (mit Pfeil ↓): drunter durchrutschen.
+  - **Sprungfeder:** fliegt sehr hoch, oben hängen Münzen.
   - **Rollendes Fass:** drüberspringen, nicht draufspringen.
-  - **Frosch** hüpft, **Sturzvogel** stürzt herab: beide kann man von oben anspringen (+25).
-  - Dazu bewegte Plattformen, Kisten, Zäune, Abgründe und die bekannten Gegner.
-- **Power-ups** (in Blasen): **Magnet** zieht Münzen an, **Schild** fängt einen Treffer ab, **Stern** macht kurz unverwundbar, **Doppelsprung** erlaubt einen zweiten Sprung in der Luft. Oben rechts siehst du, wie lange sie noch halten.
-- **Missionen:** Unter dem Spiel stehen drei Aufgaben, z. B. „3× unter Balken rutschen“. Jede geschaffte Mission gibt +100.
-- **Goldrausch:** Ab und zu regnet es sieben Sekunden lang Münzen. Die Lehrkraft kann ihn auch für alle auslösen.
-- Immer noch **ohne Ton**.
+  - **Frosch** & **Sturzvogel:** von oben anspringen (+25, mit Combo/Boost deutlich mehr).
+  - Dazu bewegte Plattformen, Kisten, Zäune, Abgründe (im Vulkan mit glühender Lava) und die bekannten Gegner.
+- **Power-ups** (in Blasen): **Magnet**, **Schild**, **Stern** (unverwundbar) und **Doppelsprung**.
+- **Freischaltbare Spezial-Pferde (nur lokal auf deinem Handy):** Neben den 5 Grundfarben schaltest du über deinen Rekord **🦄 Einhorn** (400 Pkt), **✨ Goldpferd** (1.000 Pkt) und **⚡ Cyber-Ross** (1.800 Pkt) frei.
+- **Missionen & Goldrausch:** Drei Aufgaben pro Runde (je +100) und zufälliger oder von der Lehrkraft ausgelöster Münzregen. Immer noch **ohne Ton**.
 
+![Freigeschaltete Skins & Einhorn](img/29-spiel-v2-skins.jpg)
 ![Level 1 Steppe](img/21-spiel-welt-1.jpg) ![Level 2 Stadt](img/21-spiel-welt-2.jpg)
 ![Level 3 Cyberpunk](img/21-spiel-welt-3.jpg) ![Level 4 Weltraum](img/21-spiel-welt-4.jpg)
 ![Goldrausch](img/23-spiel-goldrausch.jpg)
@@ -137,6 +136,7 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ## Für die Technik (Wartung)
 
+- **Neu (01.12.2026): Hürdenritt 2.0 (kein SQL nötig).** Rein clientseitig in `game.js` und `quiz.css` (`--quiz-css: 21`, `CSS_NEED = "21"`, `?v=20261201b`): echtes Multitouch + Arcade-Knöpfe unter dem Spielfeld, aktivierbarer ⚡-Boost (+42 % Tempo, 2× Punkte), 6 Welten (neu: Wüste & Vulkan), weicher 6-Bänder-Himmel, Combo-System, Boost-Ringe, Sturzflug-Stampfer gegen Kisten und lokal freischaltbare Skins.
 - **Neu (01.12.2026): Anti-Cheat. SQL muss in Supabase ausgeführt werden** (`supabase/quiz.sql`, wiederholbar). Neue Spalten `quiz_rooms.anticheat` (Standard `true`) und `quiz_players.penalties` (Standard `0`) sowie die Funktionen `quiz_set_anticheat` und `quiz_penalize`. Keine neuen personenbezogenen Daten (nur ein Punktabzug-Zähler am Spitznamen, verschwindet nach 24 h mit dem Raum). Ohne das SQL funktioniert der Anti-Cheat-Knopf bzw. der Punktabzug auf dem Server noch nicht.
 - **Neu (28.11.2026): Spiel-Paket. SQL muss in Supabase ausgeführt werden** (`supabase/quiz.sql`, wiederholbar). Neue Spalte `quiz_rooms.game_event` und Funktion `quiz_game_rush` für „Goldrausch für alle“. Ohne das SQL läuft alles, nur der Goldrausch-Knopf meldet einen Fehler. Test und Screenshots: `node docs/tools/spiel-screenshots.js`.
 - **Neu (25.11.2026): Fragetyp Zahl. SQL muss in Supabase ausgeführt werden** (`supabase/quiz.sql`, wiederholbar). Neue Hilfsfunktionen `quiz_num_cands` und `quiz_num_ok`, `quiz_answer` bewertet Fragen mit `t: "num"`. Ohne das SQL würden Zahlenantworten auf dem Server meist als falsch gewertet. Datenformat: `{ "t": "num", "q": "…", "a": 1250.5, "d": 0.01, "dp": false, "unit": "€", "e": "…" }` (`d` = erlaubte Abweichung, `dp: true` = Abweichung in Prozent). Keine neuen personenbezogenen Daten.
