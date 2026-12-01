@@ -65,7 +65,7 @@
   const HORSE = ["#8B5A2B", "#F386A1", "#E9E9E6", "#555555", "#D9A21B", "#C1354F", "#3B82C4", "#0A8F57", "#9B5DE5", "#FF8C42"];
   const JOCKEY = ["#C1354F", "#3B82C4", "#FFD84D", "#0A8F57", "#9B5DE5", "#FF8C42", "#F386A1", "#1E1E1E", "#E9E9E6", "#4DD0E1"];
 
-  const stp = (p) => p.ok + (p.bn || 0);   /* Schritte = richtige Antworten + Aufholbonus (falsche Antworten bewegen nicht) */
+  const stp = (p) => (p.ok || 0) + (p.bn || 0) - (p.pen || 0);   /* Schritte = richtige Antworten + Aufholbonus − Anti-Cheat-Abzüge */
   const sig = (ps, n, o) => `${n}|${o.hide}|${o.beamer}|${ps.length > 10}|` + ps.map((p) => p.id).join(",");
 
   function html(ps, n, o) {
@@ -118,29 +118,38 @@
   function update(box, ps, n, o) {
     if (!box) return;
     box.classList.toggle("detail", !!o.detail);
-    const S = box._s || (box._s = { prev: {}, ok: {}, fin: [], rank: {}, first: true, run: {} });
+    const S = box._s || (box._s = { prev: {}, ok: {}, pen: {}, fin: [], rank: {}, first: true, run: {} });
     ps.forEach((p) => {
       const lane = box.querySelector(`.lane[data-id="${CSS.escape(p.id)}"]`); if (!lane) return;
       const runner = lane.querySelector(".runner"), dirt = lane.querySelector(".dirt");
       const pn = lane.querySelector(".plate span"), pname = o.hide ? `SuS ${p.i + 1}` : p.nick;
       if (pn && pn.textContent !== pname) pn.textContent = pname;
-      const old = S.ok[p.id] ?? 0;
-      const steps = stp(p);
-      runner.style.setProperty("--p", n ? Math.min(1, steps / n) : 0);
+      const old = S.ok[p.id] ?? 0, oldPen = S.pen[p.id] ?? 0;
+      const steps = stp(p), pen = p.pen || 0;
+      runner.style.setProperty("--p", n ? Math.max(0, Math.min(1, steps / n)) : 0);
       lane.querySelector(".num").textContent = steps;
-      const sm = lane.querySelector(".lsc small"); if (sm) sm.textContent = o.bonus ? " Pkt" : `/${n}`;   /* mit Aufholbonus kann man mehr Punkte als Fragen haben */
-      lane.querySelector(".okc").textContent = o.detail ? `${p.ok} ✓ · ${p.done}` : o.bonus ? `${p.ok} richtig` : `${p.done} Antw.`;
+      const sm = lane.querySelector(".lsc small"); if (sm) sm.textContent = o.bonus || pen > 0 ? " Pkt" : `/${n}`;   /* mit Bonus/Abzug weicht die Punktzahl von den Fragen ab */
+      lane.querySelector(".okc").textContent = pen > 0
+        ? `${p.ok} ✓ · −${pen}`
+        : o.detail ? `${p.ok} ✓ · ${p.done}` : o.bonus ? `${p.ok} richtig` : `${p.done} Antw.`;
+      lane.classList.toggle("has-pen", pen > 0);
       lane.querySelectorAll(".dots i").forEach((d, k) => { d.className = p.r[k] === true ? "ok" : p.r[k] === false ? "no" : ""; });
-      if (steps > old && !S.first) {
+      if (pen > oldPen && !S.first) {
+        const dp = pen - oldPen;
+        const pop = el("pop pen", runner, `−${dp}`);
+        runner.classList.add("pen");
+        setTimeout(() => { runner.classList.remove("pen"); pop.remove(); }, 1400);
+        toast(box, `${pname}: Fenster verlassen (−${dp})`);
+      } else if (steps > old && !S.first) {
         const inc = steps - old;
         runner.classList.add("run"); clearTimeout(S.run[p.id]);
         S.run[p.id] = setTimeout(() => runner.classList.remove("run"), 1150);
-        for (let k = 0; k < 4; k++) { const d = el("dust", dirt); d.style.left = `calc(${n ? old / n : 0} * (100% - var(--w) - 22px) + 12px + ${k * 6}px)`; d.style.animationDelay = `${k * .07}s`; setTimeout(() => d.remove(), 1100); }
+        for (let k = 0; k < 4; k++) { const d = el("dust", dirt); d.style.left = `calc(${n ? Math.max(0, old) / n : 0} * (100% - var(--w) - 22px) + 12px + ${k * 6}px)`; d.style.animationDelay = `${k * .07}s`; setTimeout(() => d.remove(), 1100); }
         const pop = el("pop", runner, inc > 1 ? `TURBO +${inc}` : "+1"); pop.style.animationDelay = ".15s"; if (inc > 1) { pop.classList.add("turbo"); runner.classList.add("boost"); setTimeout(() => runner.classList.remove("boost"), 1500); toast(box, `${o.hide ? `SuS ${p.i + 1}` : p.nick} holt auf: Aufholbonus!`); }
         setTimeout(() => runner.querySelector(".pop") && runner.querySelector(".pop").remove(), 1300);
         box.classList.add("cheer"); clearTimeout(box._cheer); box._cheer = setTimeout(() => box.classList.remove("cheer"), 1400);
       }
-      S.ok[p.id] = steps;
+      S.ok[p.id] = steps; S.pen[p.id] = pen;
       if (steps >= n && n > 0 && !S.fin.includes(p.id)) {
         S.fin.push(p.id); lane.classList.add("win");
         if (!S.first) { confetti(dirt); toast(box, `${o.hide ? `SuS ${p.i + 1}` : p.nick} ist im Ziel!`); }
@@ -161,7 +170,7 @@
     if (!S.first) {
       let said = false;
       for (const p of rk) {
-        if (said || stp(p) === 0) continue;
+        if (said || stp(p) <= 0) continue;
         const a = S.rank[p.id]; if (a === undefined || pos[p.id] >= a) continue;
         const passed = rk.find((q) => q.id !== p.id && S.rank[q.id] !== undefined && S.rank[q.id] < a && pos[q.id] > pos[p.id] && stp(q) > 0);
         if (passed) {
@@ -177,7 +186,7 @@
     box.querySelector(".podium-wrap").style.display = top.length ? "" : "none";
     const order = [1, 0, 2];
     pod.innerHTML = order.map((k) => { const p = top[k]; return p
-      ? `<div class="step s${k + 1}"><span class="who" style="--c:${HORSE[p.i % HORSE.length]}">${esc(o.hide ? `SuS ${p.i + 1}` : p.nick)}</span><span class="pts">${o.bonus ? `${stp(p)} Punkte` : `${p.ok} von ${n} richtig`}</span><div class="blk"><b>${k + 1}</b></div></div>`
+      ? `<div class="step s${k + 1}"><span class="who" style="--c:${HORSE[p.i % HORSE.length]}">${esc(o.hide ? `SuS ${p.i + 1}` : p.nick)}</span><span class="pts">${o.bonus || p.pen ? `${stp(p)} Punkte` : `${p.ok} von ${n} richtig`}</span><div class="blk"><b>${k + 1}</b></div></div>`
       : `<div class="step s${k + 1} none"><div class="blk"><b>${k + 1}</b></div></div>`; }).join("");
   }
 

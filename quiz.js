@@ -9,7 +9,7 @@
   "use strict";
   const root = document.getElementById("qz");
   /* Selbstheilung bei altem Stylesheet aus dem Browser-Cache (GitHub Pages cached bis ~10 Min.) */
-  const CSS_NEED = "19";
+  const CSS_NEED = "20";
   if (getComputedStyle(document.documentElement).getPropertyValue("--quiz-css").trim() !== CSS_NEED) {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `quiz.css?fresh=${Date.now()}`; document.head.appendChild(l);
   }
@@ -60,8 +60,8 @@
   const solText = (q, a) => (q.t === "text" ? [].concat(a).join(" / ") : q.t === "num" ? numText(a, q.unit) : q.o[Number(a)]);
   const tolText = (q) => (!Number(q.d) ? "genau" : q.dp ? `± ${fmtNum(q.d)} %` : `± ${numText(q.d, q.unit)}`);
 
-  /* Wertung: Punkte = richtige Antworten + Aufholbonus. Bei Gleichstand gewinnt, wer die letzte richtige Antwort früher abgegeben hat (lt = Sekunden seit Start). */
-  const pts = (p) => (p.ok || 0) + (p.bn || 0);
+  /* Wertung: Punkte = richtige Antworten + Aufholbonus − Anti-Cheat-Abzüge. Bei Gleichstand gewinnt, wer die letzte richtige Antwort früher abgegeben hat (lt = Sekunden seit Start). */
+  const pts = (p) => (p.ok || 0) + (p.bn || 0) - (p.pen || 0);
   const ltv = (p) => (p.lt == null ? 1e9 : p.lt);
   const ranked = (ps) => [...ps].sort((a, b) => pts(b) - pts(a) || ltv(a) - ltv(b) || a.i - b.i);
   const beats = (a, b) => (pts(a) !== pts(b) ? pts(a) > pts(b) : ltv(a) < ltv(b));
@@ -84,13 +84,14 @@
   const errText = (e) => ERR[String(e && e.message || e).trim()] || ERR.OFFLINE;
 
   /* ── Backend: echt (Supabase) oder Demo (localStorage) ───────── */
-  async function rpcLive(name, args) {
+  async function rpcLive(name, args, opts = {}) {
     let res;
     try {
       res = await fetch(`${CFG.url.replace(/\/$/, "")}/rest/v1/rpc/${name}`, {
         method: "POST",
         headers: { apikey: CFG.key, Authorization: `Bearer ${CFG.key}`, "Content-Type": "application/json" },
-        body: JSON.stringify(args)
+        body: JSON.stringify(args),
+        keepalive: !!opts.keepalive
       });
     } catch { throw new Error("OFFLINE"); }
     let data = null;
@@ -123,7 +124,7 @@
       case "quiz_create": {
         if (!a.p_questions.length || a.p_questions.length > MAX_Q) throw new Error("BAD_QUESTIONS");
         let code; do { code = String(10000 + Math.floor(Math.random() * 90000)); } while (db.rooms[code]);
-        db.rooms[code] = { code, secret: a.p_secret, title: (a.p_title || "Quiz").slice(0, 80), questions: a.p_questions, status: "open", bonus: false, tl: null, started: null, created: new Date().toISOString() };
+        db.rooms[code] = { code, secret: a.p_secret, title: (a.p_title || "Quiz").slice(0, 80), questions: a.p_questions, status: "open", bonus: false, anticheat: true, tl: null, started: null, created: new Date().toISOString() };
         save(); return code;
       }
       case "quiz_join": {
@@ -133,9 +134,9 @@
         if (nick.length < 2) throw new Error("BAD_NICK");
         if (db.players.some((p) => p.code === a.p_code && p.nick.toLowerCase() === nick.toLowerCase())) throw new Error("NICK_TAKEN");
         if (db.players.filter((p) => p.code === a.p_code).length >= 80) throw new Error("FULL");
-        const p = { id: rid(8), code: a.p_code, nick, token: rid() };
+        const p = { id: rid(8), code: a.p_code, nick, token: rid(), pen: 0 };
         db.players.push(p); save();
-        return { pid: p.id, token: p.token, nick, title: r.title, questions: strip(r.questions), status: r.status };
+        return { pid: p.id, token: p.token, nick, title: r.title, questions: strip(r.questions), status: r.status, anticheat: r.anticheat !== false };
       }
       case "quiz_answer": {
         const r = room(a.p_code); player(a.p_code, a.p_pid, a.p_token);
@@ -158,27 +159,38 @@
         return { ok: ex.ok, a: solution(q), e: q.e || null, bonus: !!ex.bonus };
       }
       case "quiz_player_state": {
-        const r = room(a.p_code); player(a.p_code, a.p_pid, a.p_token);
+        const r = room(a.p_code); const pl = player(a.p_code, a.p_pid, a.p_token);
         const answers = db.answers.filter((x) => x.pid === a.p_pid).sort((x, y) => x.q - y.q)
           .map((x) => ({ q: x.q, ok: x.ok, given: x.given, a: solution(r.questions[x.q]), e: r.questions[x.q].e || null, bonus: !!x.bonus }));
-        return { status: r.status, title: r.title, questions: strip(r.questions), answers, count: db.players.filter((p) => p.code === a.p_code).length, tl: r.tl, left: left(r), ge: r.ge || 0 };
+        return { status: r.status, title: r.title, questions: strip(r.questions), answers, count: db.players.filter((p) => p.code === a.p_code).length, tl: r.tl, left: left(r), ge: r.ge || 0, anticheat: r.anticheat !== false, pen: pl.pen || 0 };
       }
       case "quiz_watch_state": {
         const r = room(a.p_code); player(a.p_code, a.p_pid, a.p_token);
         const players = db.players.filter((p) => p.code === a.p_code).map((p, k) => ({
-          id: String(k + 1), me: p.id === a.p_pid, nick: p.nick,
+          id: String(k + 1), me: p.id === a.p_pid, nick: p.nick, pen: p.pen || 0,
           done: db.answers.filter((x) => x.pid === p.id).length, ok: db.answers.filter((x) => x.pid === p.id && x.ok).length, bn: db.answers.filter((x) => x.pid === p.id && x.bonus).length, lt: lastOk(r, p.id) }));
-        return { status: r.status, n: r.questions.length, bonus: !!r.bonus, players, tl: r.tl, left: left(r) };
+        return { status: r.status, n: r.questions.length, bonus: !!r.bonus, anticheat: r.anticheat !== false, players, tl: r.tl, left: left(r) };
       }
       case "quiz_teacher_state": {
         const r = room(a.p_code, a.p_secret);
         const players = db.players.filter((p) => p.code === a.p_code).map((p) => ({
-          id: p.id, nick: p.nick, gs: p.gs || 0, bn: db.answers.filter((x) => x.pid === p.id && x.bonus).length, lt: lastOk(r, p.id),
+          id: p.id, nick: p.nick, gs: p.gs || 0, pen: p.pen || 0, bn: db.answers.filter((x) => x.pid === p.id && x.bonus).length, lt: lastOk(r, p.id),
           r: r.questions.map((_, i) => { const x = db.answers.find((y) => y.pid === p.id && y.q === i); return x ? x.ok : null; })
         }));
-        return { status: r.status, title: r.title, questions: r.questions, players, created: r.created, bonus: !!r.bonus, tl: r.tl, left: left(r) };
+        return { status: r.status, title: r.title, questions: r.questions, players, created: r.created, bonus: !!r.bonus, anticheat: r.anticheat !== false, tl: r.tl, left: left(r) };
       }
       case "quiz_set_bonus": room(a.p_code, a.p_secret).bonus = !!a.p_bonus; save(); return null;
+      case "quiz_set_anticheat": room(a.p_code, a.p_secret).anticheat = !!a.p_anticheat; save(); return null;
+      case "quiz_penalize": {
+        const r = room(a.p_code); const pl = player(a.p_code, a.p_pid, a.p_token);
+        const done = db.answers.filter((x) => x.pid === a.p_pid).length;
+        const timeUp = r.tl != null && r.started && Date.now() > r.started + (r.tl + 3) * 1000;
+        if (r.status !== "open" || r.anticheat === false || timeUp || done >= r.questions.length) {
+          return { pen: pl.pen || 0, applied: false };
+        }
+        pl.pen = Math.min(999, (pl.pen || 0) + 1); save();
+        return { pen: pl.pen, applied: true };
+      }
       case "quiz_set_status": {
         const r = room(a.p_code, a.p_secret); r.status = a.p_status;
         if (a.p_status === "open" && (!r.started || (r.tl != null && Date.now() > r.started + r.tl * 1000))) r.started = Date.now();
@@ -203,10 +215,10 @@
     }
     throw new Error("OFFLINE");
   }
-  const rpc = (name, args) => (LIVE ? rpcLive(name, args) : Promise.resolve().then(() => rpcDemo(name, args)));
+  const rpc = (name, args, opts) => (LIVE ? rpcLive(name, args, opts) : Promise.resolve().then(() => rpcDemo(name, args)));
 
   /* ── Router ──────────────────────────────────────────────────── */
-  let stopTimer = null;
+  let stopTimer = null, onLeave = null;
   function clearTimer() { if (stopTimer) { stopTimer(); stopTimer = null; } }
   function every(ms, fn) {
     let alive = true, t;
@@ -253,7 +265,8 @@
   }
 
   function route() {
-    clearTimer(); onFsExit = null; closeOverlay(); if (window.QuizMusic) window.QuizMusic.stop();
+    clearTimer(); if (onLeave) { try { onLeave(); } catch { /* ignorieren */ } onLeave = null; }
+    onFsExit = null; closeOverlay(); if (window.QuizMusic) window.QuizMusic.stop();
     document.body.classList.remove("beamer");
     const h = location.hash.replace(/^#\/?/, "");
     const [a, b] = h.split("/");
@@ -305,13 +318,15 @@
   async function viewPlay(code) {
     const me = store.get(`quiz.player.${code}`);
     if (!me) { location.replace(`#/${code}`); return; }
-    let state = { status: "open", questions: me.questions, answers: me.answers || {}, title: me.title };
+    let state = { status: "open", questions: me.questions, answers: me.answers || {}, title: me.title, anticheat: true, pen: 0 };
     let cur = null;   // Frage, deren Rückmeldung gerade sichtbar ist
-    let busy = false, note = "", pulseN = 0, cerShown = false;
+    let busy = false, note = "", pulseN = 0, cerShown = false, inCountdown = false, penAlert = false, lastPenAt = 0, blurT = 0;
 
     const apply = (s) => {
       state.status = s.status; state.questions = s.questions; state.title = s.title; state.count = s.count;
       state.tl = s.tl == null ? null : s.tl; state.endAt = s.left == null ? null : Date.now() + s.left * 1000;
+      if (s.anticheat != null) state.anticheat = !!s.anticheat;
+      if (s.pen != null) state.pen = Math.max(state.pen || 0, Number(s.pen) || 0);
       const m = {}; s.answers.forEach((x) => { m[x.q] = x; }); state.answers = m;
     };
     try { apply(await rpc("quiz_player_state", { p_code: code, p_pid: me.pid, p_token: me.token })); }
@@ -330,19 +345,75 @@
     /* Zeit, Platz und Punkte */
     const timeLeft = () => (state.endAt == null ? null : Math.max(0, Math.ceil((state.endAt - Date.now()) / 1000)));
     const ended = () => state.status === "closed" || (state.status === "open" && state.endAt != null && Date.now() >= state.endAt);
-    const ownPts = () => { const v = Object.values(state.answers); return v.filter((x) => x.ok).length + v.filter((x) => x.bonus).length; };
+    const ownPts = () => { const v = Object.values(state.answers); return v.filter((x) => x.ok).length + v.filter((x) => x.bonus).length - (state.pen || 0); };
+    const penBannerHtml = () => (penAlert && state.pen > 0
+      ? `<p class="msg ac-warn" id="acWarn" role="alert">⚠ Fenster oder App verlassen: <b>−1 Punkt</b> abgezogen${state.pen > 1 ? ` (gesamt: −${state.pen})` : ""}.</p>`
+      : "");
+    const paintPen = () => { const el = root.querySelector("#acSlot"); if (el) el.innerHTML = penBannerHtml(); };
     function rankHtml() {
       const r = state.rank, tl = timeLeft();
       const pos = r && r.any ? `Platz <b>${r.pos}</b> von ${r.n}` : r ? `<span class="rk-none">Noch keine Punkte</span>` : `<span class="rk-none">Platz wird geladen …</span>`;
-      return `<div class="rankbar" id="rk"><span class="rk-pos">${pos}</span><span><b>${ownPts()}</b> Punkte</span>${tl == null ? "" : `<span class="rk-time${tl <= 30 ? " low" : ""}" id="rkT">⏱ ${fmtT(tl)}</span>`}</div>`;
+      const penTag = state.pen > 0 ? ` <span class="rk-pen" title="Abzug durch Anti-Cheat">−${state.pen}</span>` : "";
+      return `<div class="rankbar${penAlert ? " pen-hit" : ""}" id="rk"><span class="rk-pos">${pos}</span><span><b>${ownPts()}</b> Punkte${penTag}</span>${tl == null ? "" : `<span class="rk-time${tl <= 30 ? " low" : ""}" id="rkT">⏱ ${fmtT(tl)}</span>`}</div>`;
     }
     const paintRank = () => { const el = root.querySelector("#rk"); if (el) el.outerHTML = rankHtml(); };
+
+    /* Anti-Cheat: Verlassen von Fenster/Tab/App im laufenden Quiz zieht sofort 1 Punkt ab */
+    const canPenalize = () => !!state.anticheat && state.status === "open" && !ended() && nextIdx() !== -1 && !inCountdown;
+    function triggerPenalty() {
+      if (!canPenalize()) return;
+      const now = Date.now();
+      if (now - lastPenAt < 2000) return;          /* ein Wechsel = genau 1 Punkt Abzug, nie doppelt */
+      lastPenAt = now;
+      state.pen = (state.pen || 0) + 1;
+      penAlert = true;
+      paintRank(); paintPen();
+      rpc("quiz_penalize", { p_code: code, p_pid: me.pid, p_token: me.token }, { keepalive: true })
+        .then((res) => {
+          if (res && res.pen != null) {
+            state.pen = Number(res.pen) || 0;
+            if (!res.applied) penAlert = false;
+            paintRank(); paintPen();
+          }
+          if (!document.hidden) pollRank();
+        })
+        .catch(() => { /* beim nächsten Poll synchronisieren */ });
+    }
+    const onVis = () => {
+      clearTimeout(blurT);
+      if (document.hidden) triggerPenalty();
+      else if (state.status === "open") { paintRank(); paintPen(); pollRank(); }
+    };
+    const onHide = () => { clearTimeout(blurT); triggerPenalty(); };
+    const onBlur = () => {
+      clearTimeout(blurT);
+      if (!canPenalize()) return;
+      /* Kurze Verzögerung verhindert Fehlauslöser beim Tippen; greift auch bei Split-Screen / zweitem Fenster */
+      blurT = setTimeout(() => { if (!document.hasFocus() && !document.hidden) triggerPenalty(); }, 350);
+    };
+    const onFocus = () => { clearTimeout(blurT); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", onHide);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
+    onLeave = () => {
+      clearTimeout(blurT);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+    };
+
     function applyWatch(w) {
       const ps = w.players.map((p, i) => ({ ...p, i }));
       state.watchPs = ps; state.watchN = w.n;
+      if (w.anticheat != null) state.anticheat = !!w.anticheat;
       if (w.left != null && w.status === "open") state.endAt = Date.now() + w.left * 1000;
-      const me = ps.find((p) => p.me);
-      if (me) state.rank = { pos: 1 + ps.filter((p) => beats(p, me)).length, n: ps.length, any: ps.some((p) => pts(p) > 0) };
+      const myP = ps.find((p) => p.me);
+      if (myP) {
+        if (myP.pen != null) state.pen = Math.max(state.pen || 0, Number(myP.pen) || 0);
+        state.rank = { pos: 1 + ps.filter((p) => beats(p, myP)).length, n: ps.length, any: ps.some((p) => pts(p) > 0) };
+      }
     }
     async function pollRank() {
       let w;
@@ -361,7 +432,8 @@
     }
     const isGone = (e) => ["NO_PLAYER", "NO_ROOM"].includes(String(e && e.message));
     const gone = () => {
-      clearTimer(); store.del(`quiz.player.${code}`);
+      clearTimer(); if (onLeave) { onLeave(); onLeave = null; }
+      store.del(`quiz.player.${code}`);
       show(`<header class="top"><span class="tag-box"><i class="sq"></i>Live-Quiz</span></header><p class="msg">Du bist nicht mehr im Raum. Die Lehrkraft hat dich entfernt oder den Raum gelöscht.</p><p style="margin-top:16px"><a class="btn block" href="#/">Neu beitreten</a></p>`);
     };
     function render() {
@@ -393,7 +465,7 @@
           (ans.e ? `<span class="ln mut">${esc(ans.e)}</span>` : "") + `</div>
           <button class="btn block" id="next" style="margin-top:14px">${nextIdx() === -1 ? "Fertig" : "Weiter"}</button>`;
       }
-      const el = show(`${head}${rankHtml()}${segs(idx)}
+      const el = show(`${head}${rankHtml()}${segs(idx)}<div id="acSlot">${penBannerHtml()}</div>
         <div class="q-count" style="margin-top:14px">Frage ${idx + 1} von ${total()}</div>
         <h2 class="q-text">${esc(q.q)}</h2>${body}${fb}${note ? `<p class="msg">${esc(note)}</p>` : ""}`);
       note = "";
@@ -407,7 +479,7 @@
         };
         el.querySelector("#tv").focus();
       }
-      const nx = el.querySelector("#next"); if (nx) nx.onclick = () => { cur = null; render(); };
+      const nx = el.querySelector("#next"); if (nx) nx.onclick = () => { cur = null; penAlert = false; render(); };
       pulse();
     }
     async function send(idx, given) {
@@ -424,12 +496,14 @@
       }
       busy = false; render(); pollRank();
     }
+    const acLobbyText = (on) => (on ? `🛡 Anti-Cheat an: Bleib im Quiz-Fenster – bei Wechsel gibt es <b>−1 Punkt</b>.` : "");
     function renderLobby() {
       show(`${head}<div class="win lobby"><div class="bar"><span class="d"></span><span class="id">WARTERAUM</span></div>
         <div class="body"><p class="kick">${esc(state.title)}</p><p class="say">Du bist dabei, ${esc(me.nick)}.</p>
         <p class="sub" style="margin-top:8px">Gleich geht es los. Die Lehrkraft startet das Quiz.</p>
         <div class="waitdots" aria-hidden="true"><i></i><i></i><i></i></div>
         <p class="sub" id="tlInfo">${state.tl ? `⏱ Zeit für das ganze Quiz: <b>${fmtT(state.tl)} Min</b>` : ""}</p>
+        <p class="sub ac-info" id="acInfo">${acLobbyText(state.anticheat)}</p>
         <p class="sub"><b id="cnt">${state.count ?? 1}</b> <span id="cntl">${(state.count ?? 1) === 1 ? "Person" : "Personen"}</span> im Raum · ${total()} Fragen</p></div></div>
         <h3 class="section-head">Spiel zum Warten</h3>${window.QuizGame ? QuizGame.html() : ""}`);
       const stopGame = window.QuizGame ? QuizGame.mount(root, [...me.nick].reduce((a, c) => a + c.charCodeAt(0), 0), { onScore: (sc) => { rpc("quiz_game_score", { p_code: code, p_pid: me.pid, p_token: me.token, p_score: sc }).catch(() => {}); } }) : () => {};
@@ -438,34 +512,51 @@
         let s2;
         try { s2 = await rpc("quiz_player_state", { p_code: code, p_pid: me.pid, p_token: me.token }); } catch (e) { if (isGone(e)) gone(); return; }
         if (s2.ge != null) { if (ge != null && s2.ge > ge && stopGame.rush) stopGame.rush(); ge = s2.ge; }
-        if (s2.status === "lobby") { const ti = root.querySelector("#tlInfo"); if (ti) ti.innerHTML = s2.tl ? `⏱ Zeit für das ganze Quiz: <b>${fmtT(s2.tl)} Min</b>` : ""; const c = root.querySelector("#cnt"), l = root.querySelector("#cntl"); if (c) c.textContent = s2.count; if (l) l.textContent = s2.count === 1 ? "Person" : "Personen"; return; }
+        if (s2.status === "lobby") {
+          state.anticheat = s2.anticheat !== false;
+          const ti = root.querySelector("#tlInfo"); if (ti) ti.innerHTML = s2.tl ? `⏱ Zeit für das ganze Quiz: <b>${fmtT(s2.tl)} Min</b>` : "";
+          const ai = root.querySelector("#acInfo"); if (ai) ai.innerHTML = acLobbyText(state.anticheat);
+          const c = root.querySelector("#cnt"), l = root.querySelector("#cntl"); if (c) c.textContent = s2.count; if (l) l.textContent = s2.count === 1 ? "Person" : "Personen";
+          return;
+        }
         clearTimer(); apply(s2); countdown();
       });
       const stopPoll = stopTimer; stopTimer = () => { stopPoll(); stopGame(); };
     }
     function countdown() {
       if (state.status !== "open") { render(); return; }
+      inCountdown = true;
       let k = 3;
       const tick = () => {
         show(`<div class="countdown" aria-live="assertive"><span>${k > 0 ? k : "Los!"}</span></div>`);
-        if (k-- < 0) { render(); return; }
+        if (k-- < 0) { inCountdown = false; render(); return; }
         setTimeout(tick, k < 0 ? 600 : 800);
       };
       tick();
     }
-    function ownScore() { const v = Object.values(state.answers); return { ok: v.filter((x) => x.ok).length, b: v.filter((x) => x.bonus).length, n: total() }; }
+    function ownScore() {
+      const v = Object.values(state.answers), ok = v.filter((x) => x.ok).length, b = v.filter((x) => x.bonus).length, pen = state.pen || 0;
+      return { ok, b, pen, pts: ok + b - pen, n: total() };
+    }
+    function scoreDetail(s) {
+      let t = "richtig";
+      if (s.b) t += ` + ${s.b} Bonuspunkt${s.b > 1 ? "e" : ""} (Aufholbonus)`;
+      if (s.pen) t += ` − ${s.pen} Strafpunkt${s.pen > 1 ? "e" : ""} (Fenster verlassen)`;
+      if (s.b || s.pen) t += ` = <b>${s.pts} Punkt${Math.abs(s.pts) === 1 ? "" : "e"}</b>`;
+      return t;
+    }
     function renderWait() {
       const s = ownScore();
       show(`${head}${rankHtml()}${segs(-1)}
         <div class="win" style="margin-top:20px"><div class="bar"><span class="d"></span><span class="id">FERTIG</span></div>
         <div class="body"><p class="kick">Dein Ergebnis</p><p class="score">${s.ok}<span style="font-size:.5em;color:var(--ink-2)"> / ${s.n}</span></p>
-        <p class="sub" style="margin-top:6px">richtig${s.b ? ` + ${s.b} Bonuspunkt${s.b > 1 ? "e" : ""} (Aufholbonus) = <b>${s.ok + s.b} Punkte</b>` : ""}</p><p class="sub" style="margin-top:12px">Du bist fertig. Unten siehst du live, wie die anderen noch laufen. Wenn die Lehrkraft beendet, siehst du alle Antworten.</p></div></div>
+        <p class="sub" style="margin-top:6px">${scoreDetail(s)}</p><p class="sub" style="margin-top:12px">Du bist fertig. Unten siehst du live, wie die anderen noch laufen. Wenn die Lehrkraft beendet, siehst du alle Antworten.</p></div></div>
         <h3 class="section-head">Das Rennen live</h3><div id="raceSlot"></div>
         <p style="margin-top:16px"><button class="btn ghost block" id="rev">Meine Antworten ansehen</button></p>`);
       root.querySelector("#rev").onclick = () => { cur = 0; renderReview(); };
       const paintWatch = (w) => {
         const ps = w.players.map((p, i) => ({ ...p, i, r: Array(w.n).fill(null) }));
-        const o = { hide: false, beamer: false, detail: false, bonus: !!w.bonus, closed: false, watch: true, me: (ps.find((p) => p.me) || {}).id };
+        const o = { hide: false, beamer: false, detail: false, bonus: !!w.bonus, anticheat: !!w.anticheat, closed: false, watch: true, me: (ps.find((p) => p.me) || {}).id };
         const cur0 = root.querySelector("#race");
         if (cur0 && cur0.dataset.sig === QuizRace.sig(ps, w.n, o)) { QuizRace.update(cur0, ps, w.n, o); return; }
         const holder = cur0 || root.querySelector("#raceSlot");
@@ -540,7 +631,7 @@
       const s = ownScore(), timeUp = state.status !== "closed";
       show(`${head}<div class="win"><div class="bar"><span class="d"></span><span class="id">${timeUp ? "ZEIT ABGELAUFEN" : "QUIZ BEENDET"}</span></div>
         <div class="body"><p class="kick">${esc(state.title)}</p><p class="score">${s.ok}<span style="font-size:.5em;color:var(--ink-2)"> / ${s.n}</span></p>
-        <p class="sub" style="margin-top:6px">richtig${s.b ? ` + ${s.b} Bonuspunkt${s.b > 1 ? "e" : ""} (Aufholbonus) = <b>${s.ok + s.b} Punkte</b>` : ""}</p>
+        <p class="sub" style="margin-top:6px">${scoreDetail(s)}</p>
         <p class="sub" style="margin-top:10px">${answeredN() < s.n ? `Du hast ${answeredN()} von ${s.n} Fragen beantwortet.` : "Gut gemacht."}</p></div></div>
         <div id="rkBox"></div>
         ${learnHtml()}
@@ -571,18 +662,18 @@
     const n = st.questions.length;
     const cell = (v) => {
       let s = String(v ?? "");
-      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;           /* Schutz vor Formeln in Spitznamen */
+      if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; /* Schutz vor Formeln in Spitznamen */
       return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const line = (a) => a.map(cell).join(";");
     const d = new Date(), day = d.toISOString().slice(0, 10);
     const rows = [
-      line(["Quiz", st.title || ""]), line(["Raum", code]), line(["Datum", d.toLocaleDateString("de-DE")]), line(["Aufholbonus", st.bonus ? "an" : "aus"]), "",
-      line(["Nr", "Spitzname", "Richtig", "Falsch", "Nicht beantwortet", "Bonuspunkte", "Punkte gesamt", "Prozent richtig", "Zeit bis letzte richtige Antwort", ...st.questions.map((_, i) => `Frage ${i + 1}`)])
+      line(["Quiz", st.title || ""]), line(["Raum", code]), line(["Datum", d.toLocaleDateString("de-DE")]), line(["Aufholbonus", st.bonus ? "an" : "aus"]), line(["Anti-Cheat", st.anticheat ? "an" : "aus"]), "",
+      line(["Nr", "Spitzname", "Richtig", "Falsch", "Nicht beantwortet", "Bonuspunkte", "Strafpunkte", "Punkte gesamt", "Prozent richtig", "Zeit bis letzte richtige Antwort", ...st.questions.map((_, i) => `Frage ${i + 1}`)])
     ];
     ranked(ps).forEach((p, k) => {
       const wrong = p.r.filter((x) => x === false).length;
-      rows.push(line([k + 1, p.nick, p.ok, wrong, n - p.ok - wrong, p.bn || 0, p.ok + (p.bn || 0), n ? Math.round((100 * p.ok) / n) + " %" : "", p.lt == null ? "" : fmtT(p.lt), ...p.r.map((x) => (x === true ? "richtig" : x === false ? "falsch" : "–"))]));
+      rows.push(line([k + 1, p.nick, p.ok, wrong, n - p.ok - wrong, p.bn || 0, p.pen || 0, pts(p), n ? Math.round((100 * p.ok) / n) + " %" : "", p.lt == null ? "" : fmtT(p.lt), ...p.r.map((x) => (x === true ? "richtig" : x === false ? "falsch" : "–"))]));
     });
     rows.push("", line(["Frage", "Text", "Beantwortet", "Richtig", "Quote richtig"]));
     st.questions.forEach((q, i) => {
@@ -1009,7 +1100,7 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
       openOverlay(QuizCeremony.html(list, o), "ov-cer", (ov) => { ovStop = QuizCeremony.play(ov, list, o); });
     }
     const TL_OPTS = [0, 180, 300, 600, 900, 1200, 1800];
-    const raceOpts = () => ({ hide, beamer, detail, bonus: !!st.bonus, closed: st.status === "closed" });
+    const raceOpts = () => ({ hide, beamer, detail, bonus: !!st.bonus, anticheat: !!st.anticheat, closed: st.status === "closed" });
     const raceSig = (ps, n) => QuizRace.sig(ps, n, raceOpts());
     function raceHtml(ps, n) { return QuizRace.html(ps, n, raceOpts()); }
     function raceUpdate(ps, n) { QuizRace.update(root.querySelector("#race"), ps, n, raceOpts()); }
@@ -1028,7 +1119,7 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
       const finished = ps.filter((p) => p.done === n).length;
       const answered = ps.reduce((s, p) => s + p.done, 0), right = ps.reduce((s, p) => s + p.ok, 0);
       const avg = answered ? Math.round((100 * right) / answered) : 0;
-      const list = sortBy === "join" ? ps : [...ps].sort((a, b) => b.done - a.done || b.ok - a.ok || a.i - b.i);
+      const list = sortBy === "join" ? ps : [...ps].sort((a, b) => b.done - a.done || pts(b) - pts(a) || a.i - b.i);
       const closed = st.status === "closed", lobby = st.status === "lobby";
       const qstat = st.questions.map((q, i) => {
         const a = ps.filter((p) => p.r[i] !== null); const k = a.filter((p) => p.r[i] === true).length;
@@ -1047,8 +1138,9 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
         ${ps.length ? `<div class="chips">${ps.map((p) => `<span class="chip">${esc(hide ? `SuS ${p.i + 1}` : p.nick)}${beamer ? "" : `<button data-rn="${esc(p.id)}" data-nick="${esc(p.nick)}" aria-label="Umbenennen" title="Umbenennen">✎</button><button data-rm="${esc(p.id)}" aria-label="Entfernen" title="Entfernen">×</button>`}</span>`).join("")}</div>` : `<p class="empty">Noch niemand im Raum. Zeige den Code oder den QR-Code.</p>`}
         ${board(ps)}
         <div class="row no-beamer" style="margin-top:16px"><button class="btn sm ${hide ? "on" : "ghost"}" id="bHide">Namen ${hide ? "zeigen" : "ausblenden"}</button>${musicBtn()}<button class="btn sm ghost" id="bBeam">Beamer-Ansicht</button><button class="btn sm ghost" id="bGame">Spiel ausprobieren</button><button class="btn sm ghost" id="bDel">Raum löschen</button></div>
-        <div class="row no-beamer" style="margin-top:10px"><button class="btn sm ${st.bonus ? "on" : "ghost"} grow" id="bBonus">Aufholbonus: ${st.bonus ? "an" : "aus"}</button><button class="btn sm ghost grow" id="bRush" ${Date.now() < rushUntil ? "disabled" : ""}>${Date.now() < rushUntil ? "💰 Goldrausch läuft …" : "💰 Goldrausch für alle"}</button></div>
+        <div class="row no-beamer" style="margin-top:10px"><button class="btn sm ${st.anticheat ? "on" : "ghost"} grow" id="bAc">🛡 Anti-Cheat: ${st.anticheat ? "an" : "aus"}</button><button class="btn sm ${st.bonus ? "on" : "ghost"} grow" id="bBonus">Aufholbonus: ${st.bonus ? "an" : "aus"}</button><button class="btn sm ghost grow" id="bRush" ${Date.now() < rushUntil ? "disabled" : ""}>${Date.now() < rushUntil ? "💰 Goldrausch läuft …" : "💰 Goldrausch für alle"}</button></div>
         <div class="row no-beamer timebox" style="margin-top:10px"><label for="tlSel" class="grow"><b>Quiz auf Zeit</b></label><select class="input" id="tlSel" aria-label="Zeitlimit">${(TL_OPTS.includes(st.tl || 0) ? TL_OPTS : [...TL_OPTS, st.tl].sort((a, b) => a - b)).map((v) => `<option value="${v}" ${v === (st.tl || 0) ? "selected" : ""}>${v ? `${Math.round(v / 60)} Minuten` : "Kein Zeitlimit"}</option>`).join("")}</select></div>
+        <p class="hint no-beamer" style="margin-top:8px">Anti-Cheat: Wer während des laufenden Quiz Fenster, Tab oder App verlässt, bekommt direkt 1 Punkt abgezogen.</p>
         <p class="hint no-beamer" style="margin-top:8px">Zeitlimit: Die Uhr startet mit „Quiz starten“ und läuft für alle gleich. Danach sind keine Antworten mehr möglich. Bei Gleichstand gewinnt, wer schneller war.</p>
         <p class="hint no-beamer" style="margin-top:8px">Goldrausch: Im Warte-Spiel regnet es bei allen sieben Sekunden lang Münzen. Danach 30 Sekunden Pause.</p>
         <p class="hint no-beamer" style="margin-top:8px">Aufholbonus: Wer im letzten Drittel liegt (ab 4 Personen), bekommt für eine richtige Antwort doppelte Punkte und springt zwei Schritte.</p>
@@ -1061,14 +1153,14 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
           ${musicBtn()}<button class="btn sm ghost" id="bBeam">Beamer-Ansicht</button>
           ${ps.length ? `<button class="btn sm ${closed || finished === ps.length || leftNow() === 0 ? "pink" : "ghost"}" id="bCer">🏆 Siegerehrung</button><button class="btn sm ghost" id="bCsv">Ergebnis exportieren</button>` : ""}
           <span class="grow"></span>
-          ${closed ? "" : `<button class="btn sm ${st.bonus ? "on" : "ghost"}" id="bBonus">Aufholbonus: ${st.bonus ? "an" : "aus"}</button>`}
+          ${closed ? "" : `<button class="btn sm ${st.anticheat ? "on" : "ghost"}" id="bAc">🛡 Anti-Cheat: ${st.anticheat ? "an" : "aus"}</button><button class="btn sm ${st.bonus ? "on" : "ghost"}" id="bBonus">Aufholbonus: ${st.bonus ? "an" : "aus"}</button>`}
           ${closed ? `<button class="btn sm ghost" id="bOpen">Wieder öffnen</button><button class="btn sm ghost" id="bDel">Raum löschen</button>` : `<button class="btn sm" id="bEnd">Quiz beenden</button>`}
         </div>
         <h3 class="section-head">${view === "race" ? "Rennen" : "Fortschritt"}</h3>
         ${ps.length && view === "race" ? `<div id="raceSlot"></div>` : ps.length ? `<div class="tiles">${list.map((p) => `
           <div class="tile ${p.done === n ? "done" : ""}"><div class="nm"><span>${esc(hide ? `SuS ${p.i + 1}` : p.nick)}</span>${beamer ? "" : `<button data-rn="${esc(p.id)}" data-nick="${esc(p.nick)}" aria-label="Umbenennen" title="Umbenennen">✎</button><button data-rm="${esc(p.id)}" aria-label="Entfernen" title="Entfernen">×</button>`}</div>
           <div class="bd"><div class="seg">${p.r.map((x) => `<i class="${x === true ? "ok" : x === false ? "no" : ""}"></i>`).join("")}</div>
-          <div class="sc"><span>${p.ok} richtig</span><span>${p.done}/${n}</span></div></div></div>`).join("")}</div>`
+          <div class="sc"><span>${p.ok} richtig${p.pen ? ` · <b class="pen-num">−${p.pen}</b>` : ""}</span><span>${p.done}/${n}</span></div></div></div>`).join("")}</div>`
           : `<p class="empty">Noch niemand im Raum. Zeige den Code oder den QR-Code.</p>`}
         <h3 class="section-head">Fragen im Überblick</h3>
         <ol class="qbars" style="list-style:none">${qstat.map((s, i) => `<li><b class="q-count">${i + 1}</b><div>${esc(s.q.q)}<div class="bar2"><i style="width:${s.pc ?? 0}%"></i></div></div><span class="pc">${s.pc === null ? "–" : s.pc + "%"}</span></li>`).join("")}</ol>`}`, true, true);
@@ -1081,6 +1173,7 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
       document.scrollingElement.scrollTop = keep;
       const $ = (id) => root.querySelector(id);
       if ($("#bView")) $("#bView").onclick = () => { view = view === "race" ? "tiles" : "race"; store.set("quiz.view", view); paint(); };
+      if ($("#bAc")) $("#bAc").onclick = async () => { await rpc("quiz_set_anticheat", { p_code: code, p_secret: secret, p_anticheat: !st.anticheat }); pull(); };
       if ($("#bBonus")) $("#bBonus").onclick = async () => { await rpc("quiz_set_bonus", { p_code: code, p_secret: secret, p_bonus: !st.bonus }); pull(); };
       if ($("#bRush")) $("#bRush").onclick = async () => { rushUntil = Date.now() + 30000; paint(); setTimeout(() => { if (root.isConnected) paint(); }, 30100); try { await rpc("quiz_game_rush", { p_code: code, p_secret: secret }); } catch (er) { rushUntil = 0; alert(errText(er)); paint(); } };
       if ($("#bStart")) $("#bStart").onclick = async () => { $("#bStart").disabled = true; await rpc("quiz_set_status", { p_code: code, p_secret: secret, p_status: "open" }); pull(); };
