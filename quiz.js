@@ -9,7 +9,7 @@
   "use strict";
   const root = document.getElementById("qz");
   /* Selbstheilung bei altem Stylesheet aus dem Browser-Cache (GitHub Pages cached bis ~10 Min.) */
-  const CSS_NEED = "21";
+  const CSS_NEED = "22";
   if (getComputedStyle(document.documentElement).getPropertyValue("--quiz-css").trim() !== CSS_NEED) {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `quiz.css?fresh=${Date.now()}`; document.head.appendChild(l);
   }
@@ -545,14 +545,20 @@
       if (s.b || s.pen) t += ` = <b>${s.pts} Punkt${Math.abs(s.pts) === 1 ? "" : "e"}</b>`;
       return t;
     }
+    const nickSeed = () => [...me.nick].reduce((a, c) => a + c.charCodeAt(0), 0);
     function renderWait() {
-      const s = ownScore();
+      const s = ownScore(), hasGame = !!window.QuizGame;
+      let waitTab = "race", stopWaitGame = null, lastWatch = null;
       show(`${head}${rankHtml()}${segs(-1)}
         <div class="win" style="margin-top:20px"><div class="bar"><span class="d"></span><span class="id">FERTIG</span></div>
         <div class="body"><p class="kick">Dein Ergebnis</p><p class="score">${s.ok}<span style="font-size:.5em;color:var(--ink-2)"> / ${s.n}</span></p>
-        <p class="sub" style="margin-top:6px">${scoreDetail(s)}</p><p class="sub" style="margin-top:12px">Du bist fertig. Unten siehst du live, wie die anderen noch laufen. Wenn die Lehrkraft beendet, siehst du alle Antworten.</p></div></div>
-        <h3 class="section-head">Das Rennen live</h3><div id="raceSlot"></div>
-        <p style="margin-top:16px"><button class="btn ghost block" id="rev">Meine Antworten ansehen</button></p>`);
+        <p class="sub" style="margin-top:6px">${scoreDetail(s)}</p><p class="sub" style="margin-top:12px">${hasGame ? "Du bist fertig. Schau live beim Rennen zu oder spiel Hürdenritt weiter, bis die Lehrkraft beendet." : "Du bist fertig. Unten siehst du live, wie die anderen noch laufen. Wenn die Lehrkraft beendet, siehst du alle Antworten."}</p></div></div>
+        ${hasGame ? `<div class="wait-tabs" role="tablist" aria-label="Ansicht nach dem Quiz">
+          <button class="btn sm on" id="tabRace" type="button" role="tab" aria-selected="true">🏁 Rennen live</button>
+          <button class="btn sm ghost" id="tabGame" type="button" role="tab" aria-selected="false">🐴 Weiterspielen</button>
+        </div>` : `<h3 class="section-head">Das Rennen live</h3>`}
+        <div id="paneRace"><div id="raceSlot"></div><p style="margin-top:16px"><button class="btn ghost block" id="rev">Meine Antworten ansehen</button></p></div>
+        ${hasGame ? `<div id="paneGame" hidden></div>` : ""}`);
       root.querySelector("#rev").onclick = () => { cur = 0; renderReview(); };
       const paintWatch = (w) => {
         const ps = w.players.map((p, i) => ({ ...p, i, r: Array(w.n).fill(null) }));
@@ -564,16 +570,40 @@
         holder.outerHTML = QuizRace.html(ps, w.n, o);
         QuizRace.update(root.querySelector("#race"), ps, w.n, o);
       };
+      if (hasGame) {
+        const tR = root.querySelector("#tabRace"), tG = root.querySelector("#tabGame");
+        const pR = root.querySelector("#paneRace"), pG = root.querySelector("#paneGame");
+        const setTab = (next) => {
+          if (waitTab === next) return;
+          waitTab = next;
+          const isG = next === "game";
+          tR.classList.toggle("on", !isG); tR.classList.toggle("ghost", isG); tR.setAttribute("aria-selected", String(!isG));
+          tG.classList.toggle("on", isG); tG.classList.toggle("ghost", !isG); tG.setAttribute("aria-selected", String(isG));
+          pR.hidden = isG; pG.hidden = !isG;
+          if (isG) {
+            pG.innerHTML = QuizGame.html();
+            stopWaitGame = QuizGame.mount(pG, nickSeed(), {});
+          } else {
+            if (stopWaitGame) { stopWaitGame(); stopWaitGame = null; }
+            pG.innerHTML = "";
+            if (lastWatch) paintWatch(lastWatch);
+          }
+        };
+        tR.onclick = () => setTab("race");
+        tG.onclick = () => setTab("game");
+      }
       const poll = async () => {
         let w;
         try { w = await rpc("quiz_watch_state", { p_code: code, p_pid: me.pid, p_token: me.token }); } catch (e) { if (isGone(e)) { gone(); return; } throw e; }
         if (w.status === "closed") { apply(await rpc("quiz_player_state", { p_code: code, p_pid: me.pid, p_token: me.token })); render(); return; }
-        applyWatch(w); paintRank();
+        lastWatch = w; applyWatch(w); paintRank();
         if (ended()) { render(); return; }
-        paintWatch(w);
+        if (waitTab === "race") paintWatch(w);
       };
       poll().catch(() => {});
       every(2000, poll);
+      const stopPoll = stopTimer;
+      stopTimer = () => { stopPoll(); if (stopWaitGame) { stopWaitGame(); stopWaitGame = null; } };
     }
     function renderReview() {
       clearTimer();
@@ -634,11 +664,16 @@
         <p class="sub" style="margin-top:6px">${scoreDetail(s)}</p>
         <p class="sub" style="margin-top:10px">${answeredN() < s.n ? `Du hast ${answeredN()} von ${s.n} Fragen beantwortet.` : "Gut gemacht."}</p></div></div>
         <div id="rkBox"></div>
+        ${window.QuizGame ? `<p style="margin-top:12px"><button class="btn ghost block" id="bPlayMore" type="button">🐴 Hürdenritt weiterspielen</button></p>` : ""}
         ${learnHtml()}
         <h3 class="section-head">Alle Fragen</h3>
         <ul class="review">${state.questions.map((q, i) => { const x = state.answers[i];
           return `<li class="${x ? (x.ok ? "ok" : "no") : ""}"><b>${x ? (x.ok ? "✓" : "✗") : "–"}</b><span>${esc(q.q)}${x && !x.ok ? `<br><span class="hint">Richtig: ${esc(solText(q, x.a))}</span>` : ""}${x && x.e ? `<br><span class="hint">${esc(x.e)}</span>` : ""}</span></li>`; }).join("")}</ul>
         <p style="margin-top:20px"><button class="btn ghost block" id="leave">Raum verlassen</button></p>`);
+      const pm = root.querySelector("#bPlayMore");
+      if (pm && window.QuizGame) pm.onclick = () => {
+        openOverlay(`<div class="qz"><h2 class="h1" style="font-size:24px">Hürdenritt weiterspielen</h2><p class="hint">Dein Ergebnis und dein Lernzettel bleiben dahinter erhalten. Rekord und Pferde-Skins werden lokal gespeichert.</p>${QuizGame.html()}</div>`, "ov-game", (o) => { ovStop = QuizGame.mount(o, nickSeed(), {}); });
+      };
       try {
         applyWatch(await rpc("quiz_watch_state", { p_code: code, p_pid: me.pid, p_token: me.token }));
         const box = root.querySelector("#rkBox");

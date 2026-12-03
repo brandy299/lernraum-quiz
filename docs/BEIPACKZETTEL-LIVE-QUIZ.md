@@ -1,6 +1,6 @@
 # Beipackzettel: Live-Quiz
 
-Stand: 01.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte und Schüler/innen
+Stand: 03.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte und Schüler/innen
 (Die Bilder zeigen den Demo-Modus mit erfundenen Spitznamen. Im echten Betrieb sieht es genauso aus.)
 
 **Kurz gesagt:** Du legst einen Raum an, die Klasse tritt mit einem Code oder QR-Code bei, alle beantworten Fragen am Handy, und alle sehen live, wer vorne liegt. Am Ende gibt es eine Siegerehrung. Es werden nur Spitznamen gespeichert, keine echten Namen. Nach 24 Stunden ist alles gelöscht.
@@ -85,34 +85,42 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ![Zahl eingeben](img/15-zahl-handy-eingabe.jpg) ![Falsche Zahl](img/16-zahl-handy-falsch.jpg) ![Keine Zahl](img/17-zahl-handy-keine-zahl.jpg)
 
-4. Bist du fertig, siehst du das Rennen der anderen live (ab jetzt gibt es keinen Anti-Cheat-Abzug mehr).
+4. Bist du fertig, kannst du direkt zwischen **🏁 Rennen live** (Zuschauer-Ansicht) und **🐴 Weiterspielen** (Hürdenritt) umschalten – oben bleibt dein Platz und deine Punktzahl immer sichtbar (ab jetzt gibt es keinen Anti-Cheat-Abzug mehr). Sobald die Lehrkraft beendet, wechselt dein Handy automatisch zur Siegerehrung.
 
-![Fertig](img/08-schueler-fertig.jpg)
+![Fertig mit Umschalter](img/08-schueler-fertig.jpg) ![Nach dem Quiz weiterspielen](img/30-fertig-weiterspielen.jpg)
 
-5. Am Ende kommt die Siegerehrung auf dein Handy, danach dein Platz, deine Punkte und der **Lernzettel** mit allem, was du wiederholen solltest. Speichere ihn, der Raum wird nach 24 Stunden gelöscht.
+5. Am Ende kommt die Siegerehrung auf dein Handy, danach dein Platz, deine Punkte, der Knopf **🐴 Hürdenritt weiterspielen** und der **Lernzettel** mit allem, was du wiederholen solltest. Speichere ihn, der Raum wird nach 24 Stunden gelöscht.
 
 ![Siegerehrung Handy](img/10-siegerehrung-handy.jpg) ![Ende](img/11-schueler-ende.jpg)
 
 ---
 
-## Das Warte-Spiel „Hürdenritt 2.0“ (neu: Arcade-Steuerung, ⚡ Boost, 6 Welten & Skins)
+## Das Spiel „Hürdenritt 2.0“ (neu: Weiterspielen nach dem Quiz, Portal-Labor & Space-Pferd)
 
 ![Hürdenritt 2.0 mit Arcade-Steuerung](img/27-spiel-v2-steuerung.jpg) ![Aktiver ⚡ Boost 2× Punkte](img/28-spiel-v2-boost.jpg)
 
 - **Direkte Steuerung:** Unter dem Spielfeld liegen drei große Knöpfe (**↓ Rutschen** · **⚡ Boost** · **↑ Springen**), sodass deine Daumen das Spielfeld nicht verdecken (Tippen/Wischen direkt im Bild geht weiterhin). Am Computer: `Leertaste`/`↑`/`W` = springen, `↓`/`S` = rutschen/stampfen, `Shift`/`→`/`E` = Boost. Kurzes Tippen springt flach und knackig, Halten springt hoch.
-- **⚡ Boost (schneller + 2× Punkte!):** Münzen, Gegner-Stomps, Boost-Ringe und Drunterrutschen laden den Boost-Knopf auf. Ab 35 % Ladung leuchtet er auf: Tippen startet den Turbo (**+42 % Tempo**, dafür **doppelte Punkte auf alles**!). Nochmal tippen bremst jederzeit wieder ab.
-- **Sturzflug-Stampfer & Combo:** In der Luft `↓` drücken lässt das Pferd schnell nach unten stampfen – damit zerschmetterst du sogar **Holzkisten** (+30 Pkt, im Boost +60!). Mehrere Stomps/Boost-Ringe in Folge bringen einen **Combo-Multiplikator (×2 bis ×4)**.
-- **6 Welten:** Reite bis zur **Zielflagge** (+50 Pkt, +1 Herz) und wechsle durch **Steppe → Wüste → Stadt → Cyberpunk → Vulkan → Weltraum**.
+- **⚡ Boost (schneller + 2× Punkte!):** Münzen, Gegner-Stomps, Boost-Ringe, Portale und Drunterrutschen laden den Boost-Knopf auf. Ab 35 % Ladung leuchtet er auf: Tippen startet den Turbo (**+42 % Tempo**, dafür **doppelte Punkte auf alles**!). Nochmal tippen bremst jederzeit wieder ab.
+- **Sturzflug-Stampfer & Combo:** In der Luft `↓` drücken lässt das Pferd schnell nach unten stampfen – damit zerschmetterst du sogar **Holzkisten** (+30 Pkt, im Boost +60!). Mehrere Stomps/Boost-Ringe/Portale in Folge bringen einen **Combo-Multiplikator (×2 bis ×4)**.
+- **7 Welten (mit 2 Spezial-Leveln!):** Reite alle 20 Sekunden bis zur **Zielflagge** (+50 Pkt, +1 Herz) durch **Steppe → Wüste → Portal-Labor → Stadt → Galaxis (Space-Pferd!) → Cyberpunk → Vulkan**.
+- **Neu · Level 3 „Portal-Labor“ (wie bei Portal):** Leuchtende **blaue Eingangsportale** teleportieren dich blitzschnell aus dem passenden **orangenen Ausgangsportal** an eine andere Stelle – über Hindernisse oder Abgründe hinweg direkt auf hohe Plattformen oder in Münzreihen (+35 Warp-Bonus & Boost-Ladung).
+
+![Portal-Labor mit blauem und orangenem Portal](img/31-spiel-portal.jpg)
+
+- **Neu · Level 5 „Galaxis“ (vertikales Space-Invaders-Level!):** Plötzlich geht es **vertikal durch den Weltraum**: Dein Pferd (in deinem gewählten Skin!) setzt einen Astronauten-Helm auf, zündet Raketendüsen und schießt automatisch mit dem Laser auf anrückende Pixel-Aliens und Bonus-UFOs. Die Steuerung schaltet automatisch auf **◀ Links · ⚡ Boost · ▶ Rechts** um (oder einfach mit dem Finger im Bild ziehen). Mit aktivem **⚡ Boost** feuert das Space-Pferd einen **3-fach-Laser** mit doppelten Punkten! Am Ende zieht dich das Warp-Tor weiter nach Cyberpunk.
+
+![Vertikales Space-Invaders-Level mit Space-Pferd](img/32-spiel-space-invaders.jpg)
+
 - **Hindernisse, Ringe & Gegner:**
   - **Boost-Ringe** in der Luft: durchspringen gibt Extrapunkte und +35 % Boost-Ladung.
   - **Hängender Balken** (mit Pfeil ↓): drunter durchrutschen.
   - **Sprungfeder:** fliegt sehr hoch, oben hängen Münzen.
   - **Rollendes Fass:** drüberspringen, nicht draufspringen.
   - **Frosch** & **Sturzvogel:** von oben anspringen (+25, mit Combo/Boost deutlich mehr).
-  - Dazu bewegte Plattformen, Kisten, Zäune, Abgründe (im Vulkan mit glühender Lava) und die bekannten Gegner.
-- **Power-ups** (in Blasen): **Magnet**, **Schild**, **Stern** (unverwundbar) und **Doppelsprung**.
+  - Dazu bewegte Plattformen, Kisten (im Portal-Labor als Begleiter-Würfel), Zäune, Abgründe (im Vulkan mit glühender Lava) und die bekannten Gegner.
+- **Power-ups** (in Blasen): **Magnet**, **Schild**, **Stern** (unverwundbar) und **Doppelsprung** (im Space-Level: **Doppel-Laser**).
 - **Freischaltbare Spezial-Pferde (nur lokal auf deinem Handy):** Neben den 5 Grundfarben schaltest du über deinen Rekord **🦄 Einhorn** (400 Pkt), **✨ Goldpferd** (1.000 Pkt) und **⚡ Cyber-Ross** (1.800 Pkt) frei.
-- **Missionen & Goldrausch:** Drei Aufgaben pro Runde (je +100) und zufälliger oder von der Lehrkraft ausgelöster Münzregen. Immer noch **ohne Ton**.
+- **Missionen & Goldrausch:** Drei Aufgaben pro Runde (je +100) und zufälliger oder von der Lehrkraft ausgelöster Münzregen (auch im Weltraum!). Immer noch **ohne Ton**.
 
 ![Freigeschaltete Skins & Einhorn](img/29-spiel-v2-skins.jpg)
 ![Level 1 Steppe](img/21-spiel-welt-1.jpg) ![Level 2 Stadt](img/21-spiel-welt-2.jpg)
@@ -136,6 +144,7 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ## Für die Technik (Wartung)
 
+- **Neu (03.12.2026): Nach dem Quiz weiterspielen + Portal-Labor + Vertikales Space-Invaders-Level (kein SQL nötig).** Rein clientseitig in `quiz.js`, `game.js` und `quiz.css` (`--quiz-css: 22`, `CSS_NEED = "22"`, `?v=20261203a`): Umschalter **🏁 Rennen live** / **🐴 Weiterspielen** in der Fertig-Ansicht (mit weiterlaufendem Live-Polling und sauberem Wechsel zur Siegerehrung), zusätzlicher Knopf **🐴 Hürdenritt weiterspielen** am Quiz-Ende, Level 3 **Portal-Labor** (Blau→Orange Teleport-Portale) und Level 5 **Galaxis** (vertikaler Space-Invaders-Shooter mit Space-Pferd, Auto-Laser, 3-fach-Laser-Boost und dynamischen `◀ Links · ⚡ Boost · ▶ Rechts`-Knöpfen).
 - **Neu (01.12.2026): Hürdenritt 2.0 (kein SQL nötig).** Rein clientseitig in `game.js` und `quiz.css` (`--quiz-css: 21`, `CSS_NEED = "21"`, `?v=20261201b`): echtes Multitouch + Arcade-Knöpfe unter dem Spielfeld, aktivierbarer ⚡-Boost (+42 % Tempo, 2× Punkte), 6 Welten (neu: Wüste & Vulkan), weicher 6-Bänder-Himmel, Combo-System, Boost-Ringe, Sturzflug-Stampfer gegen Kisten und lokal freischaltbare Skins.
 - **Neu (01.12.2026): Anti-Cheat. SQL muss in Supabase ausgeführt werden** (`supabase/quiz.sql`, wiederholbar). Neue Spalten `quiz_rooms.anticheat` (Standard `true`) und `quiz_players.penalties` (Standard `0`) sowie die Funktionen `quiz_set_anticheat` und `quiz_penalize`. Keine neuen personenbezogenen Daten (nur ein Punktabzug-Zähler am Spitznamen, verschwindet nach 24 h mit dem Raum). Ohne das SQL funktioniert der Anti-Cheat-Knopf bzw. der Punktabzug auf dem Server noch nicht.
 - **Neu (28.11.2026): Spiel-Paket. SQL muss in Supabase ausgeführt werden** (`supabase/quiz.sql`, wiederholbar). Neue Spalte `quiz_rooms.game_event` und Funktion `quiz_game_rush` für „Goldrausch für alle“. Ohne das SQL läuft alles, nur der Goldrausch-Knopf meldet einen Fehler. Test und Screenshots: `node docs/tools/spiel-screenshots.js`.
