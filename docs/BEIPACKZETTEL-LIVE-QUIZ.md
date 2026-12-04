@@ -157,8 +157,11 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ![Rückmeldung zur Schätzfrage mit Vergleichsskala (Dein Tipp vs. Lösung)](img/38-schaetzfrage-feedback.jpg)
 
+![Fertiges Quiz Allgemeinwissen ab 17 (20 Fragen) mit Schätzen- und FX-Tags](img/39-allgemeinwissen-17.jpg)
+
 ## Für die Technik (Wartung)
 
+- **Neu (04.12.2026): Zweites fertiges Allgemeinwissen-Quiz „Allgemeinwissen ab 17 (20 Fragen · Schätzfragen & FX)“ (kein SQL nötig).** Neue Quiz-Datei `quizzes/allgemeinwissen-17.json` (12 Mehrfachauswahl-, 2 Richtig/Falsch-, 2 Kurzantwort- und 4 asymmetrische Schätzfragen zu Alltag/Recht, Führerschein, Finanzen/Wohnen, Digitales/KI, Politik, Sport, Gaming und Wissenschaft – alle mit passenden `fx.js`-Animationen, ohne Überschneidung mit dem Gen-Z-Quiz); in `quiz.js` über `READY_QUIZZES` direkt unter **„Fertige Quizze laden“** per 1-Klick-Knopf verfügbar (`?v=20261204d`).
 - **Neu (04.12.2026): Anti-Cheat bei Handy-Benachrichtigungen & Schätzfragen-Slider verbessert (kein SQL nötig).**
   - **Anti-Cheat auf Touch-Geräten (iPhone/Android):** Eingehende Push-Benachrichtigungen lösen nur `window.blur` aus, ohne die Seite auszublenden – auf Touch-Geräten zählt jetzt nur noch echtes Verlassen von Tab/App (`visibilitychange` ab 1,2 s inkl. Zeitprüfung bei Rückkehr, sowie `pagehide`). Auf Desktop-Geräten greift `window.blur` weiter gegen Split-Screen/zweites Fenster (mit 2 s Puffer).
   - **Schätzfragen ohne „Mitte-stehen-lassen“-Abkürzung:** Der Slider startet am linken Rand (`—`, Knopf *„Erst Slider bewegen“* zunächst inaktiv) und gibt erst nach aktiver Bewegung bzw. Tippen auf `−`/`+` frei. Alle 5 Schätzfragen in `quizzes/allgemeinwissen-gen-z.json` sowie die Beispiele in Editor/CSV/KI-Prompt nutzen asymmetrische Skalen (Lösungen bei ~26–28 % bzw. ~74–76 % statt in der Mitte). Cache-Versionen aktualisiert (`--quiz-css: 24`, `CSS_NEED = "24"`, `?v=20261204c`).
