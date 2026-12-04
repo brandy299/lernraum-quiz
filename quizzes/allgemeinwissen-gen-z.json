@@ -1,0 +1,331 @@
+{
+  "title": "Allgemeinwissen für Gen Z (25 Fragen)",
+  "questions": [
+    {
+      "t": "mc",
+      "q": "Wofür steht das „GPT“ in ChatGPT?",
+      "o": [
+        "Global Processing Tool",
+        "Generative Pre-trained Transformer",
+        "General Python Terminal",
+        "Guided Prompt Technology"
+      ],
+      "a": 1,
+      "e": "Ein „Generative Pre-trained Transformer“ ist ein Sprachmodell, das auf großen Textmengen vortrainiert wurde und neue Texte erzeugt.",
+      "s": "Digitales & KI",
+      "anim": "matrix"
+    },
+    {
+      "t": "mc",
+      "q": "Welches Land hat weltweit die meisten Einwohner?",
+      "o": [
+        "China",
+        "USA",
+        "Indien",
+        "Indonesien"
+      ],
+      "a": 2,
+      "e": "Indien hat China 2023 überholt und zählt mehr als 1,4 Milliarden Einwohner.",
+      "s": "Geografie & Welt",
+      "anim": "orbit"
+    },
+    {
+      "t": "mc",
+      "q": "Welcher Musik-Streaming-Dienst wurde 2006 in Schweden gegründet?",
+      "o": [
+        "Apple Music",
+        "Spotify",
+        "Deezer",
+        "Tidal"
+      ],
+      "a": 1,
+      "e": "Daniel Ek und Martin Lorentzon gründeten Spotify 2006 in Stockholm.",
+      "s": "Popkultur & Musik",
+      "anim": "waves"
+    },
+    {
+      "t": "est",
+      "q": "Schätzfrage: In welchem Jahr erschien das allererste iPhone?",
+      "min": 1995,
+      "max": 2015,
+      "step": 1,
+      "a": 2007,
+      "e": "Steve Jobs stellte das erste iPhone im Januar 2007 vor; im Juni 2007 kam es in den USA auf den Markt.",
+      "s": "Digitales & Tech",
+      "anim": "radar"
+    },
+    {
+      "t": "mc",
+      "q": "Was steht in Artikel 1 Absatz 1 des deutschen Grundgesetzes?",
+      "o": [
+        "Meinungsfreiheit ist für alle garantiert",
+        "Die Würde des Menschen ist unantastbar",
+        "Alle Menschen sind vor dem Gesetz gleich",
+        "Alle Staatsgewalt geht vom Volke aus"
+      ],
+      "a": 1,
+      "e": "Artikel 1 Absatz 1 GG lautet: „Die Würde des Menschen ist unantastbar.“",
+      "s": "Politik & Gesellschaft",
+      "anim": "network"
+    },
+    {
+      "t": "mc",
+      "q": "Ein Lichtjahr ist eine Einheit für die Zeit.",
+      "o": [
+        "Richtig",
+        "Falsch"
+      ],
+      "a": 1,
+      "e": "Falsch! Ein Lichtjahr misst eine Entfernung – die Strecke, die Licht in einem Jahr zurücklegt (rund 9,46 Billionen Kilometer).",
+      "s": "Wissenschaft & Weltall",
+      "anim": "orbit"
+    },
+    {
+      "t": "mc",
+      "q": "Was bedeutet „Inflation“ im Alltag am deutlichsten?",
+      "o": [
+        "Löhne steigen automatisch jedes Jahr",
+        "Das allgemeine Preisniveau steigt, man bekommt für denselben Euro weniger",
+        "Banken zahlen keine Zinsen mehr",
+        "Importierte Produkte werden billiger"
+      ],
+      "a": 1,
+      "e": "Bei Inflation sinkt die Kaufkraft des Geldes – Waren und Dienstleistungen werden im Schnitt teurer.",
+      "s": "Wirtschaft & Alltag",
+      "anim": "lissajous"
+    },
+    {
+      "t": "mc",
+      "q": "Welcher Studio-Ghibli-Film gewann 2003 als erster Anime den Oscar für den besten Animationsfilm?",
+      "o": [
+        "Mein Nachbar Totoro",
+        "Prinzessin Mononoke",
+        "Chihiros Reise ins Zauberland",
+        "Das wandelnde Schloss"
+      ],
+      "a": 2,
+      "e": "Hayao Miyazakis „Chihiros Reise ins Zauberland“ (Spirited Away) holte 2003 als erster Anime diesen Oscar.",
+      "s": "Popkultur & Film",
+      "anim": "waves"
+    },
+    {
+      "t": "est",
+      "q": "Schätzfrage: Wie hoch ist der Mount Everest (in Metern)?",
+      "min": 4000,
+      "max": 12000,
+      "step": 50,
+      "a": 8849,
+      "unit": "m",
+      "e": "Die offiziell anerkannte Höhe des Mount Everest liegt bei 8.848,86 m (gerundet 8.849 m).",
+      "s": "Geografie & Welt",
+      "anim": "radar"
+    },
+    {
+      "t": "mc",
+      "q": "Was macht ein Passwort am sichersten gegen automatisches Knacken?",
+      "o": [
+        "Ein kurzes Wort mit vielen Sonderzeichen",
+        "Das eigene Geburtsdatum rückwärts",
+        "Eine möglichst lange, zufällige Kombination (z. B. 4 Zufallswörter oder 14+ Zeichen)",
+        "Ein bekanntes Zitat mit „123“ am Ende"
+      ],
+      "a": 2,
+      "e": "Länge schlägt Komplexität: Jedes zusätzliche Zeichen vervielfacht die möglichen Kombinationen enorm.",
+      "s": "Digitales & Sicherheit",
+      "anim": "matrix"
+    },
+    {
+      "t": "text",
+      "q": "Welches chemische Element hat das Symbol „O“? (1 Wort)",
+      "a": [
+        "Sauerstoff",
+        "Oxygen",
+        "Oxygenium"
+      ],
+      "e": "„O“ steht für Oxygenium – also Sauerstoff, der rund 21 % unserer Atemluft ausmacht.",
+      "s": "Wissenschaft & Natur",
+      "anim": "particles"
+    },
+    {
+      "t": "mc",
+      "q": "Welches Gas trägt weltweit am stärksten zum menschengemachten Klimawandel bei?",
+      "o": [
+        "Stickstoff (N₂)",
+        "Kohlenstoffdioxid (CO₂)",
+        "Sauerstoff (O₂)",
+        "Helium (He)"
+      ],
+      "a": 1,
+      "e": "CO₂ entsteht vor allem beim Verbrennen von Kohle, Öl und Gas und bleibt sehr lange in der Atmosphäre.",
+      "s": "Klima & Umwelt",
+      "anim": "particles"
+    },
+    {
+      "t": "mc",
+      "q": "Alle wie viele Jahre finden die Olympischen Sommerspiele regulär statt?",
+      "o": [
+        "Alle 2 Jahre",
+        "Alle 3 Jahre",
+        "Alle 4 Jahre",
+        "Alle 5 Jahre"
+      ],
+      "a": 2,
+      "e": "Regulär alle 4 Jahre (z. B. Paris 2024, Los Angeles 2028). Nur Tokio 2020 wurde wegen Corona auf 2021 verschoben.",
+      "s": "Sport & Kultur",
+      "anim": "waves"
+    },
+    {
+      "t": "est",
+      "q": "Schätzfrage: Wie viele Mitgliedstaaten hat die Europäische Union (EU)?",
+      "min": 10,
+      "max": 50,
+      "step": 1,
+      "a": 27,
+      "unit": "Staaten",
+      "e": "Seit dem Austritt Großbritanniens (Brexit, 2020) hat die EU genau 27 Mitgliedstaaten.",
+      "s": "Politik & Europa",
+      "anim": "radar"
+    },
+    {
+      "t": "mc",
+      "q": "Bananen sind botanisch gesehen Beeren.",
+      "o": [
+        "Richtig",
+        "Falsch"
+      ],
+      "a": 0,
+      "e": "Stimmt! Botanisch zählen Bananen (und sogar Tomaten) zu den Beeren – Erdbeeren dagegen sind Sammelnussfrüchte.",
+      "s": "Wissenschaft & Natur",
+      "anim": "particles"
+    },
+    {
+      "t": "mc",
+      "q": "In welchem Jahr fiel die Berliner Mauer?",
+      "o": [
+        "1985",
+        "1989",
+        "1990",
+        "1991"
+      ],
+      "a": 1,
+      "e": "Die Berliner Mauer fiel am 9. November 1989; die deutsche Wiedervereinigung folgte am 3. Oktober 1990.",
+      "s": "Geschichte",
+      "anim": "lissajous"
+    },
+    {
+      "t": "mc",
+      "q": "Was ist ein „Deepfake“?",
+      "o": [
+        "Ein besonders schweres Level in einem Videospiel",
+        "Mit KI täuschend echt manipulierte Videos, Bilder oder Stimmen",
+        "Eine geheime Ebene im Darknet",
+        "Ein Fake-Account ohne Profilbild"
+      ],
+      "a": 1,
+      "e": "Deepfakes nutzen künstliche Intelligenz („Deep Learning“), um Gesichter oder Stimmen täuschend echt nachzuahmen.",
+      "s": "Digitales & Medien",
+      "anim": "network"
+    },
+    {
+      "t": "mc",
+      "q": "Was ist die Hauptstadt von Australien?",
+      "o": [
+        "Sydney",
+        "Melbourne",
+        "Canberra",
+        "Brisbane"
+      ],
+      "a": 2,
+      "e": "Klassiker-Falle: Sydney und Melbourne sind größer, aber Canberra wurde 1913 als Kompromiss-Hauptstadt gewählt.",
+      "s": "Geografie & Welt",
+      "anim": "orbit"
+    },
+    {
+      "t": "est",
+      "q": "Schätzfrage: Wie viele Knochen hat ein erwachsener Mensch im Körper?",
+      "min": 100,
+      "max": 350,
+      "step": 1,
+      "a": 206,
+      "unit": "Knochen",
+      "e": "Ein erwachsener Mensch hat 206 Knochen. Babys kommen sogar mit über 300 auf die Welt, von denen viele zusammenwachsen.",
+      "s": "Wissenschaft & Körper",
+      "anim": "radar"
+    },
+    {
+      "t": "mc",
+      "q": "Was ist der Unterschied zwischen Brutto- und Nettolohn?",
+      "o": [
+        "Brutto ist das, was auf dem Konto ankommt",
+        "Netto ist der Lohn nach Abzug von Steuern und Sozialabgaben",
+        "Brutto gilt nur für Minijobs",
+        "Netto enthält zusätzlich das Urlaubsgeld"
+      ],
+      "a": 1,
+      "e": "Eselsbrücke: „Brutto“ = vor Abzügen, „Netto“ = nett, das bleibt wirklich auf dem Konto übrig.",
+      "s": "Wirtschaft & Alltag",
+      "anim": "lissajous"
+    },
+    {
+      "t": "text",
+      "q": "Wie heißt der größte Planet in unserem Sonnensystem? (1 Wort)",
+      "a": [
+        "Jupiter"
+      ],
+      "e": "Jupiter ist ein Gasriese und mehr als doppelt so schwer wie alle anderen Planeten unseres Sonnensystems zusammen.",
+      "s": "Wissenschaft & Weltall",
+      "anim": "orbit"
+    },
+    {
+      "t": "mc",
+      "q": "Das „s“ in „https://“ steht für eine verschlüsselte Verbindung („secure“).",
+      "o": [
+        "Richtig",
+        "Falsch"
+      ],
+      "a": 0,
+      "e": "HTTPS verschlüsselt die Datenübertragung zwischen Browser und Website, sodass Dritte im WLAN nicht einfach mitlesen können.",
+      "s": "Digitales & Sicherheit",
+      "anim": "matrix"
+    },
+    {
+      "t": "mc",
+      "q": "Wer malte die „Mona Lisa“?",
+      "o": [
+        "Michelangelo",
+        "Vincent van Gogh",
+        "Leonardo da Vinci",
+        "Pablo Picasso"
+      ],
+      "a": 2,
+      "e": "Leonardo da Vinci malte die Mona Lisa Anfang des 16. Jahrhunderts; sie hängt heute im Louvre in Paris.",
+      "s": "Kunst & Kultur",
+      "anim": "waves"
+    },
+    {
+      "t": "mc",
+      "q": "Woran erkennt man seriösen Journalismus am ehesten?",
+      "o": [
+        "Möglichst viele Ausrufezeichen in der Überschrift",
+        "Quellen werden genannt, Fakten geprüft und Meinung klar von Nachricht getrennt",
+        "Ein Beitrag hat besonders viele Likes und Kommentare",
+        "Nur eine einzige anonyme Quelle wird zitiert"
+      ],
+      "a": 1,
+      "e": "Nachprüfbare Quellen, Gegenchecks und die Trennung von Bericht und Kommentar sind zentrale Qualitätsmerkmale.",
+      "s": "Medienkompetenz",
+      "anim": "network"
+    },
+    {
+      "t": "est",
+      "q": "Finale Schätzfrage: In welchem Jahr erschien die erste spielbare Version von Minecraft?",
+      "min": 2000,
+      "max": 2020,
+      "step": 1,
+      "a": 2009,
+      "e": "Markus „Notch“ Persson veröffentlichte die erste öffentliche Classic-Version von Minecraft am 17. Mai 2009.",
+      "s": "Popkultur & Gaming",
+      "anim": "radar"
+    }
+  ]
+}

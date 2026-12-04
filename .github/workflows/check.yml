@@ -16,6 +16,7 @@ jobs:
       - name: Syntax der Skripte
         run: |
           node --check quiz.js
+          node --check fx.js
           node --check race.js
           node --check game.js
           node --check music.js

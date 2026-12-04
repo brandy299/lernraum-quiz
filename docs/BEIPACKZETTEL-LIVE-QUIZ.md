@@ -143,8 +143,23 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 - **Kein Ton?** Stimmt. Das Spiel und die Siegerehrung sind absichtlich stumm. Nur die Lehrkraft kann Hintergrundmusik zuschalten.
 - **Datenschutz:** Nur Spitznamen, keine Konten, nach 24 Stunden gelöscht.
 
+## Schätzfragen am Slider, Code-Animationen & Gen-Z-Allgemeinwissen (04.12.2026)
+
+- **Neues fertiges Quiz „Allgemeinwissen für Gen Z (25 Fragen · Schätzfragen & FX)“:** Unter **„Fertige Quizze laden“** direkt per 1-Klick-Knopf verfügbar (`quizzes/allgemeinwissen-gen-z.json`). Enthält 25 abwechslungsreiche Fragen aus Digitales & KI, Popkultur, Gesellschaft, Wirtschaft, Wissenschaft, Geografie und Gaming – inklusive **5 Schätzfragen** am Slider und algorithmischen Code-Animationen.
+- **Neuer Fragetyp „Schätzfrage (Slider – Nächster gewinnt)“:** Schüler/innen stellen ihre Schätzung am **Slider** (oder über die `−`/`+`-Feinjustier-Knöpfe) ein. Nach der Abgabe zeigt eine Skala den eigenen Tipp direkt neben der echten Lösung. **Nur wer am Ende am nächsten an der Lösung dran ist, bekommt den Punkt** (bei exaktem Gleichstand alle Nächsten). Die Wertung aktualisiert sich automatisch live, sobald weitere Personen schätzen. Auch im Editor („Eigene Frage schreiben“ → „Schätzfrage“), per JSON (`"t": "est"`) und per CSV (`SCHAETZEN`) nutzbar.
+- **Algorithmische Code-Animationen (`fx.js`):** 7 reine Canvas-2D-Animationen (`radar`, `matrix`, `waves`, `network`, `orbit`, `lissajous`, `particles`) ohne Fremdbibliotheken. Bei Schätzfragen reagiert das **Sonar-Radar** live auf den Slider; bei reduzierter Bewegung (`prefers-reduced-motion`) erscheint ein statisches Bild.
+
+![Allgemeinwissen für Gen Z mit Schätzen- und FX-Tags in der Fragenliste](img/35-genz-fertig-liste.jpg)
+
+![Algorithmische Code-Animation (CODE // MATRIX) über einer Quizfrage am Handy](img/36-fx-code-animation.jpg)
+
+![Schätzfrage mit Slider, Feinjustier-Knöpfen und live reagierendem Radar](img/37-schaetzfrage-slider.jpg)
+
+![Rückmeldung zur Schätzfrage mit Vergleichsskala (Dein Tipp vs. Lösung)](img/38-schaetzfrage-feedback.jpg)
+
 ## Für die Technik (Wartung)
 
+- **Neu (04.12.2026): Schätzfragen am Slider (`t: "est"`), algorithmische Code-Animationen (`fx.js`) & Gen-Z-Quiz (25 Fragen). SQL muss in Supabase ausgeführt werden** (`supabase/quiz.sql`, wiederholbar). `quiz_answer` berechnet bei `t = 'est'` nach jeder Abgabe die kleinste Abweichung im Raum neu und setzt `ok = true` ausschließlich für den/die nächsten Tipp(s) (verliert jemand die Führung, wird auch ein eventueller Aufholbonus dieser Frage zurückgesetzt). Neue Dateien: `fx.js` (Canvas-2D-Engine) und `quizzes/allgemeinwissen-gen-z.json`. Cache-Versionen aktualisiert (`--quiz-css: 23`, `CSS_NEED = "23"`, `?v=20261204b`).
 - **Neu (04.12.2026): Fertiges Quiz „Simple Past – Englisch A2–B1“ (15 Fragen) & eigener Bereich „Fertige Quizze laden“ (kein SQL nötig).** Neue Quiz-Datei `quizzes/simple-past.json` (11 Mehrfachauswahl- + 4 Kurzantwort-Fragen mit deutschem Lösungsfeedback, Unterthemen und direktem Lernraum-Link für den Lernzettel); in `quiz.js` über `READY_QUIZZES` und das neue Akkordeon `#dReady` gemeinsam mit `quizzes/sechseck-sozialpolitik.json` per 1-Klick-Knopf ladbar (`?v=20261204a`).
 - **Neu (03.12.2026): Nach dem Quiz weiterspielen + Portal-Labor + Vertikales Space-Invaders-Level (kein SQL nötig).** Rein clientseitig in `quiz.js`, `game.js` und `quiz.css` (`--quiz-css: 22`, `CSS_NEED = "22"`, `?v=20261203a`): Umschalter **🏁 Rennen live** / **🐴 Weiterspielen** in der Fertig-Ansicht (mit weiterlaufendem Live-Polling und sauberem Wechsel zur Siegerehrung), zusätzlicher Knopf **🐴 Hürdenritt weiterspielen** am Quiz-Ende, Level 3 **Portal-Labor** (Blau→Orange Teleport-Portale) und Level 5 **Galaxis** (vertikaler Space-Invaders-Shooter mit Space-Pferd, Auto-Laser, 3-fach-Laser-Boost und dynamischen `◀ Links · ⚡ Boost · ▶ Rechts`-Knöpfen).
 - **Neu (01.12.2026): Hürdenritt 2.0 (kein SQL nötig).** Rein clientseitig in `game.js` und `quiz.css` (`--quiz-css: 21`, `CSS_NEED = "21"`, `?v=20261201b`): echtes Multitouch + Arcade-Knöpfe unter dem Spielfeld, aktivierbarer ⚡-Boost (+42 % Tempo, 2× Punkte), 6 Welten (neu: Wüste & Vulkan), weicher 6-Bänder-Himmel, Combo-System, Boost-Ringe, Sturzflug-Stampfer gegen Kisten und lokal freischaltbare Skins.
@@ -155,7 +170,7 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 ![Rennen mit Rechenaufgaben am Beamer](img/18-zahl-lehrer-rennen.jpg)
 
 - **Neu in dieser Version: SQL muss einmal ausgeführt werden.** Die ganze Datei `supabase/quiz.sql` im Supabase-SQL-Editor ausführen (sie ist wiederholbar). Sie ergänzt Zeitlimit (`time_limit`, `started_at`, `quiz_set_time`) und die Schnelligkeit (`lt`) in den Abfragen. Ohne dieses SQL laufen Quiz und Spiel weiter, nur das Zeitlimit und die Schnelligkeit bei Gleichstand fehlen.
-- Dateien: `quiz.js` (Ansichten, Demo-Backend), `race.js` (Rennbahn), `ceremony.js` (Siegerehrung), `game.js` (Spiel), `quiz.css`.
+- Dateien: `quiz.js` (Ansichten, Demo-Backend), `fx.js` (algorithmische Code-Animationen), `race.js` (Rennbahn), `ceremony.js` (Siegerehrung), `game.js` (Spiel), `quiz.css`.
 - Neue Screenshots für dieses Dokument entstehen mit Playwright im Demo-Modus (siehe `docs/LIVE-QUIZ.md`).
 
 > **Projektregel:** Zu jeder Änderung am Live-Quiz gehört, dass dieser Beipackzettel mit aktuellen Screenshots mitgepflegt wird.
