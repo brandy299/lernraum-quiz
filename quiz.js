@@ -1065,6 +1065,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
   }
 
   const READY_QUIZZES = [
+    { id: "ready17", file: "quizzes/allgemeinwissen-17.json", label: "Allgemeinwissen ab 17 (20 Fragen · Schätzfragen & FX)" },
     { id: "readyGenZ", file: "quizzes/allgemeinwissen-gen-z.json", label: "Allgemeinwissen für Gen Z (25 Fragen · Schätzfragen & FX)" },
     { id: "readySimplePast", file: "quizzes/simple-past.json", label: "Simple Past – Englisch A2–B1 (15 Fragen)" },
     { id: "ready", file: "quizzes/sechseck-sozialpolitik.json", label: "Sechseck und Sozialpolitik (36 Fragen)" }

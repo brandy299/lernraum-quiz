@@ -1,0 +1,267 @@
+{
+  "title": "Allgemeinwissen ab 17 (20 Fragen)",
+  "questions": [
+    {
+      "t": "mc",
+      "q": "Du kaufst online neue Sneaker. Wie viele Tage darfst du sie in Deutschland gesetzlich ohne Grund zurückschicken (Widerrufsrecht)?",
+      "o": [
+        "7 Tage",
+        "14 Tage",
+        "30 Tage",
+        "60 Tage"
+      ],
+      "a": 1,
+      "e": "Beim Online-Kauf gilt gesetzlich ein 14-tägiges Widerrufsrecht ab Erhalt der Ware (manche Shops bieten freiwillig 30 Tage).",
+      "s": "Alltag & Recht",
+      "anim": "lissajous"
+    },
+    {
+      "t": "mc",
+      "q": "Wie lange dauert die Probezeit beim ersten Pkw-Führerschein in Deutschland, wenn keine schweren Verstöße passieren?",
+      "o": [
+        "2 Jahre",
+        "1 Jahr",
+        "3 Jahre",
+        "Bis zum 21. Geburtstag"
+      ],
+      "a": 0,
+      "e": "Die Probezeit dauert regulär 2 Jahre – bei einem schweren Verstoß (A-Verstoß) verlängert sie sich um weitere 2 Jahre.",
+      "s": "Führerschein & Alltag",
+      "anim": "waves"
+    },
+    {
+      "t": "mc",
+      "q": "Was ist „Phishing“?",
+      "o": [
+        "Ein Musik-Trend auf TikTok",
+        "Das automatische Speichern von Fotos in der Cloud",
+        "Eine App zum Blockieren von Werbung",
+        "Gefälschte Nachrichten, die an Passwörter oder Bankdaten kommen wollen"
+      ],
+      "a": 3,
+      "e": "Beim Phishing (von „fishing“ = angeln) tarnen sich Betrüger z. B. als Bank oder Paketdienst, um Zugangsdaten abzugreifen.",
+      "s": "Digitales & Sicherheit",
+      "anim": "matrix"
+    },
+    {
+      "t": "est",
+      "q": "Schätzfrage: Wie viele Meter legt ein Auto bei 100 km/h in nur 1 Sekunde zurück (gerundet)?",
+      "min": 5,
+      "max": 90,
+      "step": 1,
+      "a": 28,
+      "unit": "m",
+      "e": "100 km/h entsprechen rund 27,8 Metern pro Sekunde – also fast 28 Meter! 2 Sekunden aufs Handy schauen heißt über 55 Meter Blindflug.",
+      "s": "Führerschein & Physik",
+      "anim": "radar"
+    },
+    {
+      "t": "mc",
+      "q": "Was darfst du in Deutschland erst ab 18 Jahren – und noch nicht mit 17?",
+      "o": [
+        "Ein eigenes Girokonto eröffnen",
+        "Begleitetes Fahren (BF17) machen",
+        "Einen Mietvertrag allein ohne Zustimmung der Eltern unterschreiben",
+        "Bei der Europawahl in Deutschland wählen"
+      ],
+      "a": 2,
+      "e": "Erst mit 18 bist du voll geschäftsfähig und kannst Verträge wie einen Mietvertrag allein abschließen. Bei der Europawahl darf man schon ab 16 wählen.",
+      "s": "Politik & Recht",
+      "anim": "network"
+    },
+    {
+      "t": "mc",
+      "q": "Koffein blockiert im Gehirn Müdigkeitssignale, liefert dem Körper selbst aber keine neue Energie.",
+      "o": [
+        "Richtig",
+        "Falsch"
+      ],
+      "a": 0,
+      "e": "Stimmt! Koffein blockiert die Adenosin-Rezeptoren für Müdigkeit – echte Energie wie Nahrung liefert es nicht, die Erschöpfung kommt später trotzdem.",
+      "s": "Körper & Alltag",
+      "anim": "particles"
+    },
+    {
+      "t": "mc",
+      "q": "Was bedeutet „Kaltmiete“ in einer Wohnungsanzeige?",
+      "o": [
+        "Die reine Grundmiete ohne Heiz- und Nebenkosten",
+        "Die Miete für eine Wohnung ohne Heizung",
+        "Die Miete nur für die Wintermonate",
+        "Die Miete inklusive Strom, WLAN und Heizung"
+      ],
+      "a": 0,
+      "e": "Zur Kaltmiete kommen noch Betriebskosten und Heizkosten hinzu (= Warmmiete) – Strom und Internet zahlt man meist zusätzlich.",
+      "s": "Wohnen & Geld",
+      "anim": "lissajous"
+    },
+    {
+      "t": "text",
+      "q": "Welches Land hat die größte Fläche der Erde? (1 Wort)",
+      "a": [
+        "Russland",
+        "Rußland",
+        "Russia"
+      ],
+      "e": "Russland ist mit rund 17,1 Millionen Quadratkilometern das mit Abstand größte Land der Erde und erstreckt sich über 11 Zeitzonen.",
+      "s": "Geografie & Welt",
+      "anim": "orbit"
+    },
+    {
+      "t": "est",
+      "q": "Schätzfrage: In welchem Jahr erschien das Spiel „Grand Theft Auto V“ (GTA V) zum allerersten Mal?",
+      "min": 2008,
+      "max": 2025,
+      "step": 1,
+      "a": 2013,
+      "e": "GTA V erschien erstmals im September 2013 für PS3 und Xbox 360 – und gehört bis heute zu den meistverkauften Spielen aller Zeiten.",
+      "s": "Popkultur & Gaming",
+      "anim": "radar"
+    },
+    {
+      "t": "mc",
+      "q": "Was bedeutet es, wenn eine KI wie ChatGPT „halluziniert“?",
+      "o": [
+        "Sie schaltet sich wegen Überhitzung ab",
+        "Sie erfindet plausibel klingende, aber falsche Fakten oder Quellen",
+        "Sie zeigt bunte Fehlerbilder an",
+        "Sie verweigert jede Antwort"
+      ],
+      "a": 1,
+      "e": "Sprachmodelle berechnen wahrscheinliche Wörter, prüfen aber nicht automatisch Fakten – deshalb können sie überzeugend klingende Fehler erfinden.",
+      "s": "Digitales & KI",
+      "anim": "matrix"
+    },
+    {
+      "t": "mc",
+      "q": "Welches Land gewann die Fußball-Weltmeisterschaft der Männer 2022 in Katar?",
+      "o": [
+        "Frankreich",
+        "Brasilien",
+        "Kroatien",
+        "Argentinien"
+      ],
+      "a": 3,
+      "e": "Argentinien besiegte Frankreich im Finale nach einem dramatischen 3:3 im Elfmeterschießen.",
+      "s": "Sport & Welt",
+      "anim": "waves"
+    },
+    {
+      "t": "mc",
+      "q": "Wofür steht die Abkürzung „BPM“ bei Musik und Workouts?",
+      "o": [
+        "Bass Power Mode",
+        "Beats per Minute (Schläge pro Minute)",
+        "Best Playlist Mix",
+        "Background Play Music"
+      ],
+      "a": 1,
+      "e": "BPM gibt das Tempo eines Songs an: Hip-Hop liegt oft bei 80–100 BPM, Techno häufig bei 130–150 BPM.",
+      "s": "Musik & Popkultur",
+      "anim": "waves"
+    },
+    {
+      "t": "est",
+      "q": "Schätzfrage: Wie viele Menschen leben ungefähr in Deutschland (in Millionen)?",
+      "min": 20,
+      "max": 105,
+      "step": 1,
+      "a": 84,
+      "unit": "Mio.",
+      "e": "In Deutschland leben rund 84 Millionen Menschen – damit ist es das bevölkerungsreichste Land der Europäischen Union.",
+      "s": "Geografie & Gesellschaft",
+      "anim": "radar"
+    },
+    {
+      "t": "mc",
+      "q": "Was ist der große Vorteil eines weltweiten ETF-Sparplans gegenüber einem Sparbuch über viele Jahre?",
+      "o": [
+        "Das Geld verdoppelt sich garantiert nach 1 Jahr",
+        "Der Kurs kann niemals fallen",
+        "Man streut sein Geld auf viele Unternehmen und hat langfristig höhere Renditechancen",
+        "Man zahlt niemals Steuern auf Gewinne"
+      ],
+      "a": 2,
+      "e": "Ein weltweiter ETF verteilt das Risiko auf Hunderte bis Tausende Firmen. Kurzfristig schwankt der Kurs, langfristig schlägt er meist das Sparbuch.",
+      "s": "Finanzen & Zukunft",
+      "anim": "lissajous"
+    },
+    {
+      "t": "mc",
+      "q": "Fotos von fremden Einzelpersonen darf man einfach auf Instagram oder TikTok posten, solange sie draußen auf der Straße gemacht wurden.",
+      "o": [
+        "Richtig",
+        "Falsch"
+      ],
+      "a": 1,
+      "e": "Falsch! In Deutschland gilt das Recht am eigenen Bild: Einzelpersonen dürfen grundsätzlich nur mit ihrer Einwilligung veröffentlicht werden.",
+      "s": "Digitales & Recht",
+      "anim": "network"
+    },
+    {
+      "t": "text",
+      "q": "Wie heißt das Molekül in unseren Zellen, das unsere Erbinformationen speichert? (3 Buchstaben)",
+      "a": [
+        "DNA",
+        "DNS"
+      ],
+      "e": "DNA (englisch) bzw. DNS (deutsch: Desoxyribonukleinsäure) ist der Bauplan für den gesamten Körper.",
+      "s": "Wissenschaft & Körper",
+      "anim": "particles"
+    },
+    {
+      "t": "mc",
+      "q": "Wie heißt das deutsche Parlament, das im Berliner Reichstagsgebäude tagt?",
+      "o": [
+        "Bundestag",
+        "Bundesrat",
+        "Bundesversammlung",
+        "Europäisches Parlament"
+      ],
+      "a": 0,
+      "e": "Der Deutsche Bundestag wird alle vier Jahre direkt gewählt und beschließt die Bundesgesetze.",
+      "s": "Politik & Gesellschaft",
+      "anim": "network"
+    },
+    {
+      "t": "mc",
+      "q": "Welcher Fluss fließt durch Köln, Düsseldorf und Bonn?",
+      "o": [
+        "Elbe",
+        "Donau",
+        "Main",
+        "Rhein"
+      ],
+      "a": 3,
+      "e": "Der Rhein ist mit rund 1.233 km einer der wichtigsten Flüsse Europas und fließt quer durch NRW bis in die Nordsee.",
+      "s": "Geografie & Heimat",
+      "anim": "orbit"
+    },
+    {
+      "t": "mc",
+      "q": "Warum gibt es auf der Erde verschiedene Jahreszeiten (Sommer, Winter)?",
+      "o": [
+        "Weil die Erde im Sommer viel näher an der Sonne ist",
+        "Weil der Mond das Sonnenlicht im Winter verdeckt",
+        "Weil die Erdachse schräg steht",
+        "Weil sich die Erde im Winter langsamer dreht"
+      ],
+      "a": 2,
+      "e": "Die Erdachse ist um ca. 23,5° geneigt. Dadurch neigt sich die Nordhalbkugel im Sommer zur Sonne hin und bekommt steileres, wärmeres Licht.",
+      "s": "Wissenschaft & Weltall",
+      "anim": "orbit"
+    },
+    {
+      "t": "est",
+      "q": "Finale Schätzfrage: Wie viele Jahre seines Lebens verbringt ein 80-jähriger Mensch im Schnitt schlafend?",
+      "min": 5,
+      "max": 35,
+      "step": 1,
+      "a": 27,
+      "unit": "Jahre",
+      "e": "Bei rund 8 Stunden Schlaf pro Tag verschläft man etwa ein Drittel seines Lebens – bei 80 Jahren sind das ungefähr 27 Jahre!",
+      "s": "Alltag & Körper",
+      "anim": "radar"
+    }
+  ]
+}
