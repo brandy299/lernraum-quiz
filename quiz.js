@@ -899,6 +899,11 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
     });
   }
 
+  const READY_QUIZZES = [
+    { id: "readySimplePast", file: "quizzes/simple-past.json", label: "Simple Past – Englisch A2–B1 (15 Fragen)" },
+    { id: "ready", file: "quizzes/sechseck-sozialpolitik.json", label: "Sechseck und Sozialpolitik (36 Fragen)" }
+  ];
+
   function viewSetup() {
     let draft = store.get("quiz.draft", { title: "", qs: [] });
     const save = () => store.set("quiz.draft", draft);
@@ -914,6 +919,7 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
         <div class="row"><button class="btn ghost sm" id="clearQ" type="button">Alle Fragen löschen</button><button class="btn ghost sm" id="gameDemo" type="button">Spiel ausprobieren (Demo)</button></div>
         <button class="btn ghost sm" id="demoQ" type="button">Demo-Quiz laden: Deutsche Geschichte (10 Fragen)</button>
         <button class="btn ghost sm" id="demoN" type="button">Beispiel laden: Rechenaufgaben (6 Zahlenfragen)</button>
+        <details class="add" id="dReady"><summary>Fertige Quizze laden</summary><div class="in" id="readyBox"></div></details>
         <details class="add" id="dCourse"><summary>Aus einem Kurs wählen</summary><div class="in" id="courseBox"><p class="hint">Lade Kurse …</p></div></details>
         <details class="add" id="dKi"><summary>Anleitung: Quiz mit KI erstellen</summary><div class="in" id="kiBox"></div></details>
         <details class="add" id="dFile"><summary>Quiz aus Datei laden</summary><div class="in" id="fileBox"></div></details>
@@ -994,25 +1000,33 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
         (r.problems.length ? `<p class="msg">${r.problems.slice(0, 5).map(esc).join("<br>")}</p>` : "");
     };
 
+    /* Fertige Quizze */
+    const rb = el.querySelector("#readyBox");
+    rb.innerHTML = `<p class="hint" style="margin:0">Ein Tipp übernimmt alle Fragen samt Lösungsfeedback direkt in dein Quiz.</p>` +
+      READY_QUIZZES.map((q, i) => `<button class="btn ghost sm" id="${q.id}" data-ready="${i}" type="button">${esc(q.label)}</button>`).join("") +
+      `<div id="rerr" aria-live="polite"></div>`;
+    rb.querySelectorAll("[data-ready]").forEach((btn) => {
+      btn.onclick = async () => {
+        const q = READY_QUIZZES[Number(btn.dataset.ready)];
+        const box = rb.querySelector("#rerr");
+        box.innerHTML = `<p class="hint">Lade …</p>`;
+        let txt;
+        try { const res = await fetch(q.file); if (!res.ok) throw 0; txt = await res.text(); }
+        catch { box.innerHTML = `<p class="msg">Das Quiz konnte nicht geladen werden. Bitte Internetverbindung prüfen.</p>`; return; }
+        const r = importFile("quiz.json", txt);
+        if (r.error) { box.innerHTML = `<p class="msg">${esc(r.error)}</p>`; return; }
+        if (r.qs.length) { if (r.title && !draft.title) { draft.title = r.title; el.querySelector("#title").value = r.title; } add(r.qs); }
+        box.innerHTML = `<p class="hint">✓ ${r.qs.length} Fragen übernommen. Sie stehen oben in der Liste.</p>`;
+        if (r.qs.length) chosen.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    });
+
     /* Datei */
     const fb = el.querySelector("#fileBox");
     fb.innerHTML = `<p class="hint" style="margin:0">Excel-Datei als <b>CSV</b> speichern (Spalten: Frage, Antwort A–D, Richtig als A–D, Erklärung; Rechenaufgaben mit ZAHL, siehe Vorlage) oder eine <b>JSON</b>-Datei. Die Vorlage zeigt das Format.</p>
-      <div class="row"><button class="btn ghost sm" id="tpl" type="button">Vorlage (CSV)</button><label class="btn pink sm grow filebtn">Datei wählen<input type="file" id="fi" aria-label="Quiz-Datei wählen"></label></div>
-      <button class="btn ghost sm" id="ready" type="button">Fertiges Quiz laden: Sechseck und Sozialpolitik (36 Fragen)</button><div id="ferr" aria-live="polite"></div>`;
+      <div class="row"><button class="btn ghost sm" id="tpl" type="button">Vorlage (CSV)</button><label class="btn pink sm grow filebtn">Datei wählen<input type="file" id="fi" aria-label="Quiz-Datei wählen"></label></div><div id="ferr" aria-live="polite"></div>`;
     fb.querySelector("#tpl").onclick = () => {
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + TEMPLATE], { type: "text/csv" })); a.download = "quiz-vorlage.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    };
-    fb.querySelector("#ready").onclick = async () => {
-      const box = fb.querySelector("#ferr");
-      box.innerHTML = `<p class="hint">Lade …</p>`;
-      let txt;
-      try { const res = await fetch("quizzes/sechseck-sozialpolitik.json"); if (!res.ok) throw 0; txt = await res.text(); }
-      catch { box.innerHTML = `<p class="msg">Das Quiz konnte nicht geladen werden. Bitte Internetverbindung prüfen.</p>`; return; }
-      const r = importFile("quiz.json", txt);
-      if (r.error) { box.innerHTML = `<p class="msg">${esc(r.error)}</p>`; return; }
-      if (r.qs.length) { if (r.title && !draft.title) { draft.title = r.title; el.querySelector("#title").value = r.title; } add(r.qs); }
-      box.innerHTML = `<p class="hint">✓ ${r.qs.length} Fragen übernommen. Sie stehen oben in der Liste.</p>`;
-      if (r.qs.length) chosen.scrollIntoView({ behavior: "smooth", block: "start" });
     };
     fb.querySelector("#fi").onchange = async (ev) => {
       const f = ev.target.files[0]; if (!f) return;

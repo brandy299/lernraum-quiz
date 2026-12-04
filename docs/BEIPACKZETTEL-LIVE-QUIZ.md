@@ -1,6 +1,6 @@
 # Beipackzettel: Live-Quiz
 
-Stand: 03.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte und Schüler/innen
+Stand: 04.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte und Schüler/innen
 (Die Bilder zeigen den Demo-Modus mit erfundenen Spitznamen. Im echten Betrieb sieht es genauso aus.)
 
 **Kurz gesagt:** Du legst einen Raum an, die Klasse tritt mit einem Code oder QR-Code bei, alle beantworten Fragen am Handy, und alle sehen live, wer vorne liegt. Am Ende gibt es eine Siegerehrung. Es werden nur Spitznamen gespeichert, keine echten Namen. Nach 24 Stunden ist alles gelöscht.
@@ -10,15 +10,16 @@ Stand: 03.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte un
 ## Für die Lehrkraft
 
 ### 1. Quiz zusammenstellen
-Auf der Seite „Neues Quiz“ gibst du einen Titel ein und wählst Fragen aus: aus einem Lernraum-Kurs, eigene Fragen, Datei (CSV/JSON), KI-Anleitung oder ein fertiges Demo-Quiz.
+Auf der Seite „Neues Quiz“ gibst du einen Titel ein und wählst Fragen aus: über **Fertige Quizze laden** (per 1-Klick-Knopf, inkl. Lösungsfeedback), aus einem Lernraum-Kurs, eigene Fragen, Datei (CSV/JSON), KI-Anleitung oder ein fertiges Demo-Quiz.
 
-![Neues Quiz](img/01-neues-quiz.jpg)
+![Neues Quiz](img/01-neues-quiz.jpg) ![Fertige Quizze laden](img/33-fertige-quizze.jpg)
 
+- **Fertige Quizze laden:** Enthält sofort einsatzbereite Unterrichts-Quizze (u. a. **Simple Past – Englisch A2–B1** mit 15 gemischten MC- und Eintipp-Fragen inkl. deutschem Lösungsfeedback und Lernraum-Link im Lernzettel sowie **Sechseck und Sozialpolitik** mit 36 Fragen).
 - **Alle Fragen löschen** leert die ganze Liste und den Titel (mit Rückfrage).
 - **Spiel ausprobieren (Demo)** zeigt dir das Warte-Spiel, ohne dass ein Raum nötig ist. Es wird nichts gespeichert oder gesendet.
 - **Antworten mischen** sorgt dafür, dass die richtige Antwort nicht immer an derselben Stelle steht.
 
-![Spiel-Demo](img/02-spiel-demo.jpg)
+![Spiel-Demo](img/02-spiel-demo.jpg) ![Simple Past mit sofortigem Lösungsfeedback](img/34-simple-past-feedback.jpg)
 
 ### 1a. Rechenaufgaben mit Zahleneingabe (neu)
 Für Kaufmännisches Rechnen, Lagerkennzahlen oder Ladungssicherung: Unter „Eigene Frage schreiben“ die Art **Zahl (Rechenaufgabe)** wählen.
@@ -144,6 +145,7 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ## Für die Technik (Wartung)
 
+- **Neu (04.12.2026): Fertiges Quiz „Simple Past – Englisch A2–B1“ (15 Fragen) & eigener Bereich „Fertige Quizze laden“ (kein SQL nötig).** Neue Quiz-Datei `quizzes/simple-past.json` (11 Mehrfachauswahl- + 4 Kurzantwort-Fragen mit deutschem Lösungsfeedback, Unterthemen und direktem Lernraum-Link für den Lernzettel); in `quiz.js` über `READY_QUIZZES` und das neue Akkordeon `#dReady` gemeinsam mit `quizzes/sechseck-sozialpolitik.json` per 1-Klick-Knopf ladbar (`?v=20261204a`).
 - **Neu (03.12.2026): Nach dem Quiz weiterspielen + Portal-Labor + Vertikales Space-Invaders-Level (kein SQL nötig).** Rein clientseitig in `quiz.js`, `game.js` und `quiz.css` (`--quiz-css: 22`, `CSS_NEED = "22"`, `?v=20261203a`): Umschalter **🏁 Rennen live** / **🐴 Weiterspielen** in der Fertig-Ansicht (mit weiterlaufendem Live-Polling und sauberem Wechsel zur Siegerehrung), zusätzlicher Knopf **🐴 Hürdenritt weiterspielen** am Quiz-Ende, Level 3 **Portal-Labor** (Blau→Orange Teleport-Portale) und Level 5 **Galaxis** (vertikaler Space-Invaders-Shooter mit Space-Pferd, Auto-Laser, 3-fach-Laser-Boost und dynamischen `◀ Links · ⚡ Boost · ▶ Rechts`-Knöpfen).
 - **Neu (01.12.2026): Hürdenritt 2.0 (kein SQL nötig).** Rein clientseitig in `game.js` und `quiz.css` (`--quiz-css: 21`, `CSS_NEED = "21"`, `?v=20261201b`): echtes Multitouch + Arcade-Knöpfe unter dem Spielfeld, aktivierbarer ⚡-Boost (+42 % Tempo, 2× Punkte), 6 Welten (neu: Wüste & Vulkan), weicher 6-Bänder-Himmel, Combo-System, Boost-Ringe, Sturzflug-Stampfer gegen Kisten und lokal freischaltbare Skins.
 - **Neu (01.12.2026): Anti-Cheat. SQL muss in Supabase ausgeführt werden** (`supabase/quiz.sql`, wiederholbar). Neue Spalten `quiz_rooms.anticheat` (Standard `true`) und `quiz_players.penalties` (Standard `0`) sowie die Funktionen `quiz_set_anticheat` und `quiz_penalize`. Keine neuen personenbezogenen Daten (nur ein Punktabzug-Zähler am Spitznamen, verschwindet nach 24 h mit dem Raum). Ohne das SQL funktioniert der Anti-Cheat-Knopf bzw. der Punktabzug auf dem Server noch nicht.

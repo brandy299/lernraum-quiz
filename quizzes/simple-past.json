@@ -1,0 +1,192 @@
+{
+ "title": "Simple Past – Englisch (A2–B1)",
+ "questions": [
+  {
+   "q": "Which time word signals the Simple Past?",
+   "o": [
+    "usually",
+    "at the moment",
+    "yesterday",
+    "ever"
+   ],
+   "a": 2,
+   "e": "„yesterday“ nennt eine abgeschlossene Zeit in der Vergangenheit → Simple Past. („usually“ = Simple Present, „at the moment“ = Present Progressive, „ever“ = Present Perfect).",
+   "s": "Simple Past · Signalwörter",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "q": "Last week I ____ in a small café.",
+   "o": [
+    "worked",
+    "work",
+    "working",
+    "works"
+   ],
+   "a": 0,
+   "e": "„Last week“ = abgeschlossene Vergangenheit → Simple Past. Regelmäßige Verben bekommen -ed: work → worked.",
+   "s": "Simple Past · Regelmäßige Verben",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "q": "She ____ hard for the English test last night.",
+   "o": [
+    "studyed",
+    "studied",
+    "studys",
+    "studying"
+   ],
+   "a": 1,
+   "e": "Konsonant + y wird zu -ied: study → studied. (Nach Vokal + y bleibt das y: play → played.)",
+   "s": "Simple Past · Regelmäßige Verben",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "t": "text",
+   "q": "Simple Past von „stop“ (1 Wort): The bus ____ in front of the school.",
+   "a": [
+    "stopped"
+   ],
+   "e": "Kurzer Vokal + ein Konsonant → der Konsonant wird verdoppelt: stop → stopped.",
+   "s": "Simple Past · Regelmäßige Verben",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "q": "Yesterday we ____ to the cinema together.",
+   "o": [
+    "goed",
+    "gone",
+    "go",
+    "went"
+   ],
+   "a": 3,
+   "e": "„go“ ist unregelmäßig: go → went (nicht „goed“). „gone“ ist die 3. Form (Present Perfect).",
+   "s": "Simple Past · Unregelmäßige Verben",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "t": "text",
+   "q": "Simple Past von „buy“ (1 Wort): Tom ____ a new jacket two days ago.",
+   "a": [
+    "bought"
+   ],
+   "e": "„buy“ ist unregelmäßig: buy → bought (nicht „buyed“).",
+   "s": "Simple Past · Unregelmäßige Verben",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "q": "I ____ my keys on the kitchen table this morning.",
+   "o": [
+    "finded",
+    "found",
+    "find",
+    "founded"
+   ],
+   "a": 1,
+   "e": "„find“ ist unregelmäßig: find → found. („founded“ heißt „gründete“ – eine andere Bedeutung.)",
+   "s": "Simple Past · Unregelmäßige Verben",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "q": "____ you at work yesterday morning?",
+   "o": [
+    "Did",
+    "Was",
+    "Were",
+    "Are"
+   ],
+   "a": 2,
+   "e": "Bei „be“ gibt es kein „did“! Für „you / we / they“ nutzt du „were“: Were you at work?",
+   "s": "Simple Past · was / were",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "q": "The train ____ on time, so I arrived late.",
+   "o": [
+    "wasn't",
+    "weren't",
+    "didn't be",
+    "didn't was"
+   ],
+   "a": 0,
+   "e": "„The train“ = it → was. Die Verneinung heißt „wasn't“ (was not) – nie „didn't be“ oder „didn't was“.",
+   "s": "Simple Past · was / were",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "q": "Which sentence is correct?",
+   "o": [
+    "We didn't saw Mark at the party.",
+    "We not saw Mark at the party.",
+    "We don't saw Mark at the party.",
+    "We didn't see Mark at the party."
+   ],
+   "a": 3,
+   "e": "Verneinung im Simple Past: didn't + Grundform! „didn't“ zeigt schon die Vergangenheit, deshalb „see“ (nicht „saw“).",
+   "s": "Simple Past · Verneinung",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "t": "text",
+   "q": "Verneine im Simple Past (2 Wörter, z. B. didn't ...): She ____ (not / go) to school yesterday.",
+   "a": [
+    "didn't go",
+    "didn’t go",
+    "did not go",
+    "didn´t go",
+    "didn`t go"
+   ],
+   "e": "Verneinung = didn't + Grundform: didn't go (oder did not go). Nach „didn't“ steht nie „went“.",
+   "s": "Simple Past · Verneinung",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "q": "____ your boss call you last Friday?",
+   "o": [
+    "Does",
+    "Did",
+    "Was",
+    "Have"
+   ],
+   "a": 1,
+   "e": "„last Friday“ → Simple Past. Fragen mit normalen Verben beginnen mit „Did“ + Grundform: Did your boss call …?",
+   "s": "Simple Past · Fragen",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "q": "Which question is correct?",
+   "o": [
+    "Where did you met Anna?",
+    "Where met you Anna?",
+    "Where did you meet Anna?",
+    "Where were you meet Anna?"
+   ],
+   "a": 2,
+   "e": "W-Frage im Simple Past: Fragewort + did + Person + Grundform → Where did you meet Anna? (nicht „met“!).",
+   "s": "Simple Past · Fragen",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "t": "text",
+   "q": "Simple Past von „write“ (1 Wort): In 2024 I ____ my first job application.",
+   "a": [
+    "wrote"
+   ],
+   "e": "„write“ ist unregelmäßig: write → wrote (3. Form: written). „In 2024“ = abgeschlossene Vergangenheit → Simple Past.",
+   "s": "Simple Past · Unregelmäßige Verben",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  },
+  {
+   "q": "“Did Lena pass her driving test?” – “Yes, ____.”",
+   "o": [
+    "she did",
+    "she passed",
+    "she was",
+    "did she"
+   ],
+   "a": 0,
+   "e": "Kurzantworten im Simple Past wiederholen das Hilfsverb „did“: Yes, she did. / No, she didn't.",
+   "s": "Simple Past · Fragen",
+   "u": "https://lernen.yannikbrand.eu/app/#/f/englisch-foerderkurs/simple-past"
+  }
+ ]
+}
