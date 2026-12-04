@@ -9,7 +9,7 @@
   "use strict";
   const root = document.getElementById("qz");
   /* Selbstheilung bei altem Stylesheet aus dem Browser-Cache (GitHub Pages cached bis ~10 Min.) */
-  const CSS_NEED = "23";
+  const CSS_NEED = "24";
   if (getComputedStyle(document.documentElement).getPropertyValue("--quiz-css").trim() !== CSS_NEED) {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `quiz.css?fresh=${Date.now()}`; document.head.appendChild(l);
   }
@@ -363,7 +363,7 @@
     if (!me) { location.replace(`#/${code}`); return; }
     let state = { status: "open", questions: me.questions, answers: me.answers || {}, title: me.title, anticheat: true, pen: 0 };
     let cur = null;   // Frage, deren Rückmeldung gerade sichtbar ist
-    let busy = false, note = "", pulseN = 0, cerShown = false, inCountdown = false, penAlert = false, lastPenAt = 0, blurT = 0;
+    let busy = false, note = "", pulseN = 0, cerShown = false, inCountdown = false, penAlert = false, lastPenAt = 0, blurT = 0, hideT = 0, hiddenAt = 0, hiddenPen = false;
 
     const apply = (s) => {
       state.status = s.status; state.questions = s.questions; state.title = s.title; state.count = s.count;
@@ -402,8 +402,12 @@
     }
     const paintRank = () => { const el = root.querySelector("#rk"); if (el) el.outerHTML = rankHtml(); };
 
-    /* Anti-Cheat: Verlassen von Fenster/Tab/App im laufenden Quiz zieht sofort 1 Punkt ab */
+    /* Anti-Cheat: Verlassen von Tab/App im laufenden Quiz zieht 1 Punkt ab.
+       Auf Touch-Geräten (iPhone/Android) löst eine Push-Benachrichtigung nur window.blur aus,
+       ohne die Seite auszublenden – daher zählt dort nur echtes Verlassen (visibilitychange/pagehide). */
     const canPenalize = () => !!state.anticheat && state.status === "open" && !ended() && nextIdx() !== -1 && !inCountdown;
+    const isTouch = () => (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || (navigator.maxTouchPoints || 0) > 0;
+    const HIDE_GRACE = 1200, DESKTOP_BLUR_GRACE = 2000;
     function triggerPenalty() {
       if (!canPenalize()) return;
       const now = Date.now();
@@ -424,28 +428,42 @@
         .catch(() => { /* beim nächsten Poll synchronisieren */ });
     }
     const onVis = () => {
-      clearTimeout(blurT);
-      if (document.hidden) triggerPenalty();
-      else if (state.status === "open") { paintRank(); paintPen(); pollRank(); }
+      clearTimeout(blurT); clearTimeout(hideT);
+      if (document.hidden) {
+        if (!canPenalize()) return;
+        hiddenAt = Date.now(); hiddenPen = false;
+        hideT = setTimeout(() => { if (document.hidden && !hiddenPen) { hiddenPen = true; triggerPenalty(); } }, HIDE_GRACE);
+      } else {
+        if (hiddenAt && !hiddenPen && Date.now() - hiddenAt >= HIDE_GRACE) { hiddenPen = true; triggerPenalty(); }
+        hiddenAt = 0; hiddenPen = false;
+        if (state.status === "open") { paintRank(); paintPen(); pollRank(); }
+      }
     };
-    const onHide = () => { clearTimeout(blurT); triggerPenalty(); };
+    const onHide = () => {
+      clearTimeout(blurT); clearTimeout(hideT);
+      if (!hiddenPen) { hiddenPen = true; triggerPenalty(); }
+    };
     const onBlur = () => {
       clearTimeout(blurT);
-      if (!canPenalize()) return;
-      /* Kurze Verzögerung verhindert Fehlauslöser beim Tippen; greift auch bei Split-Screen / zweitem Fenster */
-      blurT = setTimeout(() => { if (!document.hasFocus() && !document.hidden) triggerPenalty(); }, 350);
+      if (isTouch() || !canPenalize()) return;
+      /* Nur auf Desktop (z. B. Split-Screen / zweites Fenster); 2 s Puffer gegen kurze System-Meldungen */
+      blurT = setTimeout(() => { if (!document.hasFocus() && !document.hidden) triggerPenalty(); }, DESKTOP_BLUR_GRACE);
     };
     const onFocus = () => { clearTimeout(blurT); };
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("pagehide", onHide);
     window.addEventListener("blur", onBlur);
     window.addEventListener("focus", onFocus);
+    window.addEventListener("pointerdown", onFocus, true);
+    window.addEventListener("keydown", onFocus, true);
     onLeave = () => {
-      clearTimeout(blurT);
+      clearTimeout(blurT); clearTimeout(hideT);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pagehide", onHide);
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pointerdown", onFocus, true);
+      window.removeEventListener("keydown", onFocus, true);
     };
 
     function applyWatch(w) {
@@ -496,9 +514,8 @@
           ${ans ? "" : `<p class="hint num-hint">Komma oder Punkt, z. B. 1.250,50</p><button class="btn pink block" style="margin-top:12px" type="submit">Prüfen</button>`}</form>`;
       } else if (q.t === "est") {
         const mn = Number(q.min), mx = Number(q.max), stp = estStep(mn, mx, q.step);
-        const mid = Math.round(((mn + mx) / 2 - mn) / stp) * stp + mn;
-        const val = ans ? Number(ans.given) : Number(mid.toFixed(6));
-        estInit = mx > mn ? Math.max(0, Math.min(1, (val - mn) / (mx - mn))) : 0.5;
+        const val = ans ? Number(ans.given) : mn;
+        estInit = ans && mx > mn ? Math.max(0, Math.min(1, (val - mn) / (mx - mn))) : 0;
         if (ans) {
           const sol = Number(ans.a);
           const pG = mx > mn ? Math.max(0, Math.min(100, ((val - mn) / (mx - mn)) * 100)) : 50;
@@ -517,16 +534,16 @@
             <div class="est-scale"><span>${esc(estVal(mn, q.unit))}</span><span>${esc(estVal(mx, q.unit))}</span></div>
           </div>`;
         } else {
-          body = `<form id="ef" class="est-box" autocomplete="off">
+          body = `<form id="ef" class="est-box est-unpicked" autocomplete="off">
             <div class="est-read">
               <button class="btn ghost est-nud" id="eMinus" type="button" aria-label="Kleiner">−</button>
-              <output class="est-val" id="eOut" for="eRange">${esc(estVal(val, q.unit))}</output>
+              <output class="est-val est-empty" id="eOut" for="eRange">—</output>
               <button class="btn ghost est-nud" id="ePlus" type="button" aria-label="Größer">+</button>
             </div>
-            <input class="est-range" id="eRange" type="range" min="${mn}" max="${mx}" step="${stp}" value="${val}" style="--pct:${(estInit * 100).toFixed(2)}%" aria-label="Deine Schätzung">
+            <input class="est-range" id="eRange" type="range" min="${mn}" max="${mx}" step="${stp}" value="${mn}" style="--pct:0%" aria-label="Deine Schätzung">
             <div class="est-scale"><span>${esc(estVal(mn, q.unit))}</span><span>${esc(estVal(mx, q.unit))}</span></div>
-            <p class="hint est-rule">🎯 Nur wer am Ende am nächsten dran ist, bekommt den Punkt!</p>
-            <button class="btn pink block" style="margin-top:10px" type="submit">Schätzung abgeben</button>
+            <p class="hint est-rule">🎯 Erst Slider bewegen – wer am Ende am nächsten dran ist, bekommt den Punkt!</p>
+            <button class="btn pink block" id="eSub" style="margin-top:10px" type="submit" disabled>Erst Slider bewegen</button>
           </form>`;
         }
       } else {
@@ -568,18 +585,27 @@
       el.querySelectorAll(".option").forEach((b) => { b.onclick = () => send(idx, Number(b.dataset.i)); });
       const ef = el.querySelector("#ef");
       if (ef && !ans) {
-        const rng = ef.querySelector("#eRange"), out = ef.querySelector("#eOut");
+        const rng = ef.querySelector("#eRange"), out = ef.querySelector("#eOut"), sub = ef.querySelector("#eSub");
         const mn = Number(q.min), mx = Number(q.max), stp = estStep(mn, mx, q.step);
+        let touched = false;
         const sync = () => {
+          if (!touched) {
+            touched = true;
+            ef.classList.remove("est-unpicked");
+            out.classList.remove("est-empty");
+            sub.disabled = false;
+            sub.textContent = "Schätzung abgeben";
+          }
           const v = Number(rng.value), pct = mx > mn ? Math.max(0, Math.min(1, (v - mn) / (mx - mn))) : 0.5;
           out.textContent = estVal(v, q.unit);
           rng.style.setProperty("--pct", `${(pct * 100).toFixed(2)}%`);
           if (stopFx) stopFx.setValue(pct);
         };
         rng.oninput = sync;
+        rng.onchange = sync;
         ef.querySelector("#eMinus").onclick = () => { rng.value = String(Math.max(mn, +(Number(rng.value) - stp).toFixed(6))); sync(); };
         ef.querySelector("#ePlus").onclick = () => { rng.value = String(Math.min(mx, +(Number(rng.value) + stp).toFixed(6))); sync(); };
-        ef.onsubmit = (ev) => { ev.preventDefault(); send(idx, Number(rng.value)); };
+        ef.onsubmit = (ev) => { ev.preventDefault(); if (!touched) return; send(idx, Number(rng.value)); };
       }
       const tf = el.querySelector("#tf");
       if (tf && !ans) {
@@ -959,7 +985,7 @@
     "Die Erde ist eine Scheibe.;Richtig;Falsch;;;B;;Sie ist (fast) eine Kugel.\n" +
     "Wie heißt die Kündigung durch den Arbeitgeber?;Arbeitgeberkündigung | ordentliche Kündigung;;;;TEXT;;Bei TEXT stehen mehrere richtige Schreibweisen in Spalte B, getrennt mit |.\n" +
     "Ein Artikel kostet netto 1.050,84 €. Wie hoch ist der Bruttopreis bei 19 % USt?;1250,50;€;0,01;;ZAHL;;Bei ZAHL: Spalte B richtige Zahl, C Einheit, D erlaubte Abweichung (0,01 oder 1 %).\n" +
-    "Wie hoch ist der Mount Everest?;8849;4000;12000;m;SCHAETZEN;;Bei SCHAETZEN (Slider, Nächster gewinnt): B Lösung, C Min, D Max, E Einheit.\n";
+    "Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Bei SCHAETZEN (Slider, Nächster gewinnt): B Lösung, C Min, D Max, E Einheit.\n";
 
   const KI_PROMPT = `Du bist Lehrkraft-Assistenz und erstellst ein kurzes Wiederholungsquiz für den Stundenende-Check.
 
@@ -975,7 +1001,7 @@ Regeln:
 - Spalte "Erklärung": ein kurzer Satz, warum die Antwort stimmt.
 - Für Fachbegriffe darfst du einzelne Kurzantwort-Fragen einbauen (Richtig = TEXT, richtige Schreibweisen in Spalte B, getrennt mit |).
 - Für Rechenaufgaben nimm Zahlenfragen (Richtig = ZAHL): Spalte B die richtige Zahl (z. B. 1250,50), Spalte C die Einheit (z. B. €, daN, %), Spalte D die erlaubte Abweichung für Rundungen (z. B. 0,01 oder 1 %). Rechne jede Lösung zweimal nach.
-- Für Schätzfragen am Slider (nur wer am nächsten dran ist, bekommt den Punkt) nimm Richtig = SCHAETZEN: Spalte B Lösung, C Min, D Max, E Einheit (optional).
+- Für Schätzfragen am Slider (nur wer am nächsten dran ist, bekommt den Punkt) nimm Richtig = SCHAETZEN: Spalte B Lösung, C Min, D Max, E Einheit (optional). Min und Max asymmetrisch wählen, damit die Lösung nicht in der Mitte liegt.
 
 Ausgabeformat: NUR eine CSV-Tabelle in einem Codeblock, Trennzeichen Semikolon, keine Zusatztexte. Erste Zeile genau so:
 Frage;Antwort A;Antwort B;Antwort C;Antwort D;Richtig;;Erklärung
@@ -985,7 +1011,7 @@ Beispiel:
 Was ist die Hauptstadt von Deutschland?;Berlin;München;Hamburg;Köln;A;;Berlin ist seit 1990 Hauptstadt.
 Wie nennt man die Kündigung durch den Arbeitgeber?;Arbeitgeberkündigung | ordentliche Kündigung;;;;TEXT;;Der Arbeitgeber beendet das Arbeitsverhältnis.
 Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;€;0,01;;ZAHL;;80 € · 1,19 = 95,20 €.
-Wie hoch ist der Mount Everest?;8849;4000;12000;m;SCHAETZEN;;Der Mount Everest ist 8.849 m hoch.`;
+Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest ist 8.849 m hoch.`;
 
   /* Demo-Quiz (für Lehrkraft zum Ausprobieren): Deutsche Geschichte, 10 Fragen */
   const DEMO_TITLE = "Deutsche Geschichte";
@@ -1199,10 +1225,10 @@ Wie hoch ist der Mount Everest?;8849;4000;12000;m;SCHAETZEN;;Der Mount Everest i
       if (t === "est") {
         oo.innerHTML = `<div class="num-edit"><label class="field"><span>Richtige Zahl (Lösung)</span><input class="input" id="ea" inputmode="decimal" maxlength="30" placeholder="z. B. 8849"></label>
           <label class="field"><span>Einheit (optional)</span><input class="input" id="eu" maxlength="12" placeholder="m, %, Jahre"></label></div>
-          <div class="num-edit"><label class="field"><span>Slider Minimum</span><input class="input" id="emin" inputmode="decimal" maxlength="30" placeholder="z. B. 4000"></label>
-          <label class="field"><span>Slider Maximum</span><input class="input" id="emax" inputmode="decimal" maxlength="30" placeholder="z. B. 12000"></label></div>
+          <div class="num-edit"><label class="field"><span>Slider Minimum</span><input class="input" id="emin" inputmode="decimal" maxlength="30" placeholder="z. B. 2000"></label>
+          <label class="field"><span>Slider Maximum</span><input class="input" id="emax" inputmode="decimal" maxlength="30" placeholder="z. B. 11000"></label></div>
           <label class="field"><span>Schrittweite (optional, leer = automatisch)</span><input class="input" id="estp" inputmode="decimal" maxlength="16" placeholder="z. B. 1 oder 50"></label>
-          <p class="hint">🎯 Nur wer am Ende am nächsten an der Lösung dran ist, bekommt den Punkt (bei Gleichstand alle Nächsten).</p>`;
+          <p class="hint">🎯 Nur wer am Ende am nächsten an der Lösung dran ist, bekommt den Punkt. Tipp: Min/Max asymmetrisch wählen, damit die Lösung nicht in der Mitte liegt.</p>`;
       } else if (t === "num") {
         oo.innerHTML = `<div class="num-edit"><label class="field"><span>Richtige Zahl</span><input class="input" id="na" inputmode="decimal" maxlength="30" placeholder="z. B. 1.250,50"></label>
           <label class="field"><span>Einheit (optional)</span><input class="input" id="nu" maxlength="12" placeholder="€, daN, %"></label></div>
