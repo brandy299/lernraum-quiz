@@ -9,7 +9,7 @@
   "use strict";
   const root = document.getElementById("qz");
   /* Selbstheilung bei altem Stylesheet aus dem Browser-Cache (GitHub Pages cached bis ~10 Min.) */
-  const CSS_NEED = "22";
+  const CSS_NEED = "23";
   if (getComputedStyle(document.documentElement).getPropertyValue("--quiz-css").trim() !== CSS_NEED) {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `quiz.css?fresh=${Date.now()}`; document.head.appendChild(l);
   }
@@ -56,8 +56,25 @@
   /* Geldbeträge mit zwei Nachkommastellen (1.062,50 €) */
   const fmtVal = (x, unit) => (/^(€|eur|euro)$/i.test(unit || "") && !Number.isInteger(Number(x)) ? Number(x).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 10 }) : fmtNum(x));
   const numText = (x, unit) => withUnit(fmtVal(x, unit), unit);
+  /* Schätzfragen (Slider): Jahreszahlen (1000–2999 ohne Einheit) ohne Tausenderpunkt anzeigen */
+  const estVal = (x, unit) => {
+    const v = Number(x);
+    if (!Number.isFinite(v)) return String(x ?? "");
+    if (!unit && Number.isInteger(v) && v >= 1000 && v <= 2999) return String(v);
+    return numText(v, unit);
+  };
+  const estStep = (min, max, step) => {
+    const s = Number(step);
+    if (Number.isFinite(s) && s > 0) return s;
+    const span = Math.abs(Number(max) - Number(min));
+    if (!span) return 1;
+    const raw = span / 100;
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const f = raw / pow;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;
+  };
   /* Richtige Antwort als Text (für Rückmeldung, Rückblick, Lernzettel) */
-  const solText = (q, a) => (q.t === "text" ? [].concat(a).join(" / ") : q.t === "num" ? numText(a, q.unit) : q.o[Number(a)]);
+  const solText = (q, a) => (q.t === "text" ? [].concat(a).join(" / ") : q.t === "num" ? numText(a, q.unit) : q.t === "est" ? estVal(a, q.unit) : q.o[Number(a)]);
   const tolText = (q) => (!Number(q.d) ? "genau" : q.dp ? `± ${fmtNum(q.d)} %` : `± ${numText(q.d, q.unit)}`);
 
   /* Wertung: Punkte = richtige Antworten + Aufholbonus − Anti-Cheat-Abzüge. Bei Gleichstand gewinnt, wer die letzte richtige Antwort früher abgegeben hat (lt = Sekunden seit Start). */
@@ -146,15 +163,37 @@
         let ex = db.answers.find((x) => x.pid === a.p_pid && x.q === a.p_q);
         if (!ex && r.tl != null && r.started && Date.now() > r.started + (r.tl + 3) * 1000) throw new Error("TIME_UP");
         if (!ex) {
-          const ok = q.t === "text" ? q.a.some((x) => norm(x) === norm(a.p_given)) : q.t === "num" ? numOk(q, a.p_given) : String(a.p_given) === String(q.a);
-          let bonus = false;
-          if (ok && r.bonus) {
-            const ps = db.players.filter((p) => p.code === a.p_code);
-            const steps = (id) => db.answers.filter((x) => x.pid === id && x.ok).length + db.answers.filter((x) => x.pid === id && x.bonus).length;
-            const mine = steps(a.p_pid), ahead = ps.filter((p) => steps(p.id) > mine).length;
-            bonus = ps.length >= 4 && ahead >= Math.ceil((ps.length * 2) / 3);
+          if (q.t === "est") {
+            const gVal = Number(a.p_given);
+            ex = { pid: a.p_pid, q: a.p_q, given: Number.isFinite(gVal) ? gVal : a.p_given, ok: false, bonus: false, at: Date.now() };
+            db.answers.push(ex);
+            const pids = new Set(db.players.filter((p) => p.code === a.p_code).map((p) => p.id));
+            const all = db.answers.filter((x) => pids.has(x.pid) && x.q === a.p_q && Number.isFinite(Number(x.given)));
+            const target = Number(q.a);
+            const minDiff = all.length ? Math.min(...all.map((x) => Math.abs(Number(x.given) - target))) : Infinity;
+            all.forEach((x) => {
+              const win = Math.abs(Number(x.given) - target) <= minDiff + 1e-7;
+              x.ok = win;
+              if (!win) x.bonus = false;
+            });
+            if (ex.ok && r.bonus) {
+              const ps = db.players.filter((p) => p.code === a.p_code);
+              const steps = (id) => db.answers.filter((x) => x.pid === id && x.ok).length + db.answers.filter((x) => x.pid === id && x.bonus).length;
+              const mine = steps(a.p_pid) - 1, ahead = ps.filter((p) => steps(p.id) > mine).length;
+              ex.bonus = ps.length >= 4 && ahead >= Math.ceil((ps.length * 2) / 3);
+            }
+            save();
+          } else {
+            const ok = q.t === "text" ? q.a.some((x) => norm(x) === norm(a.p_given)) : q.t === "num" ? numOk(q, a.p_given) : String(a.p_given) === String(q.a);
+            let bonus = false;
+            if (ok && r.bonus) {
+              const ps = db.players.filter((p) => p.code === a.p_code);
+              const steps = (id) => db.answers.filter((x) => x.pid === id && x.ok).length + db.answers.filter((x) => x.pid === id && x.bonus).length;
+              const mine = steps(a.p_pid), ahead = ps.filter((p) => steps(p.id) > mine).length;
+              bonus = ps.length >= 4 && ahead >= Math.ceil((ps.length * 2) / 3);
+            }
+            ex = { pid: a.p_pid, q: a.p_q, given: a.p_given, ok, bonus, at: Date.now() }; db.answers.push(ex); save();
           }
-          ex = { pid: a.p_pid, q: a.p_q, given: a.p_given, ok, bonus, at: Date.now() }; db.answers.push(ex); save();
         }
         return { ok: ex.ok, a: solution(q), e: q.e || null, bonus: !!ex.bonus };
       }
@@ -218,7 +257,8 @@
   const rpc = (name, args, opts) => (LIVE ? rpcLive(name, args, opts) : Promise.resolve().then(() => rpcDemo(name, args)));
 
   /* ── Router ──────────────────────────────────────────────────── */
-  let stopTimer = null, onLeave = null;
+  let stopTimer = null, onLeave = null, stopFx = null;
+  function clearFx() { if (stopFx) { try { stopFx.stop(); } catch { /* ignorieren */ } stopFx = null; } }
   function clearTimer() { if (stopTimer) { stopTimer(); stopTimer = null; } }
   function every(ms, fn) {
     let alive = true, t;
@@ -231,6 +271,7 @@
     stopTimer = () => { alive = false; clearTimeout(t); };
   }
   function show(html, wide, still) {
+    clearFx();
     root.innerHTML = `<main class="qz${wide ? " wide" : ""}${still ? " still" : ""}">${LIVE ? "" : `<p class="demo no-beamer">DEMO-MODUS · Läuft nur in diesem Browser (zum Ausprobieren mit zwei Tabs). Für echte Klassen: docs/LIVE-QUIZ.md.</p>`}${html}</main>`;
     return root.firstElementChild;
   }
@@ -265,7 +306,7 @@
   }
 
   function route() {
-    clearTimer(); if (onLeave) { try { onLeave(); } catch { /* ignorieren */ } onLeave = null; }
+    clearTimer(); clearFx(); if (onLeave) { try { onLeave(); } catch { /* ignorieren */ } onLeave = null; }
     onFsExit = null; closeOverlay(); if (window.QuizMusic) window.QuizMusic.stop();
     document.body.classList.remove("beamer");
     const h = location.hash.replace(/^#\/?/, "");
@@ -285,6 +326,7 @@
   function viewStart(code) {
     const el = show(`
       <header class="top"><span class="tag-box"><i class="sq"></i>Live-Quiz</span><a class="tag-box ink no-beamer" href="#/lehrer">Lehrkraft →</a></header>
+      ${window.QuizFx ? QuizFx.html("network", { label: "LIVE-QUIZ // NEURAL" }) : ""}
       <h1 class="display">Quiz<br>starten.<small>Gib den Code von der Tafel ein und wähle einen Spitznamen.</small></h1>
       <form class="win stack" id="join" style="margin-top:28px" autocomplete="off">
         <div class="bar"><span class="d"></span><span class="id">BEITRETEN</span></div>
@@ -298,6 +340,7 @@
         </div>
       </form>
       <p class="hint">Es werden keine Namen und keine Konten gespeichert. Der Raum wird nach 24 Stunden gelöscht.</p>`);
+    if (window.QuizFx) stopFx = QuizFx.mount(el, { seed: 42 });
     const f = el.querySelector("#join"), c = el.querySelector("#code"), n = el.querySelector("#nick");
     c.addEventListener("input", () => { c.value = c.value.replace(/\D/g, "").slice(0, 5); });
     (code ? n : c).focus();
@@ -346,6 +389,7 @@
     const timeLeft = () => (state.endAt == null ? null : Math.max(0, Math.ceil((state.endAt - Date.now()) / 1000)));
     const ended = () => state.status === "closed" || (state.status === "open" && state.endAt != null && Date.now() >= state.endAt);
     const ownPts = () => { const v = Object.values(state.answers); return v.filter((x) => x.ok).length + v.filter((x) => x.bonus).length - (state.pen || 0); };
+    const livePts = () => { const myP = (state.watchPs || []).find((p) => p.me); return myP ? pts(myP) : ownPts(); };
     const penBannerHtml = () => (penAlert && state.pen > 0
       ? `<p class="msg ac-warn" id="acWarn" role="alert">⚠ Fenster oder App verlassen: <b>−1 Punkt</b> abgezogen${state.pen > 1 ? ` (gesamt: −${state.pen})` : ""}.</p>`
       : "");
@@ -354,7 +398,7 @@
       const r = state.rank, tl = timeLeft();
       const pos = r && r.any ? `Platz <b>${r.pos}</b> von ${r.n}` : r ? `<span class="rk-none">Noch keine Punkte</span>` : `<span class="rk-none">Platz wird geladen …</span>`;
       const penTag = state.pen > 0 ? ` <span class="rk-pen" title="Abzug durch Anti-Cheat">−${state.pen}</span>` : "";
-      return `<div class="rankbar${penAlert ? " pen-hit" : ""}" id="rk"><span class="rk-pos">${pos}</span><span><b>${ownPts()}</b> Punkte${penTag}</span>${tl == null ? "" : `<span class="rk-time${tl <= 30 ? " low" : ""}" id="rkT">⏱ ${fmtT(tl)}</span>`}</div>`;
+      return `<div class="rankbar${penAlert ? " pen-hit" : ""}" id="rk"><span class="rk-pos">${pos}</span><span><b>${livePts()}</b> Punkte${penTag}</span>${tl == null ? "" : `<span class="rk-time${tl <= 30 ? " low" : ""}" id="rkT">⏱ ${fmtT(tl)}</span>`}</div>`;
     }
     const paintRank = () => { const el = root.querySelector("#rk"); if (el) el.outerHTML = rankHtml(); };
 
@@ -443,13 +487,48 @@
       const idx = cur != null ? cur : nextIdx();
       if (idx === -1) return renderWait();
       const q = state.questions[idx], ans = state.answers[idx];
-      let body;
+      let body, estInit = 0.5;
       if (q.t === "text") {
         body = `<form id="tf" autocomplete="off"><input class="input" id="tv" maxlength="120" placeholder="Deine Antwort" ${ans ? "disabled" : ""} value="${esc(ans ? ans.given : "")}">
           ${ans ? "" : `<button class="btn pink block" style="margin-top:12px" type="submit">Prüfen</button>`}</form>`;
       } else if (q.t === "num") {
         body = `<form id="tf" class="numform" autocomplete="off"><div class="num-in"><input class="input" id="tv" inputmode="decimal" enterkeyhint="done" maxlength="30" placeholder="Zahl eingeben" aria-label="Deine Zahl${q.unit ? " in " + esc(q.unit) : ""}" ${ans ? "disabled" : ""} value="${esc(ans ? ans.given : "")}">${q.unit ? `<span class="num-unit">${esc(q.unit)}</span>` : ""}</div>
           ${ans ? "" : `<p class="hint num-hint">Komma oder Punkt, z. B. 1.250,50</p><button class="btn pink block" style="margin-top:12px" type="submit">Prüfen</button>`}</form>`;
+      } else if (q.t === "est") {
+        const mn = Number(q.min), mx = Number(q.max), stp = estStep(mn, mx, q.step);
+        const mid = Math.round(((mn + mx) / 2 - mn) / stp) * stp + mn;
+        const val = ans ? Number(ans.given) : Number(mid.toFixed(6));
+        estInit = mx > mn ? Math.max(0, Math.min(1, (val - mn) / (mx - mn))) : 0.5;
+        if (ans) {
+          const sol = Number(ans.a);
+          const pG = mx > mn ? Math.max(0, Math.min(100, ((val - mn) / (mx - mn)) * 100)) : 50;
+          const pA = mx > mn ? Math.max(0, Math.min(100, ((sol - mn) / (mx - mn)) * 100)) : 50;
+          const lo = Math.min(pG, pA), hi = Math.max(pG, pA);
+          body = `<div class="est-box est-done">
+            <div class="est-res-nums">
+              <div><span class="est-lbl">Dein Tipp</span><b class="est-v">${esc(estVal(val, q.unit))}</b></div>
+              <div><span class="est-lbl">Lösung</span><b class="est-v ok">${esc(estVal(sol, q.unit))}</b></div>
+            </div>
+            <div class="est-bar" aria-label="Vergleich auf der Skala">
+              <div class="est-gap" style="left:${lo.toFixed(2)}%;width:${Math.max(1, hi - lo).toFixed(2)}%"></div>
+              <div class="est-pin est-guess" style="left:${pG.toFixed(2)}%" title="Dein Tipp"><span>Du</span></div>
+              <div class="est-pin est-sol" style="left:${pA.toFixed(2)}%" title="Lösung"><span>★</span></div>
+            </div>
+            <div class="est-scale"><span>${esc(estVal(mn, q.unit))}</span><span>${esc(estVal(mx, q.unit))}</span></div>
+          </div>`;
+        } else {
+          body = `<form id="ef" class="est-box" autocomplete="off">
+            <div class="est-read">
+              <button class="btn ghost est-nud" id="eMinus" type="button" aria-label="Kleiner">−</button>
+              <output class="est-val" id="eOut" for="eRange">${esc(estVal(val, q.unit))}</output>
+              <button class="btn ghost est-nud" id="ePlus" type="button" aria-label="Größer">+</button>
+            </div>
+            <input class="est-range" id="eRange" type="range" min="${mn}" max="${mx}" step="${stp}" value="${val}" style="--pct:${(estInit * 100).toFixed(2)}%" aria-label="Deine Schätzung">
+            <div class="est-scale"><span>${esc(estVal(mn, q.unit))}</span><span>${esc(estVal(mx, q.unit))}</span></div>
+            <p class="hint est-rule">🎯 Nur wer am Ende am nächsten dran ist, bekommt den Punkt!</p>
+            <button class="btn pink block" style="margin-top:10px" type="submit">Schätzung abgeben</button>
+          </form>`;
+        }
       } else {
         body = `<div class="options ${ans ? "locked" : ""}">${q.o.map((o, i) => {
           let c = "";
@@ -459,17 +538,49 @@
       }
       let fb = "";
       if (ans) {
-        fb = `<div class="term"><span class="ln ${ans.ok ? "ok" : "no"}">${ans.ok ? "✓ Richtig." : "✗ Leider falsch."}</span>` +
-          (ans.bonus ? `<span class="ln ok">★ Aufholbonus: doppelte Punkte!</span>` : "") +
-          ((q.t === "text" || q.t === "num") && !ans.ok ? `<span class="ln">Richtig wäre: ${esc(solText(q, ans.a))}</span>` : "") +
-          (ans.e ? `<span class="ln mut">${esc(ans.e)}</span>` : "") + `</div>
-          <button class="btn block" id="next" style="margin-top:14px">${nextIdx() === -1 ? "Fertig" : "Weiter"}</button>`;
+        if (q.t === "est") {
+          const diff = Math.abs(Number(ans.given) - Number(ans.a));
+          const diffStr = diff === 0 ? "Volltreffer (0 Abweichung)!" : `Abweichung: ${estVal(+diff.toFixed(6), q.unit)}`;
+          fb = `<div class="term"><span class="ln ${ans.ok ? "ok" : "no"}">${ans.ok ? "🏆 Aktuell am nächsten dran!" : "🎯 Tipp gespeichert – jemand war schon näher dran."}</span>` +
+            `<span class="ln">${esc(diffStr)} · Nur wer am Ende am nächsten dran ist, behält den Punkt.</span>` +
+            (ans.bonus ? `<span class="ln ok">★ Aufholbonus: doppelte Punkte!</span>` : "") +
+            (ans.e ? `<span class="ln mut">${esc(ans.e)}</span>` : "") + `</div>
+            <button class="btn block" id="next" style="margin-top:14px">${nextIdx() === -1 ? "Fertig" : "Weiter"}</button>`;
+        } else {
+          fb = `<div class="term"><span class="ln ${ans.ok ? "ok" : "no"}">${ans.ok ? "✓ Richtig." : "✗ Leider falsch."}</span>` +
+            (ans.bonus ? `<span class="ln ok">★ Aufholbonus: doppelte Punkte!</span>` : "") +
+            ((q.t === "text" || q.t === "num") && !ans.ok ? `<span class="ln">Richtig wäre: ${esc(solText(q, ans.a))}</span>` : "") +
+            (ans.e ? `<span class="ln mut">${esc(ans.e)}</span>` : "") + `</div>
+            <button class="btn block" id="next" style="margin-top:14px">${nextIdx() === -1 ? "Fertig" : "Weiter"}</button>`;
+        }
       }
+      const fxMode = q.anim || (q.t === "est" ? "radar" : "");
+      const fxHtml = fxMode && window.QuizFx ? QuizFx.html(fxMode) : "";
       const el = show(`${head}${rankHtml()}${segs(idx)}<div id="acSlot">${penBannerHtml()}</div>
-        <div class="q-count" style="margin-top:14px">Frage ${idx + 1} von ${total()}</div>
+        ${fxHtml}
+        <div class="q-count" style="margin-top:14px">Frage ${idx + 1} von ${total()}${q.s ? ` · ${esc(q.s)}` : ""}</div>
         <h2 class="q-text">${esc(q.q)}</h2>${body}${fb}${note ? `<p class="msg">${esc(note)}</p>` : ""}`);
       note = "";
+      if (fxHtml && window.QuizFx) {
+        stopFx = QuizFx.mount(el, { seed: idx * 37 + 11, val: estInit });
+        if (ans) stopFx.pulse(ans.ok);
+      }
       el.querySelectorAll(".option").forEach((b) => { b.onclick = () => send(idx, Number(b.dataset.i)); });
+      const ef = el.querySelector("#ef");
+      if (ef && !ans) {
+        const rng = ef.querySelector("#eRange"), out = ef.querySelector("#eOut");
+        const mn = Number(q.min), mx = Number(q.max), stp = estStep(mn, mx, q.step);
+        const sync = () => {
+          const v = Number(rng.value), pct = mx > mn ? Math.max(0, Math.min(1, (v - mn) / (mx - mn))) : 0.5;
+          out.textContent = estVal(v, q.unit);
+          rng.style.setProperty("--pct", `${(pct * 100).toFixed(2)}%`);
+          if (stopFx) stopFx.setValue(pct);
+        };
+        rng.oninput = sync;
+        ef.querySelector("#eMinus").onclick = () => { rng.value = String(Math.max(mn, +(Number(rng.value) - stp).toFixed(6))); sync(); };
+        ef.querySelector("#ePlus").onclick = () => { rng.value = String(Math.min(mx, +(Number(rng.value) + stp).toFixed(6))); sync(); };
+        ef.onsubmit = (ev) => { ev.preventDefault(); send(idx, Number(rng.value)); };
+      }
       const tf = el.querySelector("#tf");
       if (tf && !ans) {
         tf.onsubmit = (ev) => {
@@ -605,11 +716,19 @@
       const stopPoll = stopTimer;
       stopTimer = () => { stopPoll(); if (stopWaitGame) { stopWaitGame(); stopWaitGame = null; } };
     }
+    function reviewLine(q, x, showExp) {
+      if (!x) return `<li class=""><b>–</b><span>${esc(q.q)}</span></li>`;
+      let sub = "";
+      if (q.t === "est") {
+        sub = `<br><span class="hint">Dein Tipp: ${esc(estVal(x.given, q.unit))} · Lösung: ${esc(estVal(x.a, q.unit))}${x.ok ? " · 🏆 Am nächsten dran" : ""}</span>`;
+      } else if (!x.ok) {
+        sub = `<br><span class="hint">Richtig: ${esc(solText(q, x.a))}</span>`;
+      }
+      return `<li class="${x.ok ? "ok" : "no"}"><b>${x.ok ? "✓" : "✗"}</b><span>${esc(q.q)}${sub}${showExp && x.e ? `<br><span class="hint">${esc(x.e)}</span>` : ""}</span></li>`;
+    }
     function renderReview() {
       clearTimer();
-      show(`${head}<h2 class="h2">Deine Antworten</h2><ul class="review" style="margin-top:14px">${state.questions.map((q, i) => {
-        const x = state.answers[i];
-        return `<li class="${x ? (x.ok ? "ok" : "no") : ""}"><b>${x ? (x.ok ? "✓" : "✗") : "–"}</b><span>${esc(q.q)}${x && !x.ok ? `<br><span class="hint">Richtig: ${esc(solText(q, x.a))}</span>` : ""}</span></li>`; }).join("")}</ul>
+      show(`${head}<h2 class="h2">Deine Antworten</h2><ul class="review" style="margin-top:14px">${state.questions.map((q, i) => reviewLine(q, state.answers[i], false)).join("")}</ul>
         <p style="margin-top:16px"><button class="btn block" id="bk">Zurück</button></p>`);
       root.querySelector("#bk").onclick = () => { cur = null; render(); };
     }
@@ -627,7 +746,7 @@
       ms.forEach((m) => { const k = m.q.s || ""; if (!groups.has(k)) groups.set(k, { u: m.q.u || "", items: [] }); groups.get(k).items.push(m); });
       return `<div class="learn"><h3 class="section-head">Das solltest du wiederholen</h3>
         ${[...groups].map(([k, g]) => `<div class="lg">${k ? `<p class="lt">${esc(k)}${/^https:\/\//.test(g.u) ? ` · <a href="${esc(g.u)}" target="_blank" rel="noopener">im Lernraum üben</a>` : ""}</p>` : ""}
-          <ul class="review">${g.items.map((m) => `<li class="no"><b>${m.x ? "✗" : "–"}</b><span>${esc(m.q.q)}${m.x ? `<br><span class="hint">Richtig: ${esc(rightText(m))}</span>${m.x.e ? `<br><span class="hint">${esc(m.x.e)}</span>` : ""}` : `<br><span class="hint">Nicht beantwortet</span>`}</span></li>`).join("")}</ul></div>`).join("")}
+          <ul class="review">${g.items.map((m) => `<li class="no"><b>${m.x ? "✗" : "–"}</b><span>${esc(m.q.q)}${m.x ? `<br><span class="hint">${m.q.t === "est" ? `Dein Tipp: ${esc(estVal(m.x.given, m.q.unit))} · Lösung: ${esc(rightText(m))}` : `Richtig: ${esc(rightText(m))}`}</span>${m.x.e ? `<br><span class="hint">${esc(m.x.e)}</span>` : ""}` : `<br><span class="hint">Nicht beantwortet</span>`}</span></li>`).join("")}</ul></div>`).join("")}
         ${openHtml}<button class="btn pink block" id="bSave" type="button" style="margin-top:12px">Lernzettel speichern</button>
         <p class="hint" style="margin:6px 0 0">Der Raum wird nach 24 Stunden gelöscht. Speichere dir den Lernzettel, dann kannst du später nachlernen. Er bleibt nur auf deinem Gerät.</p></div>`;
     }
@@ -667,8 +786,7 @@
         ${window.QuizGame ? `<p style="margin-top:12px"><button class="btn ghost block" id="bPlayMore" type="button">🐴 Hürdenritt weiterspielen</button></p>` : ""}
         ${learnHtml()}
         <h3 class="section-head">Alle Fragen</h3>
-        <ul class="review">${state.questions.map((q, i) => { const x = state.answers[i];
-          return `<li class="${x ? (x.ok ? "ok" : "no") : ""}"><b>${x ? (x.ok ? "✓" : "✗") : "–"}</b><span>${esc(q.q)}${x && !x.ok ? `<br><span class="hint">Richtig: ${esc(solText(q, x.a))}</span>` : ""}${x && x.e ? `<br><span class="hint">${esc(x.e)}</span>` : ""}</span></li>`; }).join("")}</ul>
+        <ul class="review">${state.questions.map((q, i) => reviewLine(q, state.answers[i], true)).join("")}</ul>
         <p style="margin-top:20px"><button class="btn ghost block" id="leave">Raum verlassen</button></p>`);
       const pm = root.querySelector("#bPlayMore");
       if (pm && window.QuizGame) pm.onclick = () => {
@@ -778,6 +896,17 @@
     if (dp) item.dp = true;
     return item;
   }
+  /* Schätzfrage (Slider) bauen: nur wer am nächsten dran ist, bekommt den Punkt */
+  function mkEst(q, a, min, max, step, unit, e, meta = {}) {
+    const av = typeof a === "number" ? a : numCands(a)[0];
+    const mn = typeof min === "number" ? min : numCands(min)[0];
+    const mx = typeof max === "number" ? max : numCands(max)[0];
+    const stRaw = step === "" || step == null ? null : (typeof step === "number" ? step : numCands(step)[0]);
+    const item = { t: "est", q, a: av, min: mn, max: mx, unit: String(unit ?? "").trim().slice(0, 12), e, ...meta };
+    if (Number.isFinite(stRaw) && stRaw > 0) item.step = stRaw;
+    if (!item.unit) delete item.unit;
+    return item;
+  }
   function importFile(name, txt) {
     txt = txt.replace(/^\s*```[a-z]*\s*$/gim, "").trim();
     const out = [], problems = []; let title = "";
@@ -786,6 +915,7 @@
       if (!q.q || q.q.length < 3) return "Frage fehlt";
       if (q.t === "text") return q.a.length ? "" : "Antwort fehlt";
       if (q.t === "num") return !Number.isFinite(q.a) ? "richtige Zahl fehlt oder ist keine Zahl" : !Number.isFinite(q.d) ? "Abweichung ist keine Zahl (z. B. 0,01 oder 1 %)" : "";
+      if (q.t === "est") return !Number.isFinite(q.a) ? "richtige Zahl fehlt" : (!Number.isFinite(q.min) || !Number.isFinite(q.max) || q.max <= q.min) ? "Min/Max für Slider fehlt oder Max ≤ Min" : "";
       if (q.o.length < 2) return "mindestens 2 Antworten";
       return Number.isInteger(q.a) && q.a >= 0 && q.a < q.o.length ? "" : "richtige Antwort fehlt oder passt nicht";
     }
@@ -796,9 +926,14 @@
         const q = String(x.q ?? x.frage ?? "").trim(), e = String(x.e ?? x.explain ?? x.erklaerung ?? "").trim();
         const o = x.o ?? x.options ?? x.antworten, a = x.a ?? x.answer ?? x.richtig;
         const src = String(x.s ?? x.thema ?? "").trim().slice(0, 120), url = /^https:\/\//.test(String(x.u ?? "")) ? String(x.u).slice(0, 300) : "";
-        const meta = src ? (url ? { s: src, u: url } : { s: src }) : {};
+        const anim = String(x.anim ?? x.fx ?? "").trim().toLowerCase().slice(0, 20);
+        const meta = {};
+        if (src) meta.s = src;
+        if (url) meta.u = url;
+        if (anim && window.QuizFx && QuizFx.NAMES[anim]) meta.anim = anim;
         const ty = String(x.t ?? x.typ ?? x.type ?? "").toLowerCase();
-        if (["num", "zahl", "number"].includes(ty)) add(mkNum(q, a, x.unit ?? x.einheit, x.tol ?? x.toleranz ?? x.abweichung ?? x.d, e, meta, x.dp === true), e, i + 1);
+        if (["est", "schätzen", "schaetzen", "estimate", "slider"].includes(ty)) add(mkEst(q, a, x.min, x.max, x.step ?? x.schritt, x.unit ?? x.einheit, e, meta), e, i + 1);
+        else if (["num", "zahl", "number"].includes(ty)) add(mkNum(q, a, x.unit ?? x.einheit, x.tol ?? x.toleranz ?? x.abweichung ?? x.d, e, meta, x.dp === true), e, i + 1);
         else if (Array.isArray(o)) add({ t: "mc", q, o: o.map((v) => String(v).trim()), a: Number(a), e, ...meta }, e, i + 1);
         else add({ t: "text", q, a: [].concat(a ?? []).map((v) => String(v).trim()).filter(Boolean), e, ...meta }, e, i + 1);
       });
@@ -807,7 +942,8 @@
       if (rows.length && /^frage$/i.test(rows[0][0].trim())) rows.shift();
       rows.forEach((r, i) => {
         const c = r.map((v) => v.trim()), q = c[0], e = c[7] || "", key = (c[5] || "").toUpperCase();
-        if (key === "ZAHL" || key === "NUM") add(mkNum(q, c[1] || "", c[2], c[3], e), e, i + 1);
+        if (key === "SCHAETZEN" || key === "SCHÄTZEN" || key === "EST") add(mkEst(q, c[1] || "", c[2] || "", c[3] || "", null, c[4], e), e, i + 1);
+        else if (key === "ZAHL" || key === "NUM") add(mkNum(q, c[1] || "", c[2], c[3], e), e, i + 1);
         else if (key === "TEXT" || key === "KURZ") add({ t: "text", q, a: (c[1] || "").split("|").map((v) => v.trim()).filter(Boolean), e }, e, i + 1);
         else {
           const o = c.slice(1, 5).filter(Boolean), k = "ABCD".indexOf(key[0] || "?");
@@ -822,7 +958,8 @@
     "Was ist die Hauptstadt von Deutschland?;Berlin;München;Hamburg;Köln;A;;Berlin ist seit 1990 Hauptstadt.\n" +
     "Die Erde ist eine Scheibe.;Richtig;Falsch;;;B;;Sie ist (fast) eine Kugel.\n" +
     "Wie heißt die Kündigung durch den Arbeitgeber?;Arbeitgeberkündigung | ordentliche Kündigung;;;;TEXT;;Bei TEXT stehen mehrere richtige Schreibweisen in Spalte B, getrennt mit |.\n" +
-    "Ein Artikel kostet netto 1.050,84 €. Wie hoch ist der Bruttopreis bei 19 % USt?;1250,50;€;0,01;;ZAHL;;Bei ZAHL: Spalte B richtige Zahl, C Einheit, D erlaubte Abweichung (0,01 oder 1 %).\n";
+    "Ein Artikel kostet netto 1.050,84 €. Wie hoch ist der Bruttopreis bei 19 % USt?;1250,50;€;0,01;;ZAHL;;Bei ZAHL: Spalte B richtige Zahl, C Einheit, D erlaubte Abweichung (0,01 oder 1 %).\n" +
+    "Wie hoch ist der Mount Everest?;8849;4000;12000;m;SCHAETZEN;;Bei SCHAETZEN (Slider, Nächster gewinnt): B Lösung, C Min, D Max, E Einheit.\n";
 
   const KI_PROMPT = `Du bist Lehrkraft-Assistenz und erstellst ein kurzes Wiederholungsquiz für den Stundenende-Check.
 
@@ -838,15 +975,17 @@ Regeln:
 - Spalte "Erklärung": ein kurzer Satz, warum die Antwort stimmt.
 - Für Fachbegriffe darfst du einzelne Kurzantwort-Fragen einbauen (Richtig = TEXT, richtige Schreibweisen in Spalte B, getrennt mit |).
 - Für Rechenaufgaben nimm Zahlenfragen (Richtig = ZAHL): Spalte B die richtige Zahl (z. B. 1250,50), Spalte C die Einheit (z. B. €, daN, %), Spalte D die erlaubte Abweichung für Rundungen (z. B. 0,01 oder 1 %). Rechne jede Lösung zweimal nach.
+- Für Schätzfragen am Slider (nur wer am nächsten dran ist, bekommt den Punkt) nimm Richtig = SCHAETZEN: Spalte B Lösung, C Min, D Max, E Einheit (optional).
 
 Ausgabeformat: NUR eine CSV-Tabelle in einem Codeblock, Trennzeichen Semikolon, keine Zusatztexte. Erste Zeile genau so:
 Frage;Antwort A;Antwort B;Antwort C;Antwort D;Richtig;;Erklärung
-Danach eine Zeile pro Frage. In der Spalte "Richtig" steht A, B, C oder D (bei Kurzantwort TEXT, bei Rechenaufgabe ZAHL). Die siebte Spalte bleibt leer.
+Danach eine Zeile pro Frage. In der Spalte "Richtig" steht A, B, C oder D (bei Kurzantwort TEXT, bei Rechenaufgabe ZAHL, bei Schätzfrage SCHAETZEN). Die siebte Spalte bleibt leer.
 
 Beispiel:
 Was ist die Hauptstadt von Deutschland?;Berlin;München;Hamburg;Köln;A;;Berlin ist seit 1990 Hauptstadt.
 Wie nennt man die Kündigung durch den Arbeitgeber?;Arbeitgeberkündigung | ordentliche Kündigung;;;;TEXT;;Der Arbeitgeber beendet das Arbeitsverhältnis.
-Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;€;0,01;;ZAHL;;80 € · 1,19 = 95,20 €.`;
+Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;€;0,01;;ZAHL;;80 € · 1,19 = 95,20 €.
+Wie hoch ist der Mount Everest?;8849;4000;12000;m;SCHAETZEN;;Der Mount Everest ist 8.849 m hoch.`;
 
   /* Demo-Quiz (für Lehrkraft zum Ausprobieren): Deutsche Geschichte, 10 Fragen */
   const DEMO_TITLE = "Deutsche Geschichte";
@@ -880,7 +1019,7 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
   function shuffleQs(qs) {
     let last = -1, streak = 0;
     return qs.map((q) => {
-      if (q.t === "text" || q.t === "num" || !Array.isArray(q.o) || q.o.length < 3) { last = -1; streak = 0; return q; }
+      if (q.t === "text" || q.t === "num" || q.t === "est" || !Array.isArray(q.o) || q.o.length < 3) { last = -1; streak = 0; return q; }
       if (q.o.some((o) => /^\s*(alle|keine|beide|keiner)\b|\b(alle|keine) (genannten|oben|der)\b/i.test(o))) return q;
       const right = q.o[q.a], num = (o) => parseFloat(String(o).replace(/\./g, "").replace(",", "."));
       let o;
@@ -900,6 +1039,7 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
   }
 
   const READY_QUIZZES = [
+    { id: "readyGenZ", file: "quizzes/allgemeinwissen-gen-z.json", label: "Allgemeinwissen für Gen Z (25 Fragen · Schätzfragen & FX)" },
     { id: "readySimplePast", file: "quizzes/simple-past.json", label: "Simple Past – Englisch A2–B1 (15 Fragen)" },
     { id: "ready", file: "quizzes/sechseck-sozialpolitik.json", label: "Sechseck und Sozialpolitik (36 Fragen)" }
   ];
@@ -931,7 +1071,7 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
     const chosen = el.querySelector("#chosen");
     function paint() {
       el.querySelector("#cnt").textContent = `${draft.qs.length} von max. ${MAX_Q}`;
-      chosen.innerHTML = draft.qs.length ? draft.qs.map((q, i) => `<li><span class="n">${i + 1}</span><span class="t"><span class="tag">${q.t === "text" ? "Text" : q.t === "num" ? "Zahl" : q.o.length === 2 ? "R/F" : "MC"}</span>${esc(q.q)}${q.t === "num" ? ` <span class="hint">= ${esc(numText(q.a, q.unit))} · ${esc(tolText(q))}</span>` : ""}</span><button data-x="${i}" aria-label="Frage entfernen">×</button></li>`).join("")
+      chosen.innerHTML = draft.qs.length ? draft.qs.map((q, i) => `<li><span class="n">${i + 1}</span><span class="t"><span class="tag">${q.t === "text" ? "Text" : q.t === "num" ? "Zahl" : q.t === "est" ? "Schätzen" : q.o.length === 2 ? "R/F" : "MC"}</span>${q.anim ? `<span class="tag fx-tag">FX</span>` : ""}${esc(q.q)}${q.t === "num" ? ` <span class="hint">= ${esc(numText(q.a, q.unit))} · ${esc(tolText(q))}</span>` : q.t === "est" ? ` <span class="hint">${esc(estVal(q.min, q.unit))}–${esc(estVal(q.max, q.unit))} · Lösung: ${esc(estVal(q.a, q.unit))}</span>` : ""}</span><button data-x="${i}" aria-label="Frage entfernen">×</button></li>`).join("")
         : `<li class="empty" style="display:block">Noch keine Fragen. Wähle unten aus einem Kurs oder schreibe eigene.</li>`;
       const cq = el.querySelector("#clearQ"); if (cq) cq.style.display = draft.qs.length ? "" : "none";
       chosen.querySelectorAll("[data-x]").forEach((b) => { b.onclick = () => { draft.qs.splice(Number(b.dataset.x), 1); save(); paint(); }; });
@@ -1023,7 +1163,7 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
 
     /* Datei */
     const fb = el.querySelector("#fileBox");
-    fb.innerHTML = `<p class="hint" style="margin:0">Excel-Datei als <b>CSV</b> speichern (Spalten: Frage, Antwort A–D, Richtig als A–D, Erklärung; Rechenaufgaben mit ZAHL, siehe Vorlage) oder eine <b>JSON</b>-Datei. Die Vorlage zeigt das Format.</p>
+    fb.innerHTML = `<p class="hint" style="margin:0">Excel-Datei als <b>CSV</b> speichern (Spalten: Frage, Antwort A–D, Richtig als A–D, Erklärung; Rechenaufgaben mit ZAHL, Schätzfragen mit SCHAETZEN, siehe Vorlage) oder eine <b>JSON</b>-Datei. Die Vorlage zeigt das Format.</p>
       <div class="row"><button class="btn ghost sm" id="tpl" type="button">Vorlage (CSV)</button><label class="btn pink sm grow filebtn">Datei wählen<input type="file" id="fi" aria-label="Quiz-Datei wählen"></label></div><div id="ferr" aria-live="polite"></div>`;
     fb.querySelector("#tpl").onclick = () => {
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + TEMPLATE], { type: "text/csv" })); a.download = "quiz-vorlage.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -1046,15 +1186,24 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
 
     /* Eigene Frage */
     const own = el.querySelector("#ownBox");
-    own.innerHTML = `<label class="field"><span>Art</span><select class="input" id="ot"><option value="mc">Mehrfachauswahl (4 Antworten)</option><option value="tf">Richtig oder falsch</option><option value="text">Kurzantwort</option><option value="num">Zahl (Rechenaufgabe)</option></select></label>
+    const fxOpts = window.QuizFx ? `<option value="">Keine (bei Schätzfrage: Radar)</option>` + Object.entries(QuizFx.NAMES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("") : `<option value="">Keine</option>`;
+    own.innerHTML = `<label class="field"><span>Art</span><select class="input" id="ot"><option value="mc">Mehrfachauswahl (4 Antworten)</option><option value="tf">Richtig oder falsch</option><option value="text">Kurzantwort</option><option value="num">Zahl (Rechenaufgabe)</option><option value="est">Schätzfrage (Slider – Nächster gewinnt)</option></select></label>
       <label class="field"><span>Frage</span><textarea class="input" id="oq" maxlength="250"></textarea></label>
       <div id="oo"></div>
+      <label class="field"><span>Algorithmische Animation (optional)</span><select class="input" id="ofx">${fxOpts}</select></label>
       <label class="field"><span>Erklärung (optional, sieht man nach der Antwort)</span><input class="input" id="oe" maxlength="200" style="font:500 15px/1 var(--grot)"></label>
       <div id="oerr"></div><button class="btn pink block" id="oadd" type="button">Hinzufügen</button>`;
     const ot = own.querySelector("#ot"), oo = own.querySelector("#oo");
     function ownOpts() {
       const t = ot.value;
-      if (t === "num") {
+      if (t === "est") {
+        oo.innerHTML = `<div class="num-edit"><label class="field"><span>Richtige Zahl (Lösung)</span><input class="input" id="ea" inputmode="decimal" maxlength="30" placeholder="z. B. 8849"></label>
+          <label class="field"><span>Einheit (optional)</span><input class="input" id="eu" maxlength="12" placeholder="m, %, Jahre"></label></div>
+          <div class="num-edit"><label class="field"><span>Slider Minimum</span><input class="input" id="emin" inputmode="decimal" maxlength="30" placeholder="z. B. 4000"></label>
+          <label class="field"><span>Slider Maximum</span><input class="input" id="emax" inputmode="decimal" maxlength="30" placeholder="z. B. 12000"></label></div>
+          <label class="field"><span>Schrittweite (optional, leer = automatisch)</span><input class="input" id="estp" inputmode="decimal" maxlength="16" placeholder="z. B. 1 oder 50"></label>
+          <p class="hint">🎯 Nur wer am Ende am nächsten an der Lösung dran ist, bekommt den Punkt (bei Gleichstand alle Nächsten).</p>`;
+      } else if (t === "num") {
         oo.innerHTML = `<div class="num-edit"><label class="field"><span>Richtige Zahl</span><input class="input" id="na" inputmode="decimal" maxlength="30" placeholder="z. B. 1.250,50"></label>
           <label class="field"><span>Einheit (optional)</span><input class="input" id="nu" maxlength="12" placeholder="€, daN, %"></label></div>
           <div class="num-edit"><label class="field"><span>Erlaubte Abweichung</span><input class="input" id="nd" inputmode="decimal" maxlength="12" placeholder="0" value="0"></label>
@@ -1076,27 +1225,34 @@ Eine Ware kostet 80 € netto. Wie hoch ist der Bruttopreis bei 19 % USt?;95,20;
     own.querySelector("#oadd").onclick = () => {
       const err = own.querySelector("#oerr"); err.innerHTML = "";
       const q = own.querySelector("#oq").value.trim(), e = own.querySelector("#oe").value.trim(), t = ot.value;
+      const anim = own.querySelector("#ofx").value;
+      const meta = anim ? { anim } : {};
       const fail = (m) => { err.innerHTML = `<p class="msg">${m}</p>`; };
       if (q.length < 3) return fail("Schreibe eine Frage.");
       let item;
-      if (t === "num") {
+      if (t === "est") {
+        const it = mkEst(q, own.querySelector("#ea").value, own.querySelector("#emin").value, own.querySelector("#emax").value, own.querySelector("#estp").value.trim(), own.querySelector("#eu").value, e, meta);
+        if (!Number.isFinite(it.a)) return fail("Trage die richtige Zahl (Lösung) ein.");
+        if (!Number.isFinite(it.min) || !Number.isFinite(it.max) || it.max <= it.min) return fail("Trage Minimum und Maximum ein (Maximum muss größer als Minimum sein).");
+        item = it;
+      } else if (t === "num") {
         const it = numItem();
         if (!Number.isFinite(it.a)) return fail("Trage die richtige Zahl ein, z. B. 1250,50.");
         if (!Number.isFinite(it.d)) return fail("Die Abweichung muss eine Zahl sein, z. B. 0,01.");
-        item = { ...it, q, e };
+        item = { ...it, q, e, ...meta };
       } else if (t === "text") {
         const a = own.querySelector("#ta").value.split("|").map((x) => x.trim()).filter(Boolean);
         if (!a.length) return fail("Trage die richtige Antwort ein.");
-        item = { t: "text", q, a, e };
+        item = { t: "text", q, a, e, ...meta };
       } else if (t === "tf") {
-        item = { t: "mc", q, o: ["Richtig", "Falsch"], a: Number(own.querySelector("input[name=ok]:checked").value), e };
+        item = { t: "mc", q, o: ["Richtig", "Falsch"], a: Number(own.querySelector("input[name=ok]:checked").value), e, ...meta };
       } else {
         const o = [...own.querySelectorAll("[data-o]")].map((i) => i.value.trim());
         if (o.some((x) => !x)) return fail("Fülle alle vier Antworten aus.");
-        item = { t: "mc", q, o, a: Number(own.querySelector("input[name=ok]:checked").value), e };
+        item = { t: "mc", q, o, a: Number(own.querySelector("input[name=ok]:checked").value), e, ...meta };
       }
       add([item]);
-      own.querySelector("#oq").value = ""; own.querySelector("#oe").value = ""; ownOpts();
+      own.querySelector("#oq").value = ""; own.querySelector("#oe").value = ""; own.querySelector("#ofx").value = ""; ownOpts();
     };
 
     el.querySelector("#go").onclick = async function () {

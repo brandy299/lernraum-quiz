@@ -180,6 +180,7 @@ create or replace function quiz_answer(p_code text, p_pid uuid, p_token text, p_
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare r quiz_rooms; qq jsonb; v_ok boolean := false; v_a jsonb; ex quiz_answers;
         v_bonus boolean := false; v_tot int; v_my int; v_ahead int;
+        v_a_num numeric; v_min_diff numeric;
 begin
   select * into r from quiz_rooms where code = p_code;
   if not found then raise exception 'NO_ROOM'; end if;
@@ -205,7 +206,46 @@ begin
      and now() > r.started_at + (r.time_limit + 3) * interval '1 second' then
     raise exception 'TIME_UP';
   end if;
-  if qq->>'t' = 'num' then
+  if qq->>'t' = 'est' then
+    -- Schätzfrage (Slider): erst speichern, dann für alle im Raum prüfen, wer am nächsten dran ist
+    insert into quiz_answers(player_id, q, given, ok, bonus) values (p_pid, p_q, p_given, false, false)
+    on conflict (player_id, q) do nothing;
+    v_a_num := (qq->>'a')::numeric;
+    select min(abs((a.given #>> '{}')::numeric - v_a_num))
+      into v_min_diff
+      from quiz_answers a
+      join quiz_players p on p.id = a.player_id
+     where p.code = p_code and a.q = p_q
+       and (a.given #>> '{}') ~ '^\s*[+-]?[0-9]+(\.[0-9]+)?\s*$';
+    if v_min_diff is not null then
+      update quiz_answers a
+         set ok = (
+               (a.given #>> '{}') ~ '^\s*[+-]?[0-9]+(\.[0-9]+)?\s*$'
+               and abs((a.given #>> '{}')::numeric - v_a_num) <= v_min_diff + 0.0000001
+             ),
+             bonus = case
+               when (a.given #>> '{}') ~ '^\s*[+-]?[0-9]+(\.[0-9]+)?\s*$'
+                    and abs((a.given #>> '{}')::numeric - v_a_num) <= v_min_diff + 0.0000001
+               then a.bonus else false end
+        from quiz_players p
+       where a.player_id = p.id and p.code = p_code and a.q = p_q;
+    end if;
+    select a.ok into v_ok from quiz_answers a where a.player_id = p_pid and a.q = p_q;
+    if v_ok and r.bonus then
+      select count(*) into v_tot from quiz_players where code = p_code;
+      select (select count(*) from quiz_answers a where a.player_id = p_pid and a.ok)
+           + (select count(*) from quiz_answers a where a.player_id = p_pid and a.bonus) - 1 into v_my;
+      select count(*) into v_ahead from (
+        select (select count(*) from quiz_answers a where a.player_id = p.id and a.ok)
+             + (select count(*) from quiz_answers a where a.player_id = p.id and a.bonus) as s
+        from quiz_players p where p.code = p_code) t where t.s > v_my;
+      v_bonus := v_tot >= 4 and v_ahead >= ceil(v_tot * 2.0 / 3.0)::int;
+      if v_bonus then
+        update quiz_answers set bonus = true where player_id = p_pid and q = p_q;
+      end if;
+    end if;
+    return jsonb_build_object('ok', v_ok, 'a', v_a, 'e', qq->'e', 'bonus', v_bonus);
+  elsif qq->>'t' = 'num' then
     v_ok := quiz_num_ok(qq, p_given #>> '{}');
   elsif qq->>'t' = 'text' then
     v_ok := exists (select 1 from jsonb_array_elements_text(qq->'a') x where quiz_norm(x) = quiz_norm(p_given #>> '{}'));
