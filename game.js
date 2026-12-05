@@ -109,6 +109,28 @@
     { name: "CYBERPUNK", short: "CYBER",  a: "#11042A", b: "#6E188F", gnd: "#2A0F4D", soil: "#150833", rail1: "#00E5FF", rail2: "#FF2BD6", post: "#2B0F55", crate: "#3A1580", crate2: "#FF2BD6", dark: true  },
     { name: "VULKAN",    short: "VULKAN", a: "#24080E", b: "#9E2A1C", gnd: "#473D44", soil: "#2B2429", rail1: "#FF8C42", rail2: "#1E1E1E", post: "#3B3138", crate: "#5E433E", crate2: "#3A2724", dark: true  }
   ];
+
+  /* Splash-Screen: eigene 5×7-Pixelschrift (per Code gezeichnet, keine Fremd-Schrift) */
+  const GAME_NAME = "PIXELGALOPP";
+  const F57 = {
+    A: "01110 10001 10001 11111 10001 10001 10001", B: "11110 10001 10001 11110 10001 10001 11110", C: "01110 10001 10000 10000 10000 10001 01110",
+    D: "11110 10001 10001 10001 10001 10001 11110", E: "11111 10000 10000 11110 10000 10000 11111", F: "11111 10000 10000 11110 10000 10000 10000",
+    G: "01110 10001 10000 10111 10001 10001 01111", H: "10001 10001 10001 11111 10001 10001 10001", I: "01110 00100 00100 00100 00100 00100 01110",
+    J: "00111 00010 00010 00010 00010 10010 01100", K: "10001 10010 10100 11000 10100 10010 10001", L: "10000 10000 10000 10000 10000 10000 11111",
+    M: "10001 11011 10101 10101 10001 10001 10001", N: "10001 11001 10101 10011 10001 10001 10001", O: "01110 10001 10001 10001 10001 10001 01110",
+    P: "11110 10001 10001 11110 10000 10000 10000", Q: "01110 10001 10001 10001 10101 10010 01101", R: "11110 10001 10001 11110 10100 10010 10001",
+    S: "01111 10000 10000 01110 00001 00001 11110", T: "11111 00100 00100 00100 00100 00100 00100", U: "10001 10001 10001 10001 10001 10001 01110",
+    V: "10001 10001 10001 10001 10001 01010 00100", W: "10001 10001 10001 10101 10101 10101 01010", X: "10001 10001 01010 00100 01010 10001 10001",
+    Y: "10001 10001 01010 00100 00100 00100 00100", Z: "11111 00001 00010 00100 01000 10000 11111", "Ü": "01010 00000 10001 10001 10001 10001 01110",
+    "Ä": "01010 00000 01110 10001 11111 10001 10001", "Ö": "01010 00000 01110 10001 10001 10001 01110",
+    0: "01110 10011 10101 10101 11001 10001 01110", 1: "00100 01100 00100 00100 00100 00100 01110", 2: "01110 10001 00001 00110 01000 10000 11111",
+    3: "11110 00001 00001 01110 00001 00001 11110", 4: "00010 00110 01010 10010 11111 00010 00010", 5: "11111 10000 11110 00001 00001 10001 01110",
+    6: "00110 01000 10000 11110 10001 10001 01110", 7: "11111 00001 00010 00100 01000 01000 01000", 8: "01110 10001 10001 01110 10001 10001 01110",
+    9: "01110 10001 10001 01111 00001 00010 01100", "!": "00100 00100 00100 00100 00100 00000 00100", ".": "00000 00000 00000 00000 00000 00000 00100",
+    "·": "00000 00000 00000 00100 00000 00000 00000", "-": "00000 00000 00000 01110 00000 00000 00000", ":": "00000 00100 00000 00000 00000 00100 00000", " ": "00000 00000 00000 00000 00000 00000 00000"
+  };
+  const GLYPH = {};
+  for (const k in F57) GLYPH[k] = F57[k].split(" ").map((r) => [...r].map(Number));
   const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
   function html() {
@@ -1515,7 +1537,87 @@
       ctx.restore();
     }
 
+
+    /* ── Splash-Screen (Startbild): doppelte Auflösung, 480 × 270 Pixel, alles per Code gezeichnet ── */
+    function drawSplash() {
+      const SW = W * S, SH = H * S;                          /* 480 × 270 */
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+      const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+      /* Himmel: Abendrot in Bändern mit Schachbrett-Übergang (Dithering) */
+      const SKY = ["#140A33", "#2A0F55", "#4B1670", "#7A1F7A", "#B3337A", "#E85D75", "#FF9466", "#FFC36B"];
+      const bh = 22;
+      for (let i = 0; i < SKY.length; i++) {
+        R(SKY[i], 0, i * bh, SW, bh);
+        if (i + 1 < SKY.length) for (let y = i * bh + bh - 4; y < i * bh + bh; y += 2) for (let x = (y / 2) % 2 ? 0 : 2; x < SW; x += 4) R(SKY[i + 1], x, y, 2, 2);
+      }
+      /* Sterne oben, funkeln */
+      for (let i = 0; i < 46; i++) { const x = hash(i * 3.1) * SW, y = hash(i * 7.7) * 70, tw = Math.sin(t * 2.6 + i) > .2; if (tw) R(i % 7 ? "#FFF6D8" : "#8EC5FF", x, y, i % 5 ? 2 : 4, 2); if (i % 11 === 0 && tw) { R("#FFF6D8", x - 2, y, 6, 2); R("#FFF6D8", x + 1, y - 2, 2, 6); } }
+      /* Große Pixel-Sonne mit Streifen */
+      const sx = 352, sy = 132, sr = 58;
+      for (let y = -sr; y <= sr; y += 2) {
+        const w = Math.floor(Math.sqrt(sr * sr - y * y)), k = (y + sr) / (2 * sr);
+        if (y > 4 && Math.floor((y - t * 10) / 6) % 2 === 0 && y % 12 > 3) continue;
+        R(k < .45 ? "#FFE66B" : k < .7 ? "#FFB347" : "#FF6E8A", sx - w, sy + y, w * 2, 2);
+      }
+      /* Berge: zwei Ebenen, wandern langsam */
+      const mtn = (f, base, amp, col, seed, step) => {
+        const off = (t * f) % step;
+        for (let i = -1; i < SW / step + 2; i++) {
+          const n = Math.floor(t * f / step) + i, x0 = i * step - off, h0 = base - hash(n + seed) * amp, h1 = base - hash(n + 1 + seed) * amp;
+          for (let x = 0; x < step; x += 2) { const yy = Math.round((h0 + (h1 - h0) * (x / step)) / 2) * 2; R(col, x0 + x, yy, 2, 200 - yy); }
+        }
+      };
+      mtn(6, 168, 52, "#3B1460", 11, 48); mtn(14, 186, 34, "#22103F", 29, 34);
+      /* Boden: Gras, Erde, Streifen laufen mit */
+      const G = 210, go = (t * 150) % 32;
+      R("#1A0E2E", 0, G - 2, SW, 2); R("#3FA96B", 0, G, SW, 8); R("#5CE0A8", 0, G, SW, 2);
+      R("#C98D44", 0, G + 8, SW, SH - G - 8); R("#1E1E1E", 0, G + 8, SW, 2);
+      for (let x = -go; x < SW; x += 32) { R("#A86E33", x + 4, G + 20, 12, 4); R("#A86E33", x + 20, G + 38, 8, 4); R("#E3B06A", x + 10, G + 52, 10, 2); }
+      for (let x = -(go * 2 % 16); x < SW; x += 16) R("#2F8F58", x, G - 4, 2, 4);
+      /* Hürde läuft durch, das Pferd springt darüber */
+      const hx = SW + 40 - ((t * 190) % (SW + 140)), HX = 96;
+      const u = Math.max(0, Math.min(1, (HX + 90 - hx) / 170)), lift = (hx < HX + 90 && hx > HX - 80) ? 4 * u * (1 - u) * 30 : 0;
+      { const x = Math.round(hx / 2) * 2;
+        R("#1E1E1E", x - 2, G - 34, 36, 36); R("#6b4220", x, G - 32, 4, 32); R("#6b4220", x + 28, G - 32, 4, 32);
+        for (let j = 0; j < 2; j++) { const y = G - 30 + j * 14; R("#FFFFFF", x, y, 32, 6); for (let k = 0; k < 4; k++) R("#C1354F", x + k * 8 + (j ? 4 : 0), y, 4, 6); } }
+      /* Münzbogen über der Hürde */
+      for (let i = 0; i < 5; i++) { const cx = hx - 24 + i * 18, cy = G - 92 - Math.sin((i / 4) * Math.PI) * 26, sq = Math.abs(Math.sin(t * 6 + i)), w = Math.max(2, Math.round(10 * (.25 + .75 * sq) / 2) * 2);
+        if (cx > -12 && cx < SW) { R("#1E1E1E", cx - w / 2 - 2, cy - 2, w + 4, 14); R("#FFD84D", cx - w / 2, cy, w, 10); if (w > 4) R("#FFF3B0", cx - w / 2 + 2, cy + 2, 2, 4); } }
+      /* Tempolinien + Staub */
+      for (let i = 0; i < 6; i++) { const y = 96 + i * 16, len = 30 + (i * 13) % 40, x = ((i * 97 - t * 420) % 260 + 260) % 260 - 40; R("rgba(255,255,255,.55)", x, y, len, 2); }
+      /* Pferd: Sprite aus race.js doppelt so groß (144 × 112) */
+      if (hs) {
+        const fr = lift > 0 ? 0 : Math.floor(t * 9) % 2, py = G - 112 + 2 - Math.round(lift / 2) * 2, ang = lift > 0 ? -Math.cos(u * Math.PI) * .14 : 0;
+        R("rgba(20,10,40,.35)", 54 + lift / 6, G + 2, Math.max(40, 120 - lift), 4);
+        ctx.save(); ctx.translate(58 + 72, py + 56); ctx.rotate(ang); ctx.drawImage(hs[fr], -72, -56, 144, 112); ctx.restore();
+        if (lift === 0 && Math.floor(t * 9) % 2) for (let i = 0; i < 3; i++) R("#F2DDB6", 56 - i * 10, G - 4 - (i % 2) * 4, 4, 4);
+      }
+      /* Titel in eigener Pixelschrift: Umriss, Schatten, Farbverlauf, Buchstaben wippen */
+      const text = (str, cx, y, sc, fill, opts = {}) => {
+        const chars = [...str], adv = 6 * sc, w0 = chars.length * adv - sc, x0 = Math.round(cx - w0 / 2);
+        const pass = (dx, dy, colFn, grow) => chars.forEach((ch, i) => {
+          const g = GLYPH[ch] || GLYPH[" "], by = y + (opts.wave ? Math.round(Math.sin(t * 4 + i * .7) * 2) * 2 : 0);
+          for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (g[r][c]) R(colFn(r), x0 + i * adv + c * sc + dx - grow, by + r * sc + dy - grow, sc + grow * 2, sc + grow * 2);
+        });
+        if (opts.shadow) pass(sc, sc, () => opts.shadow, opts.out ? 2 : 0);
+        if (opts.out) pass(0, 0, () => opts.out, 2);
+        pass(0, 0, typeof fill === "function" ? fill : () => fill, 0);
+        if (opts.shine) chars.forEach((ch, i) => { const g = GLYPH[ch] || GLYPH[" "], by = y + (opts.wave ? Math.round(Math.sin(t * 4 + i * .7) * 2) * 2 : 0); for (let c = 0; c < 5; c++) if (g[0][c]) R("#FFFBE0", x0 + i * adv + c * sc, by, sc, Math.max(2, sc / 3)); });
+        return w0;
+      };
+      const grad = (r) => ["#FFF06B", "#FFE14D", "#FFD23F", "#FFB733", "#FF9A2E", "#FF7A3D", "#FF5C6E"][r];
+      text(GAME_NAME, SW / 2, 22, 6, grad, { out: "#1E1E1E", shadow: "#140A33", wave: true, shine: true });
+      text("DAS WARTE-SPIEL IM LIVE-QUIZ", SW / 2, 74, 2, "#FFFFFF", { shadow: "#140A33" });
+      /* Startknopf blinkt */
+      if (Math.floor(t * 2.2) % 3) {
+        const lbl = "TIPPEN ZUM STARTEN", tw = [...lbl].length * 12 + 20, bx = SW / 2 - tw / 2, by = 240;
+        R("#1E1E1E", bx - 2, by - 2, tw + 4, 26); R("#F386A1", bx, by, tw, 22); R("#FFB3C9", bx, by, tw, 2);
+        text(lbl, SW / 2, by + 4, 2, "#1E1E1E");
+      }
+      if (best > 0) text("REKORD " + best, SW - 62, 6, 2, "#FFE66B", { shadow: "#1E1E1E" });
+    }
     function draw() {
+      if (mode === "ready") { drawSplash(); return; }
       if (inSpace && mode === "run") { drawSpace(); return; }
       const sx = shake > 0 ? hp(rnd(-2.2, 2.2)) : 0;
       ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
