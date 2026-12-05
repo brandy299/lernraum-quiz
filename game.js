@@ -111,7 +111,7 @@
   ];
 
   /* Splash-Screen: eigene 5×7-Pixelschrift (per Code gezeichnet, keine Fremd-Schrift) */
-  const GAME_NAME = "PIXELGALOPP";
+  const GAME_NAME = "HYPERHUF";
   const F57 = {
     A: "01110 10001 10001 11111 10001 10001 10001", B: "11110 10001 10001 11110 10001 10001 11110", C: "01110 10001 10000 10000 10000 10001 01110",
     D: "11110 10001 10001 10001 10001 10001 11110", E: "11111 10000 10000 11110 10000 10000 11111", F: "11111 10000 10000 11110 10000 10000 10000",
@@ -129,6 +129,47 @@
     9: "01110 10001 10001 01111 00001 00010 01100", "!": "00100 00100 00100 00100 00100 00000 00100", ".": "00000 00000 00000 00000 00000 00000 00100",
     "·": "00000 00000 00000 00100 00000 00000 00000", "-": "00000 00000 00000 01110 00000 00000 00000", ":": "00000 00100 00000 00000 00000 00100 00000", " ": "00000 00000 00000 00000 00000 00000 00000"
   };
+
+  /* Porträt „Herr Brand“ als Pixel-Bild (32 Spalten, von Hand gezeichnet) */
+  const FACE = [
+    "...........KKKKKKKK.KKK.........",
+    ".........KKHHHhhhHHKKHHKK.......",
+    ".......KKHHHhhHHHHHHHHhHHK......",
+    "......KHHHhHHHHHHHHHhhHHHHK.....",
+    ".....KHHHhHHHHHHHHHHHHhHHHHK....",
+    "....KHHHhHHHHHHHHHHHHHHhHHHK....",
+    "....KHHhHHHHHKHHHHHHHHHHHHHHK...",
+    "...KHHHHHHHKKSKKHHHHHHHHHHHHK...",
+    "...KHHHHHKKSSSSSKKKKHHHHHHHHK...",
+    "...KcHHHKSSSSSSSSSSSKKHHHHHcK...",
+    "...KcHHKSSSSSSSSSSSSSSKHHHHcK...",
+    "...KcHKSSSSSSSSSSSSSSSSKHHcK....",
+    "....KKSKKKKSSSSSSSSKKKKSKKK.....",
+    "...KSKSSSSSSSSSSSSSSSSSSKSK.....",
+    "...KSKGGGGSSSSSSSSSSGGGGKSK.....",
+    "...KSGKWWWGSSSSSSSSGWWWKGSK.....",
+    "...KSGWiiiWGGGGGGGGWiiiWGSK.....",
+    "...KSGWiKWiGSSSSSSGiWKiWGSK.....",
+    "...KSGWiiiWGSSSSSSGWiiiWGSK.....",
+    "....KSGWWWGSSSssSSSGWWWGSK......",
+    "....KSSGGGSSSSSsSSSSGGGSSK......",
+    "....KSSSSSSSSSsssSSSSSSSSK......",
+    "....KSBSSSSSSSSSSSSSSSSBSK......",
+    "....KSBBSSBBBBBBBBBBSSBBSK......",
+    "....KBBBSBBBMMMMMMBBBSBBBK......",
+    "....KBBBBBBBBBBBBBBBBBBBBK......",
+    ".....KBBBBBBBBbBBBBBBBBBK.......",
+    ".....KBBBBBBBbbbBBBBBBBBK.......",
+    "......KKBBBBBBBBBBBBBBKK........",
+    "........KKBBBBBBBBBBKK..........",
+    ".........KsKKKKKKKKsK...........",
+    ".......KKNssssssssssNKK.........",
+    "....KKKNNNNsssssssNNNNNKKK......",
+    "..KKNNNnNNNNKKKKKNNNNnNNNNKK....",
+    ".KNNNNNNnNNNNNNNNNNNNNnNNNNNK...",
+    "KNNNNNNNNnNNNNNNNNNNNNNnNNNNNK.."
+  ];
+  const FACE_PAL = { K: "#140A26", H: "#2B1B2E", h: "#6B3A78", c: "#00E5FF", S: "#F2CBAA", s: "#D49C7C", G: "#E8C26A", W: "#F4F8FF", i: "#5E8A4E", B: "#3A2620", b: "#6A4634", M: "#B8665C", N: "#1E2433", n: "#3D5280" };
   const GLYPH = {};
   for (const k in F57) GLYPH[k] = F57[k].split(" ").map((r) => [...r].map(Number));
   const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -1538,83 +1579,88 @@
     }
 
 
-    /* ── Splash-Screen (Startbild): doppelte Auflösung, 480 × 270 Pixel, alles per Code gezeichnet ── */
+    /* ── Splash-Screen (Startbild) im Cyber-Look: doppelte Auflösung (480 × 270), alles per Code gezeichnet ── */
     function drawSplash() {
-      const SW = W * S, SH = H * S;                          /* 480 × 270 */
+      const SW = W * S, SH = H * S, HZ = 170;               /* HZ = Horizont */
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
       const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-      /* Himmel: Abendrot in Bändern mit Schachbrett-Übergang (Dithering) */
-      const SKY = ["#140A33", "#2A0F55", "#4B1670", "#7A1F7A", "#B3337A", "#E85D75", "#FF9466", "#FFC36B"];
-      const bh = 22;
+      /* Nachthimmel in Bändern mit Dithering */
+      const SKY = ["#05010F", "#0B0322", "#140636", "#200A4A", "#33105C", "#4C1669", "#6A1C73", "#8E2378"];
+      const bh = Math.ceil(HZ / SKY.length);
       for (let i = 0; i < SKY.length; i++) {
         R(SKY[i], 0, i * bh, SW, bh);
         if (i + 1 < SKY.length) for (let y = i * bh + bh - 4; y < i * bh + bh; y += 2) for (let x = (y / 2) % 2 ? 0 : 2; x < SW; x += 4) R(SKY[i + 1], x, y, 2, 2);
       }
-      /* Sterne oben, funkeln */
-      for (let i = 0; i < 46; i++) { const x = hash(i * 3.1) * SW, y = hash(i * 7.7) * 70, tw = Math.sin(t * 2.6 + i) > .2; if (tw) R(i % 7 ? "#FFF6D8" : "#8EC5FF", x, y, i % 5 ? 2 : 4, 2); if (i % 11 === 0 && tw) { R("#FFF6D8", x - 2, y, 6, 2); R("#FFF6D8", x + 1, y - 2, 2, 6); } }
-      /* Große Pixel-Sonne mit Streifen */
-      const sx = 352, sy = 132, sr = 58;
-      for (let y = -sr; y <= sr; y += 2) {
-        const w = Math.floor(Math.sqrt(sr * sr - y * y)), k = (y + sr) / (2 * sr);
-        if (y > 4 && Math.floor((y - t * 10) / 6) % 2 === 0 && y % 12 > 3) continue;
-        R(k < .45 ? "#FFE66B" : k < .7 ? "#FFB347" : "#FF6E8A", sx - w, sy + y, w * 2, 2);
+      for (let i = 0; i < 40; i++) { const x = hash(i * 3.1) * SW, y = hash(i * 7.7) * 110; if (Math.sin(t * 3 + i) > 0) R(i % 3 ? "#E9F4FF" : "#00E5FF", x, y, 2, 2); }
+      /* Neon-Sonne mit Scan-Streifen */
+      const sx = 240, sy = HZ, sr = 78;
+      for (let y = -sr; y <= 0; y += 2) {
+        const w = Math.floor(Math.sqrt(sr * sr - y * y)), k = (y + sr) / sr;
+        const gap = y > -34 && Math.floor((y - t * 12) / 7) % 2 === 0;
+        if (!gap) R(k < .35 ? "#FFE66B" : k < .6 ? "#FF9A4D" : k < .8 ? "#FF4FA3" : "#D61FD6", sx - w, sy + y, w * 2, 2);
       }
-      /* Berge: zwei Ebenen, wandern langsam */
-      const mtn = (f, base, amp, col, seed, step) => {
-        const off = (t * f) % step;
-        for (let i = -1; i < SW / step + 2; i++) {
-          const n = Math.floor(t * f / step) + i, x0 = i * step - off, h0 = base - hash(n + seed) * amp, h1 = base - hash(n + 1 + seed) * amp;
-          for (let x = 0; x < step; x += 2) { const yy = Math.round((h0 + (h1 - h0) * (x / step)) / 2) * 2; R(col, x0 + x, yy, 2, 200 - yy); }
-        }
-      };
-      mtn(6, 168, 52, "#3B1460", 11, 48); mtn(14, 186, 34, "#22103F", 29, 34);
-      /* Boden: Gras, Erde, Streifen laufen mit */
-      const G = 210, go = (t * 150) % 32;
-      R("#1A0E2E", 0, G - 2, SW, 2); R("#3FA96B", 0, G, SW, 8); R("#5CE0A8", 0, G, SW, 2);
-      R("#C98D44", 0, G + 8, SW, SH - G - 8); R("#1E1E1E", 0, G + 8, SW, 2);
-      for (let x = -go; x < SW; x += 32) { R("#A86E33", x + 4, G + 20, 12, 4); R("#A86E33", x + 20, G + 38, 8, 4); R("#E3B06A", x + 10, G + 52, 10, 2); }
-      for (let x = -(go * 2 % 16); x < SW; x += 16) R("#2F8F58", x, G - 4, 2, 4);
-      /* Hürde läuft durch, das Pferd springt darüber */
-      const hx = SW + 40 - ((t * 190) % (SW + 140)), HX = 96;
-      const u = Math.max(0, Math.min(1, (HX + 90 - hx) / 170)), lift = (hx < HX + 90 && hx > HX - 80) ? 4 * u * (1 - u) * 30 : 0;
-      { const x = Math.round(hx / 2) * 2;
-        R("#1E1E1E", x - 2, G - 34, 36, 36); R("#6b4220", x, G - 32, 4, 32); R("#6b4220", x + 28, G - 32, 4, 32);
-        for (let j = 0; j < 2; j++) { const y = G - 30 + j * 14; R("#FFFFFF", x, y, 32, 6); for (let k = 0; k < 4; k++) R("#C1354F", x + k * 8 + (j ? 4 : 0), y, 4, 6); } }
-      /* Münzbogen über der Hürde */
-      for (let i = 0; i < 5; i++) { const cx = hx - 24 + i * 18, cy = G - 92 - Math.sin((i / 4) * Math.PI) * 26, sq = Math.abs(Math.sin(t * 6 + i)), w = Math.max(2, Math.round(10 * (.25 + .75 * sq) / 2) * 2);
-        if (cx > -12 && cx < SW) { R("#1E1E1E", cx - w / 2 - 2, cy - 2, w + 4, 14); R("#FFD84D", cx - w / 2, cy, w, 10); if (w > 4) R("#FFF3B0", cx - w / 2 + 2, cy + 2, 2, 4); } }
-      /* Tempolinien + Staub */
-      for (let i = 0; i < 6; i++) { const y = 96 + i * 16, len = 30 + (i * 13) % 40, x = ((i * 97 - t * 420) % 260 + 260) % 260 - 40; R("rgba(255,255,255,.55)", x, y, len, 2); }
-      /* Pferd: Sprite aus race.js doppelt so groß (144 × 112) */
+      /* Skyline mit Neon-Fenstern und blinkenden Antennen */
+      for (let i = 0; i < 16; i++) {
+        const bw = 22 + Math.floor(hash(i + 3) * 18), x = i * 31 - 8, h = (Math.abs(x + bw / 2 - 240) < 100 ? 10 : 34) + Math.floor(hash(i + 9) * (Math.abs(x + bw / 2 - 240) < 100 ? 22 : 58)), y = HZ - h;
+        R("#0D0420", x, y, bw, h); R(hash(i) > .5 ? "#00E5FF" : "#FF2BD6", x, y, bw, 2);
+        for (let wy = y + 6; wy < HZ - 4; wy += 6) for (let wx = x + 3; wx < x + bw - 3; wx += 5) if (hash(i * 31 + wx * 3 + wy * 7) > .62) R(hash(wx + wy) > .5 ? "#FF6EC7" : "#4DE8FF", wx, wy, 2, 2);
+        if (i % 4 === 1) { R("#0D0420", x + bw / 2, y - 12, 2, 12); if (Math.floor(t * 2 + i) % 2) R("#FF2B4D", x + bw / 2 - 1, y - 14, 4, 4); }
+      }
+      /* Boden: Synthwave-Gitter, läuft auf die Kamera zu */
+      R("#0A0218", 0, HZ, SW, SH - HZ); R("#FF2BD6", 0, HZ, SW, 2);
+      for (let k = -12; k <= 12; k++) { const x0 = SW / 2 + k * 14, x1 = SW / 2 + k * 90; for (let y = HZ; y < SH; y += 2) { const f = (y - HZ) / (SH - HZ); R("#7A1FB8", x0 + (x1 - x0) * f, y, 2, 2); } }
+      const ph = (t * .9) % 1;
+      for (let n = 0; n < 9; n++) { const f = Math.pow((n + ph) / 9, 2.2), y = Math.round((HZ + f * (SH - HZ)) / 2) * 2; R(n > 6 ? "#FF6EC7" : "#C02BD6", 0, y, SW, 2); }
+      /* Neon-Hürde rollt durch, das Pferd springt darüber */
+      const G = 236, HX = 70, hx = SW + 60 - ((t * 230) % (SW + 160));
+      const u = Math.max(0, Math.min(1, (HX + 110 - hx) / 190)), lift = (hx < HX + 110 && hx > HX - 80) ? 4 * u * (1 - u) * 34 : 0;
+      { const x = Math.round(hx / 2) * 2, gl = .5 + .5 * Math.sin(t * 10);
+        R("#00E5FF", x - 2, G - 36, 4, 36); R("#00E5FF", x + 34, G - 36, 4, 36);
+        for (let j = 0; j < 2; j++) { R(`rgba(255,43,214,${(.35 + gl * .3).toFixed(2)})`, x - 4, G - 34 + j * 14 - 2, 44, 10); R("#FF2BD6", x, G - 34 + j * 14, 36, 4); R("#FFFFFF", x, G - 34 + j * 14, 36, 1); } }
+      const glitchH = Math.floor(t * 7) % 23 === 0;
+      /* Pferd mit Neon-Spur */
       if (hs) {
-        const fr = lift > 0 ? 0 : Math.floor(t * 9) % 2, py = G - 112 + 2 - Math.round(lift / 2) * 2, ang = lift > 0 ? -Math.cos(u * Math.PI) * .14 : 0;
-        R("rgba(20,10,40,.35)", 54 + lift / 6, G + 2, Math.max(40, 120 - lift), 4);
-        ctx.save(); ctx.translate(58 + 72, py + 56); ctx.rotate(ang); ctx.drawImage(hs[fr], -72, -56, 144, 112); ctx.restore();
-        if (lift === 0 && Math.floor(t * 9) % 2) for (let i = 0; i < 3; i++) R("#F2DDB6", 56 - i * 10, G - 4 - (i % 2) * 4, 4, 4);
+        const fr = lift > 0 ? 0 : Math.floor(t * 10) % 2, py = G - 112 + 2 - Math.round(lift / 2) * 2, ang = lift > 0 ? -Math.cos(u * Math.PI) * .14 : 0;
+        for (let i = 0; i < 4; i++) { const y = py + 46 + i * 9; R(i % 2 ? "rgba(0,229,255,.75)" : "rgba(255,43,214,.75)", 0, y, 58 - i * 8, 3); }
+        R("rgba(255,43,214,.35)", 30, G + 2, Math.max(50, 120 - lift), 4);
+        ctx.save(); ctx.translate(26 + 72, py + 56); ctx.rotate(ang);
+        if (glitchH) { ctx.globalAlpha = .6; ctx.drawImage(hs[fr], -80, -56, 144, 112); ctx.globalAlpha = 1; }   /* kurzer Glitch-Versatz */
+        ctx.drawImage(hs[fr], -72, -56, 144, 112); ctx.restore();
       }
-      /* Titel in eigener Pixelschrift: Umriss, Schatten, Farbverlauf, Buchstaben wippen */
+      /* Pixelschrift-Helfer */
       const text = (str, cx, y, sc, fill, opts = {}) => {
         const chars = [...str], adv = 6 * sc, w0 = chars.length * adv - sc, x0 = Math.round(cx - w0 / 2);
         const pass = (dx, dy, colFn, grow) => chars.forEach((ch, i) => {
-          const g = GLYPH[ch] || GLYPH[" "], by = y + (opts.wave ? Math.round(Math.sin(t * 4 + i * .7) * 2) * 2 : 0);
+          const g = GLYPH[ch] || GLYPH[" "], by = y + (opts.wave ? Math.round(Math.sin(t * 4 + i * .7) * 1.5) * 2 : 0);
           for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (g[r][c]) R(colFn(r), x0 + i * adv + c * sc + dx - grow, by + r * sc + dy - grow, sc + grow * 2, sc + grow * 2);
         });
-        if (opts.shadow) pass(sc, sc, () => opts.shadow, opts.out ? 2 : 0);
+        if (opts.split) { pass(-opts.split, 0, () => "#00E5FF", 0); pass(opts.split, 0, () => "#FF2BD6", 0); }
         if (opts.out) pass(0, 0, () => opts.out, 2);
         pass(0, 0, typeof fill === "function" ? fill : () => fill, 0);
-        if (opts.shine) chars.forEach((ch, i) => { const g = GLYPH[ch] || GLYPH[" "], by = y + (opts.wave ? Math.round(Math.sin(t * 4 + i * .7) * 2) * 2 : 0); for (let c = 0; c < 5; c++) if (g[0][c]) R("#FFFBE0", x0 + i * adv + c * sc, by, sc, Math.max(2, sc / 3)); });
         return w0;
       };
-      const grad = (r) => ["#FFF06B", "#FFE14D", "#FFD23F", "#FFB733", "#FF9A2E", "#FF7A3D", "#FF5C6E"][r];
-      text(GAME_NAME, SW / 2, 22, 6, grad, { out: "#1E1E1E", shadow: "#140A33", wave: true, shine: true });
-      text("DAS WARTE-SPIEL IM LIVE-QUIZ", SW / 2, 74, 2, "#FFFFFF", { shadow: "#140A33" });
-      /* Startknopf blinkt */
+      /* Titel mit RGB-Versatz und gelegentlichem Glitch */
+      const glitch = Math.floor(t * 7) % 23 === 0;
+      const grad = (r) => ["#FFFFFF", "#E6FDFF", "#BFF8FF", "#7FF0FF", "#4DE8FF", "#2BD3FF", "#1FB8FF"][r];
+      text(GAME_NAME, SW / 2 + (glitch ? 6 : 0), 14, 7, grad, { split: glitch ? 6 : 3, out: "#0B0322", wave: true });
+      if (glitch) { const gy = 14 + Math.floor(hash(Math.floor(t * 7)) * 40); ctx.drawImage(cv, 0, gy, SW, 6, -10, gy, SW, 6); }
+      text("PRESENTED BY HERR BRAND", SW / 2, 74, 2, "#FF6EC7", { out: "#0B0322" });
+      /* Holo-Karte mit Pixel-Porträt */
+      const cx = 368, cy = 96, cs = 3, cw = 32 * cs, ch = FACE.length * cs;
+      R("rgba(0,229,255,.25)", cx - 8, cy - 8, cw + 16, ch + 16);
+      R("#00E5FF", cx - 4, cy - 4, cw + 8, ch + 8); R("#0B0322", cx - 2, cy - 2, cw + 4, ch + 4);
+      for (let y = 0; y < FACE.length; y++) for (let x = 0; x < 32; x++) { const c = FACE_PAL[FACE[y][x]]; if (c) R(c, cx + x * cs, cy + y * cs, cs, cs); }
+      const scan = (t * 60) % (ch + 20) - 10; R("rgba(0,229,255,.22)", cx, cy + scan, cw, 4);
+      R("#FF2BD6", cx - 4, cy - 4, 14, 4); R("#FF2BD6", cx - 4, cy - 4, 4, 14); R("#FF2BD6", cx + cw - 10, cy + ch, 14, 4); R("#FF2BD6", cx + cw, cy + ch - 10, 4, 14);
+      /* Scanlines über allem */
+      for (let y = 0; y < SH; y += 4) R("rgba(0,0,0,.16)", 0, y, SW, 1);
+      /* Startknopf + Rekord */
       if (Math.floor(t * 2.2) % 3) {
-        const lbl = "TIPPEN ZUM STARTEN", tw = [...lbl].length * 12 + 20, bx = SW / 2 - tw / 2, by = 240;
-        R("#1E1E1E", bx - 2, by - 2, tw + 4, 26); R("#F386A1", bx, by, tw, 22); R("#FFB3C9", bx, by, tw, 2);
-        text(lbl, SW / 2, by + 4, 2, "#1E1E1E");
+        const lbl = "TIPPEN ZUM STARTEN", tw = [...lbl].length * 12 + 20, bx = SW / 2 - tw / 2, by = 242;
+        R("rgba(0,229,255,.3)", bx - 6, by - 6, tw + 12, 34); R("#00E5FF", bx - 2, by - 2, tw + 4, 26); R("#0B0322", bx, by, tw, 22);
+        text(lbl, SW / 2, by + 4, 2, "#E6FDFF");
       }
-      if (best > 0) text("REKORD " + best, SW - 62, 6, 2, "#FFE66B", { shadow: "#1E1E1E" });
+      if (best > 0) { text("REKORD", 40, 6, 2, "#FFE66B", { out: "#0B0322" }); text(String(best), 40, 24, 2, "#FFE66B", { out: "#0B0322" }); }
     }
     function draw() {
       if (mode === "ready") { drawSplash(); return; }

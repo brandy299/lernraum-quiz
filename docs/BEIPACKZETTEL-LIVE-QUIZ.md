@@ -98,9 +98,9 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ## Das Spiel „Hürdenritt 2.0“ (neu: Weiterspielen nach dem Quiz, Portal-Labor & Space-Pferd)
 
-**Neu: Startbild „PIXELGALOPP“.** Bevor die erste Runde losgeht, zeigt das Spiel ein eigenes Startbild in doppelter Auflösung: Abendhimmel mit Pixel-Sonne, Berge, das Pferd springt über eine Hürde, Münzen drehen sich, der Titel wippt. Alles ist per Code gezeichnet (eigene Pixelschrift, keine Bilddateien), ohne Ton. Antippen startet das Spiel. Gibt es schon einen Rekord auf dem Handy, steht er oben rechts.
+**Neu: Startbild „HYPERHUF“ im Cyber-Look.** Bevor die erste Runde losgeht, zeigt das Spiel ein eigenes Startbild in doppelter Auflösung: Neon-Stadt bei Nacht, Synthwave-Sonne, leuchtendes Gitter am Boden, das Pferd springt mit Neon-Spur über eine Neon-Hürde, der Titel flackert mit kleinen Glitch-Effekten. Daneben „Presented by Herr Brand“ mit einem von Hand gezeichneten Pixel-Porträt auf einer Holo-Karte. Alles per Code gezeichnet (eigene Pixelschrift, keine Bilddateien), ohne Ton. Antippen startet das Spiel. Gibt es schon einen Rekord auf dem Handy, steht er oben links.
 
-![Startbild PIXELGALOPP](img/41-spiel-splash.jpg)
+![Startbild HYPERHUF](img/41-spiel-splash.jpg)
 
 ![Hürdenritt 2.0 mit Arcade-Steuerung](img/27-spiel-v2-steuerung.jpg) ![Aktiver ⚡ Boost 2× Punkte](img/28-spiel-v2-boost.jpg)
 
@@ -165,7 +165,7 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ## Für die Technik (Wartung)
 
-- **Neu (05.12.2026): Startbild (Splash) im Spiel (kein SQL).** `drawSplash()` in `game.js` zeichnet im Zustand „ready“ auf 480 × 270 Pixeln (statt 240 × 135). Eigene 5×7-Pixelschrift `F57`, der Spielname steht in `GAME_NAME` und lässt sich dort ändern.
+- **Neu (05.12.2026): Startbild (Splash) im Spiel (kein SQL).** `drawSplash()` in `game.js` zeichnet im Zustand „ready“ auf 480 × 270 Pixeln (statt 240 × 135). Eigene 5×7-Pixelschrift `F57`, der Spielname steht in `GAME_NAME` und lässt sich dort ändern. Das Porträt ist ein Pixel-Raster in `FACE` (32 Spalten) mit Farben in `FACE_PAL`.
 
 - **Neu (04.12.2026): Zweites fertiges Allgemeinwissen-Quiz „Allgemeinwissen ab 17 (20 Fragen · Schätzfragen & FX)“ (kein SQL nötig).** Neue Quiz-Datei `quizzes/allgemeinwissen-17.json` (12 Mehrfachauswahl-, 2 Richtig/Falsch-, 2 Kurzantwort- und 4 asymmetrische Schätzfragen zu Alltag/Recht, Führerschein, Finanzen/Wohnen, Digitales/KI, Politik, Sport, Gaming und Wissenschaft – alle mit passenden `fx.js`-Animationen, ohne Überschneidung mit dem Gen-Z-Quiz); in `quiz.js` über `READY_QUIZZES` direkt unter **„Fertige Quizze laden“** per 1-Klick-Knopf verfügbar (`?v=20261204d`).
 - **Neu (04.12.2026): Anti-Cheat bei Handy-Benachrichtigungen & Schätzfragen-Slider verbessert (kein SQL nötig).**
