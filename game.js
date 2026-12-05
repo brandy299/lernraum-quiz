@@ -17,7 +17,7 @@
    ============================================================ */
 (() => {
   "use strict";
-  const W = 240, H = 135, S = 2, GROUND = 112;
+  const W = 240, H = 135, S = 4, GROUND = 112;   /* S = 4: Canvas 960 × 540, schärfer auf Handy und Beamer */
   const BEST_KEY = "quiz.game.best", HORSE_KEY = "quiz.game.horse";
   const GRAV = 740, JUMP = -268, HORSE_X = 34, HOLD_MAX = .21, HOLD_G = .42;
   const SPEED0 = 72, SPEED_UP = 2.5, SPEED_MAX = 205;
@@ -109,6 +109,75 @@
     { name: "CYBERPUNK", short: "CYBER",  a: "#11042A", b: "#6E188F", gnd: "#2A0F4D", soil: "#150833", rail1: "#00E5FF", rail2: "#FF2BD6", post: "#2B0F55", crate: "#3A1580", crate2: "#FF2BD6", dark: true  },
     { name: "VULKAN",    short: "VULKAN", a: "#24080E", b: "#9E2A1C", gnd: "#473D44", soil: "#2B2429", rail1: "#FF8C42", rail2: "#1E1E1E", post: "#3B3138", crate: "#5E433E", crate2: "#3A2724", dark: true  }
   ];
+
+  /* Splash-Screen: eigene 5×7-Pixelschrift (per Code gezeichnet, keine Fremd-Schrift) */
+  const GAME_NAME = "HYPERHUF";
+  const F57 = {
+    A: "01110 10001 10001 11111 10001 10001 10001", B: "11110 10001 10001 11110 10001 10001 11110", C: "01110 10001 10000 10000 10000 10001 01110",
+    D: "11110 10001 10001 10001 10001 10001 11110", E: "11111 10000 10000 11110 10000 10000 11111", F: "11111 10000 10000 11110 10000 10000 10000",
+    G: "01110 10001 10000 10111 10001 10001 01111", H: "10001 10001 10001 11111 10001 10001 10001", I: "01110 00100 00100 00100 00100 00100 01110",
+    J: "00111 00010 00010 00010 00010 10010 01100", K: "10001 10010 10100 11000 10100 10010 10001", L: "10000 10000 10000 10000 10000 10000 11111",
+    M: "10001 11011 10101 10101 10001 10001 10001", N: "10001 11001 10101 10011 10001 10001 10001", O: "01110 10001 10001 10001 10001 10001 01110",
+    P: "11110 10001 10001 11110 10000 10000 10000", Q: "01110 10001 10001 10001 10101 10010 01101", R: "11110 10001 10001 11110 10100 10010 10001",
+    S: "01111 10000 10000 01110 00001 00001 11110", T: "11111 00100 00100 00100 00100 00100 00100", U: "10001 10001 10001 10001 10001 10001 01110",
+    V: "10001 10001 10001 10001 10001 01010 00100", W: "10001 10001 10001 10101 10101 10101 01010", X: "10001 10001 01010 00100 01010 10001 10001",
+    Y: "10001 10001 01010 00100 00100 00100 00100", Z: "11111 00001 00010 00100 01000 10000 11111", "Ü": "01010 00000 10001 10001 10001 10001 01110",
+    "Ä": "01010 00000 01110 10001 11111 10001 10001", "Ö": "01010 00000 01110 10001 10001 10001 01110",
+    0: "01110 10011 10101 10101 11001 10001 01110", 1: "00100 01100 00100 00100 00100 00100 01110", 2: "01110 10001 00001 00110 01000 10000 11111",
+    3: "11110 00001 00001 01110 00001 00001 11110", 4: "00010 00110 01010 10010 11111 00010 00010", 5: "11111 10000 11110 00001 00001 10001 01110",
+    6: "00110 01000 10000 11110 10001 10001 01110", 7: "11111 00001 00010 00100 01000 01000 01000", 8: "01110 10001 10001 01110 10001 10001 01110",
+    9: "01110 10001 10001 01111 00001 00010 01100", "!": "00100 00100 00100 00100 00100 00000 00100", ".": "00000 00000 00000 00000 00000 00000 00100",
+    "·": "00000 00000 00000 00100 00000 00000 00000", "-": "00000 00000 00000 01110 00000 00000 00000", ":": "00000 00100 00000 00000 00000 00100 00000", " ": "00000 00000 00000 00000 00000 00000 00000"
+  };
+
+  /* Porträt „Herr Brand“ als Pixel-Bild (32 Spalten, von Hand gezeichnet) */
+  const FACE = [
+    "...........KKKKKKKK.KKK.........",
+    ".........KKHHHhhhHHKKHHKK.......",
+    ".......KKHHHhhHHHHHHHHhHHK......",
+    "......KHHHhHHHHHHHHHhhHHHHK.....",
+    ".....KHHHhHHHHHHHHHHHHhHHHHK....",
+    "....KHHHhHHHHHHHHHHHHHHhHHHK....",
+    "....KHHhHHHHHKHHHHHHHHHHHHHHK...",
+    "...KHHHHHHHKKSKKHHHHHHHHHHHHK...",
+    "...KHHHHHKKSSSSSKKKKHHHHHHHHK...",
+    "...KcHHHKSSSSSSSSSSSKKHHHHHcK...",
+    "...KcHHKSSSSSSSSSSSSSSKHHHHcK...",
+    "...KcHKSSSSSSSSSSSSSSSSKHHcK....",
+    "....KKSKKKKSSSSSSSSKKKKSKKK.....",
+    "...KSKSSSSSSSSSSSSSSSSSSKSK.....",
+    "...KSKGGGGSSSSSSSSSSGGGGKSK.....",
+    "...KSGKWWWGSSSSSSSSGWWWKGSK.....",
+    "...KSGWiiiWGGGGGGGGWiiiWGSK.....",
+    "...KSGWiKWiGSSSSSSGiWKiWGSK.....",
+    "...KSGWiiiWGSSSSSSGWiiiWGSK.....",
+    "....KSGWWWGSSSssSSSGWWWGSK......",
+    "....KSSGGGSSSSSsSSSSGGGSSK......",
+    "....KSSSSSSSSSsssSSSSSSSSK......",
+    "....KSBSSSSSSSSSSSSSSSSBSK......",
+    "....KSBBSSBBBBBBBBBBSSBBSK......",
+    "....KBBBSBBBMMMMMMBBBSBBBK......",
+    "....KBBBBBBBBBBBBBBBBBBBBK......",
+    ".....KBBBBBBBBbBBBBBBBBBK.......",
+    ".....KBBBBBBBbbbBBBBBBBBK.......",
+    "......KKBBBBBBBBBBBBBBKK........",
+    "........KKBBBBBBBBBBKK..........",
+    ".........KsKKKKKKKKsK...........",
+    ".......KKNssssssssssNKK.........",
+    "....KKKNNNNsssssssNNNNNKKK......",
+    "..KKNNNnNNNNKKKKKNNNNnNNNNKK....",
+    ".KNNNNNNnNNNNNNNNNNNNNnNNNNNK...",
+    "KNNNNNNNNnNNNNNNNNNNNNNnNNNNNK.."
+  ];
+  const FACE_PAL = { K: "#140A26", H: "#2B1B2E", h: "#6B3A78", c: "#00E5FF", S: "#F2CBAA", s: "#D49C7C", G: "#E8C26A", W: "#F4F8FF", i: "#5E8A4E", B: "#3A2620", b: "#6A4634", M: "#B8665C", N: "#1E2433", n: "#3D5280" };
+  /* Optionale hochaufgelöste Boss-Bilder (falls vorhanden): assets/brand-happy.png usw. Fehlen sie, wird das Pixel-Porträt gezeichnet. */
+  const BOSS_HI = {};
+  const BOSS_HI_FILES = ["happy", "angry", "surprised", "sad"];   /* assets/brand-<ausdruck>.png: Herr Brand als Cyber-Herkules (KI-Bild aus seinem Foto, mit seiner Erlaubnis) */
+  try { for (const f of BOSS_HI_FILES) { const im = new Image(); im.onerror = () => { delete BOSS_HI[f]; }; im.src = `assets/brand-${f}.png?v=1`; BOSS_HI[f] = im; } } catch { /* ignorieren */ }
+  const BRAND_PORTRAIT = new Image();
+  try { BRAND_PORTRAIT.src = "assets/brand-portrait.jpg?v=1"; } catch { /* ignorieren */ }
+  const GLYPH = {};
+  for (const k in F57) GLYPH[k] = F57[k].split(" ").map((r) => [...r].map(Number));
   const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
   function html() {
@@ -184,6 +253,7 @@
     let things = [], dust = [], pops = [], conf = [], birds = [], meteors = [], embers = [];
     let portalSeq = 1, warpFx = null;
     /* Vertikales Space-Invaders-Level (Welt „GALAXIS“ / Space-Pferd) */
+    let boss = null, bossLvlDone = 0;          /* Zwischenboss „Herr Brand“ */
     let inSpace = false, spX = W / 2, spVx = 0, spFireT = 0, spManualCd = 0, spFlash = 0;
     let spShots = [], spEshots = [], spAliens = [], spDrops = [], spUfo = null, spGate = null;
     let spDir = 1, spWave = 0, spUfoT = 6, spShootT = 1.1, spWaveDelay = 0, spScroll = 0;
@@ -355,6 +425,7 @@
       slideT = 0; slideHeld = false; slamming = false; lvl = 1; goalAt = BLEN; goalOut = false; airJumped = false;
       puAt = 11; rushT = 0; rushAt = 46; boost = 25; boosting = false; combo = 0; comboT = 0; maxCombo = 0;
       fx = { magnet: 0, star: 0, dbl: 0 }; shield = false; zoneT = 4.5; warpFx = null;
+      boss = null; bossLvlDone = 0;
       inSpace = false; spShots = []; spEshots = []; spAliens = []; spDrops = []; spUfo = null; spGate = null;
       spDragPid = null; spDragX = null; leftPids.clear(); rightPids.clear();
       cnt = { coins: 0, stomps: 0, bars: 0, lvl: 1, pu: 0, spring: 0, boost: 0, ring: 0 };
@@ -403,9 +474,58 @@
     const hurdle = (x) => things.push({ k: "hurdle", x, w: 14, h: 15 });
     const arc = (x, n, hi) => { for (let i = 0; i < n; i++) things.push({ k: "coin", x: x + i * 7, y: GROUND - hi - (i > 0 && i < n - 1 ? 6 : 0), got: false }); };
     const row = (x, n, y) => { for (let i = 0; i < n; i++) things.push({ k: "coin", x: x + i * 9, y, got: false }); };
+    /* ── Zwischenboss „Herr Brand“: in jedem zweiten Level vor der Zielflagge. Wirft Hefte (drüberspringen oder drunter durchrutschen),
+       stürzt dann herab: 3× auf den Kopf springen. Gesichter: happy, angry, surprised, sad. ── */
+    const BW = 48, BH = 72;   /* Boss-Größe in Spielpixeln (Bild 2:3) */
+    const startBoss = () => {
+      boss = { x: W + 30, y: 18, hp: 3, st: "enter", tt: 0, face: "happy", faceT: 0, inv: 0, throwT: 1.3, throws: 0, low: true };
+      things = things.filter((o) => o.k === "coin" || o.k === "heart" || o.k === "pu" || o.x > W + 4);
+      showBanner("ZWISCHENBOSS: HERR BRAND", 2.4, "#FF6EC7");
+    };
+    const bossFace = (f, d) => { boss.face = f; boss.faceT = d; };
+    function updateBoss(dt) {
+      const b = boss; b.tt += dt; b.inv = Math.max(0, b.inv - dt);
+      if (b.faceT > 0) { b.faceT -= dt; if (b.faceT <= 0 && b.st !== "dead") b.face = "happy"; }
+      const to = (tx, ty, k) => { b.x += (tx - b.x) * Math.min(1, dt * k); b.y += (ty - b.y) * Math.min(1, dt * k); };
+      if (b.st === "enter") { to(W - 58, 6, 2.4); if (b.tt > 1.6) { b.st = "hover"; b.tt = 0; } }
+      else if (b.st === "hover") {
+        to(W - 58, 4 + Math.sin(t * 2.2) * 5, 4);
+        b.throwT -= dt;
+        if (b.throwT <= 0) {
+          b.low = !b.low; b.throws++; bossFace("angry", .7);
+          things.push(b.low ? { k: "heft", x: b.x + 2, y: GROUND - 9, w: 11, h: 8, v: 46 } : { k: "heft", x: b.x + 2, y: GROUND - 31, w: 11, h: 8, v: 46 });
+          b.throwT = Math.max(.9, 1.6 - lvl * .08);
+          if (b.throws % 3 === 0) { b.st = "swoop"; b.tt = 0; }
+        }
+      } else if (b.st === "swoop") {
+        to(HORSE_X - 4, GROUND - 30 - BH, 2.6);
+        if (b.tt > .9) { b.st = "low"; b.tt = 0; bossFace("surprised", .4); things.push({ k: "spring", x: HORSE_X + 26 + speed * .45, w: 12, boss: true }); }
+      }
+      else if (b.st === "low") { to(HORSE_X - 4, GROUND - 30 - BH + Math.sin(t * 6) * 2, 6); if (b.tt > 2.2) { b.st = "rise"; b.tt = 0; } }
+      else if (b.st === "rise") { to(W - 58, 6, 3); if (b.tt > 1.1) { b.st = "hover"; b.tt = 0; b.throwT = .8; } }
+      else if (b.st === "dead") { b.y += 90 * dt * Math.min(3, b.tt * 2); b.x += 30 * dt; if (b.tt > 1.6) { boss = null; nextAt = 40; } }
+    }
+    function hitBoss(gainMult) {
+      const b = boss; b.hp--; b.inv = 1.1; hitstop = .06; shake = .16;
+      burst(b.x + BW / 2, b.y + 6, 14, ["#FF6EC7", "#FFD84D", "#FFFFFF"], 60);
+      if (b.hp <= 0) {
+        b.st = "dead"; b.tt = 0; bossFace("sad", 99); bossLvlDone = lvl;
+        const gain = 200 * gainMult; bonusPts += gain; addBoost(40); stomps++; bump("stomps", stomps);
+        pops.push({ x: b.x, y: b.y - 6, l: 1.2, s: `+${gain}`, c: "#FFD84D" });
+        showBanner("HERR BRAND BESIEGT", 2.2, "#5CE0A8");
+        for (let i = 0; i < 40; i++) conf.push({ x: rnd(20, W - 20), y: rnd(-20, 10), vx: rnd(-22, 22), vy: rnd(20, 62), c: ["#FFD84D", "#F386A1", "#5CE0A8", "#8EC5FF"][i % 4], l: 1.8 });
+        things = things.filter((o) => o.k !== "heft");
+      } else {
+        bossFace("surprised", .9); b.st = "rise"; b.tt = 0;
+        const gain = 50 * gainMult; bonusPts += gain; pops.push({ x: b.x, y: b.y - 6, l: .9, s: `+${gain}`, c: "#FFD84D" });
+      }
+    }
+
     const spawn = () => {
       const x = W + 22;
       const effSp = boosting ? speed * 1.42 : speed;
+      if (boss) { nextAt = 60; return; }
+      if (rt >= goalAt && !goalOut && lvl % 2 === 0 && bossLvlDone !== lvl) { startBoss(); nextAt = 60; return; }
       if (rt >= goalAt && !goalOut) { things.push({ k: "goal", x: x + 32, w: 10 }); goalOut = true; nextAt = 155; return; }
       if (rushT > 0) { nextAt = 38; return; }
       /* Portal-Labor (Welt 2): häufige Blau→Orange Teleport-Portale! */
@@ -842,8 +962,26 @@
           if (navigator.vibrate) { try { navigator.vibrate(35); } catch { /* ignorieren */ } }
           if (hearts <= 0) { score = scoreNow(); setScore(); finish(); }
         };
+        if (boss) {
+          updateBoss(dt);
+        }
+        if (boss) {
+          /* Kopf = Trefferzone von oben (Sprungfeder nutzen!), Körper = Schaden, von unten durchfliegen ist erlaubt */
+          const b = boss, yt = b.y + 3, yb = b.y + BH - 6;
+          if (b.st !== "dead" && b.x + BW / 2 + 12 > hx0 && b.x + BW / 2 - 12 < hx1 && b.inv <= 0 && vy > 0 && prevBot <= yt + 10 && hyBot > yt) {
+            hitBoss(ptMult); vy = isJumpDown() ? -250 : -200; holding = isJumpDown(); holdT = 0; onGround = false; riding = null; slamming = false; airJumped = false;
+          } else if (b.st !== "dead" && b.x + BW - 8 > hx0 && b.x + 8 < hx1 && hyBot > yt + 12 && hyTop < yb) {
+            if (fx.star > 0 && b.inv <= 0) hitBoss(ptMult);
+            else if (vy >= 0 && b.inv <= 0 && invuln <= 0) { const tmp = {}; hurt(tmp); bossFace("happy", 1); }
+          }
+        }
         for (const o of things) {
           if (mode !== "run") break;
+          if (o.k === "heft") {
+            if (o.hit || o.x + o.w - 2 <= hx0 || o.x + 2 >= hx1) continue;
+            if (hyBot > o.y + 1 && hyTop < o.y + o.h - 1) { if (fx.star > 0) { o.hit = true; o.dead = true; o.dt = .01; } else if (invuln <= 0) hurt(o); }
+            continue;
+          }
           if (o.k === "pIn") {
             /* Blaues Portal: teleportiert direkt zum gepaarten Orangenen Portal! */
             if (o.used) continue;
@@ -1114,7 +1252,49 @@
       ctx.restore();
     }
 
+    /* Boss-Gesichter: Pixel-Porträt + Ausdruck (später ersetzbar durch hochaufgelöste Bilder in assets/brand-<ausdruck>.png) */
+    const bossCv = {};
+    const FACE_FX = {
+      happy: [["M", 11, 23], ["M", 18, 23], ["K", 7, 17], ["K", 20, 17]],
+      angry: [["K", 6, 11], ["K", 7, 11], ["K", 8, 12], ["K", 9, 12], ["K", 10, 13], ["K", 22, 11], ["K", 21, 11], ["K", 20, 12], ["K", 19, 12], ["K", 18, 13],
+        ["K", 12, 24], ["K", 13, 24], ["K", 14, 24], ["K", 15, 24], ["K", 16, 24], ["K", 17, 24]],
+      surprised: [["S", 7, 12], ["S", 8, 12], ["S", 9, 12], ["S", 10, 12], ["S", 19, 12], ["S", 20, 12], ["S", 21, 12], ["S", 22, 12], ["K", 7, 11], ["K", 8, 10], ["K", 9, 10], ["K", 10, 11], ["K", 19, 11], ["K", 20, 10], ["K", 21, 10], ["K", 22, 11],
+        ["W", 7, 16], ["W", 9, 16], ["W", 7, 18], ["W", 9, 18], ["W", 19, 16], ["W", 21, 16], ["W", 19, 18], ["W", 21, 18],
+        ["B", 12, 24], ["B", 17, 24], ["K", 13, 24], ["K", 14, 24], ["K", 15, 24], ["K", 16, 24], ["K", 13, 25], ["M", 14, 25], ["M", 15, 25], ["K", 16, 25], ["K", 14, 26], ["K", 15, 26]],
+      sad: [["K", 7, 16], ["K", 9, 16], ["K", 8, 17], ["K", 7, 18], ["K", 9, 18], ["W", 8, 16], ["W", 7, 17], ["W", 9, 17], ["W", 8, 18],
+        ["K", 19, 16], ["K", 21, 16], ["K", 20, 17], ["K", 19, 18], ["K", 21, 18], ["W", 20, 16], ["W", 19, 17], ["W", 21, 17], ["W", 20, 18],
+        ["B", 12, 24], ["B", 17, 24], ["M", 12, 25], ["M", 17, 25]]
+    };
+    const bossImg = (f) => {
+      if (bossCv[f]) return bossCv[f];
+      const c = document.createElement("canvas"); c.width = 32; c.height = FACE.length; const x = c.getContext("2d");
+      FACE.forEach((row, y) => { for (let i = 0; i < 32; i++) { const col = FACE_PAL[row[i]]; if (col) { x.fillStyle = col; x.fillRect(i, y, 1, 1); } } });
+      for (const [k, cx, cy] of FACE_FX[f] || []) { x.fillStyle = FACE_PAL[k]; x.fillRect(cx, cy, 1, 1); }
+      return (bossCv[f] = c);
+    };
+    function drawBoss() {
+      const b = boss, blink = b.inv > 0 && Math.floor(t * 16) % 2 === 0;
+      const x = Math.round(b.x), y = Math.round(b.y);
+      /* Schwebe-Plattform (Pult) unter dem Kopf */
+      if (b.st !== "dead") px(`rgba(0,229,255,${(.25 + .2 * Math.sin(t * 9)).toFixed(2)})`, x + 10, y + BH + 1, BW - 20, 2);
+      if (!blink) {
+        const img = BOSS_HI[b.face];
+        ctx.save(); ctx.imageSmoothingEnabled = true;
+        if (img && img.complete && img.naturalWidth) ctx.drawImage(img, b.x, b.y, BW, BH);
+        else ctx.drawImage(bossImg(b.face), b.x + 8, b.y + 8, 32, 36);
+        ctx.restore();
+      }
+      /* Lebensleiste */
+      if (b.st !== "dead") for (let i = 0; i < 3; i++) px(i < b.hp ? "#FF6B81" : "rgba(30,30,30,.5)", x + 12 + i * 9, y - 5, 7, 3);
+    }
     function drawThing(o) {
+      if (o.k === "heft") {                                  /* geworfenes Heft */
+        const x = Math.round(o.x), y = Math.round(o.y), f = Math.floor(t * 12) % 2;
+        px("#1E1E1E", x - 1, y - 1, o.w + 2, o.h + 2); px("#FFFFFF", x, y, o.w, o.h); px("#8EC5FF", x, y, 2, o.h);
+        for (let i = 2; i < o.h - 1; i += 2) px("#B8C4D6", x + 3, y + i, o.w - 4, 1);
+        px("#E8334F", x + o.w - 3, y + (f ? 1 : 3), 2, 2);
+        return;
+      }
       const x = Math.round(o.x), W_ = WORLDS[world];
       if (o.k === "pit") return;
       if (o.k === "pIn" || o.k === "pOut") {
@@ -1515,7 +1695,93 @@
       ctx.restore();
     }
 
+
+    /* ── Splash-Screen (Startbild) im Cyber-Look: doppelte Auflösung (480 × 270), alles per Code gezeichnet ── */
+    function drawSplash() {
+      const SW = 480, SH = 270, HZ = 170, K = (W * S) / SW;    /* gezeichnet in 480 × 270, skaliert auf die Canvas-Größe */
+      ctx.setTransform(K, 0, 0, K, 0, 0); ctx.imageSmoothingEnabled = false;
+      const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+      /* Nachthimmel in Bändern mit Dithering */
+      const SKY = ["#05010F", "#0B0322", "#140636", "#200A4A", "#33105C", "#4C1669", "#6A1C73", "#8E2378"];
+      const bh = Math.ceil(HZ / SKY.length);
+      for (let i = 0; i < SKY.length; i++) {
+        R(SKY[i], 0, i * bh, SW, bh);
+        if (i + 1 < SKY.length) for (let y = i * bh + bh - 4; y < i * bh + bh; y += 2) for (let x = (y / 2) % 2 ? 0 : 2; x < SW; x += 4) R(SKY[i + 1], x, y, 2, 2);
+      }
+      for (let i = 0; i < 40; i++) { const x = hash(i * 3.1) * SW, y = hash(i * 7.7) * 110; if (Math.sin(t * 3 + i) > 0) R(i % 3 ? "#E9F4FF" : "#00E5FF", x, y, 2, 2); }
+      /* Neon-Sonne mit Scan-Streifen */
+      const sx = 240, sy = HZ, sr = 78;
+      for (let y = -sr; y <= 0; y += 2) {
+        const w = Math.floor(Math.sqrt(sr * sr - y * y)), k = (y + sr) / sr;
+        const gap = y > -34 && Math.floor((y - t * 12) / 7) % 2 === 0;
+        if (!gap) R(k < .35 ? "#FFE66B" : k < .6 ? "#FF9A4D" : k < .8 ? "#FF4FA3" : "#D61FD6", sx - w, sy + y, w * 2, 2);
+      }
+      /* Skyline mit Neon-Fenstern und blinkenden Antennen */
+      for (let i = 0; i < 16; i++) {
+        const bw = 22 + Math.floor(hash(i + 3) * 18), x = i * 31 - 8, h = (Math.abs(x + bw / 2 - 240) < 100 ? 10 : 34) + Math.floor(hash(i + 9) * (Math.abs(x + bw / 2 - 240) < 100 ? 22 : 58)), y = HZ - h;
+        R("#0D0420", x, y, bw, h); R(hash(i) > .5 ? "#00E5FF" : "#FF2BD6", x, y, bw, 2);
+        for (let wy = y + 6; wy < HZ - 4; wy += 6) for (let wx = x + 3; wx < x + bw - 3; wx += 5) if (hash(i * 31 + wx * 3 + wy * 7) > .62) R(hash(wx + wy) > .5 ? "#FF6EC7" : "#4DE8FF", wx, wy, 2, 2);
+        if (i % 4 === 1) { R("#0D0420", x + bw / 2, y - 12, 2, 12); if (Math.floor(t * 2 + i) % 2) R("#FF2B4D", x + bw / 2 - 1, y - 14, 4, 4); }
+      }
+      /* Boden: Synthwave-Gitter, läuft auf die Kamera zu */
+      R("#0A0218", 0, HZ, SW, SH - HZ); R("#FF2BD6", 0, HZ, SW, 2);
+      for (let k = -12; k <= 12; k++) { const x0 = SW / 2 + k * 14, x1 = SW / 2 + k * 90; for (let y = HZ; y < SH; y += 2) { const f = (y - HZ) / (SH - HZ); R("#7A1FB8", x0 + (x1 - x0) * f, y, 2, 2); } }
+      const ph = (t * .9) % 1;
+      for (let n = 0; n < 9; n++) { const f = Math.pow((n + ph) / 9, 2.2), y = Math.round((HZ + f * (SH - HZ)) / 2) * 2; R(n > 6 ? "#FF6EC7" : "#C02BD6", 0, y, SW, 2); }
+      /* Neon-Hürde rollt durch, das Pferd springt darüber */
+      const G = 236, HX = 70, hx = SW + 60 - ((t * 230) % (SW + 160));
+      const u = Math.max(0, Math.min(1, (HX + 110 - hx) / 190)), lift = (hx < HX + 110 && hx > HX - 80) ? 4 * u * (1 - u) * 34 : 0;
+      { const x = Math.round(hx / 2) * 2, gl = .5 + .5 * Math.sin(t * 10);
+        R("#00E5FF", x - 2, G - 36, 4, 36); R("#00E5FF", x + 34, G - 36, 4, 36);
+        for (let j = 0; j < 2; j++) { R(`rgba(255,43,214,${(.35 + gl * .3).toFixed(2)})`, x - 4, G - 34 + j * 14 - 2, 44, 10); R("#FF2BD6", x, G - 34 + j * 14, 36, 4); R("#FFFFFF", x, G - 34 + j * 14, 36, 1); } }
+      const glitchH = Math.floor(t * 7) % 23 === 0;
+      /* Pferd mit Neon-Spur */
+      if (hs) {
+        const fr = lift > 0 ? 0 : Math.floor(t * 10) % 2, py = G - 112 + 2 - Math.round(lift / 2) * 2, ang = lift > 0 ? -Math.cos(u * Math.PI) * .14 : 0;
+        for (let i = 0; i < 4; i++) { const y = py + 46 + i * 9; R(i % 2 ? "rgba(0,229,255,.75)" : "rgba(255,43,214,.75)", 0, y, 58 - i * 8, 3); }
+        R("rgba(255,43,214,.35)", 30, G + 2, Math.max(50, 120 - lift), 4);
+        ctx.save(); ctx.translate(26 + 72, py + 56); ctx.rotate(ang);
+        if (glitchH) { ctx.globalAlpha = .6; ctx.drawImage(hs[fr], -80, -56, 144, 112); ctx.globalAlpha = 1; }   /* kurzer Glitch-Versatz */
+        ctx.drawImage(hs[fr], -72, -56, 144, 112); ctx.restore();
+      }
+      /* Pixelschrift-Helfer */
+      const text = (str, cx, y, sc, fill, opts = {}) => {
+        const chars = [...str], adv = 6 * sc, w0 = chars.length * adv - sc, x0 = Math.round(cx - w0 / 2);
+        const pass = (dx, dy, colFn, grow) => chars.forEach((ch, i) => {
+          const g = GLYPH[ch] || GLYPH[" "], by = y + (opts.wave ? Math.round(Math.sin(t * 4 + i * .7) * 1.5) * 2 : 0);
+          for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (g[r][c]) R(colFn(r), x0 + i * adv + c * sc + dx - grow, by + r * sc + dy - grow, sc + grow * 2, sc + grow * 2);
+        });
+        if (opts.split) { pass(-opts.split, 0, () => "#00E5FF", 0); pass(opts.split, 0, () => "#FF2BD6", 0); }
+        if (opts.out) pass(0, 0, () => opts.out, 2);
+        pass(0, 0, typeof fill === "function" ? fill : () => fill, 0);
+        return w0;
+      };
+      /* Titel mit RGB-Versatz und gelegentlichem Glitch */
+      const glitch = Math.floor(t * 7) % 23 === 0;
+      const grad = (r) => ["#FFFFFF", "#E6FDFF", "#BFF8FF", "#7FF0FF", "#4DE8FF", "#2BD3FF", "#1FB8FF"][r];
+      text(GAME_NAME, SW / 2 + (glitch ? 6 : 0), 14, 7, grad, { split: glitch ? 6 : 3, out: "#0B0322", wave: true });
+      if (glitch) { const gy = 14 + Math.floor(hash(Math.floor(t * 7)) * 40); ctx.drawImage(cv, 0, gy * K, SW * K, 6 * K, -10, gy, SW, 6); }
+      text("PRESENTED BY HERR BRAND", SW / 2, 74, 2, "#FF6EC7", { out: "#0B0322" });
+      /* Holo-Karte mit Pixel-Porträt */
+      const cx = 368, cy = 96, cs = 3, cw = 32 * cs, ch = FACE.length * cs;
+      R("rgba(0,229,255,.25)", cx - 8, cy - 8, cw + 16, ch + 16);
+      R("#00E5FF", cx - 4, cy - 4, cw + 8, ch + 8); R("#0B0322", cx - 2, cy - 2, cw + 4, ch + 4);
+      if (BRAND_PORTRAIT.complete && BRAND_PORTRAIT.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(BRAND_PORTRAIT, cx, cy, cw, ch); ctx.restore(); }
+      else for (let y = 0; y < FACE.length; y++) for (let x = 0; x < 32; x++) { const c = FACE_PAL[FACE[y][x]]; if (c) R(c, cx + x * cs, cy + y * cs, cs, cs); }
+      const scan = (t * 60) % (ch + 20) - 10; R("rgba(0,229,255,.22)", cx, cy + scan, cw, 4);
+      R("#FF2BD6", cx - 4, cy - 4, 14, 4); R("#FF2BD6", cx - 4, cy - 4, 4, 14); R("#FF2BD6", cx + cw - 10, cy + ch, 14, 4); R("#FF2BD6", cx + cw, cy + ch - 10, 4, 14);
+      /* Scanlines über allem */
+      for (let y = 0; y < SH; y += 4) R("rgba(0,0,0,.16)", 0, y, SW, 1);
+      /* Startknopf + Rekord */
+      if (Math.floor(t * 2.2) % 3) {
+        const lbl = "TIPPEN ZUM STARTEN", tw = [...lbl].length * 12 + 20, bx = SW / 2 - tw / 2, by = 242;
+        R("rgba(0,229,255,.3)", bx - 6, by - 6, tw + 12, 34); R("#00E5FF", bx - 2, by - 2, tw + 4, 26); R("#0B0322", bx, by, tw, 22);
+        text(lbl, SW / 2, by + 4, 2, "#E6FDFF");
+      }
+      if (best > 0) { text("REKORD", 40, 6, 2, "#FFE66B", { out: "#0B0322" }); text(String(best), 40, 24, 2, "#FFE66B", { out: "#0B0322" }); }
+    }
     function draw() {
+      if (mode === "ready") { drawSplash(); return; }
       if (inSpace && mode === "run") { drawSpace(); return; }
       const sx = shake > 0 ? hp(rnd(-2.2, 2.2)) : 0;
       ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -1528,6 +1794,7 @@
       drawGround(world);
       for (const o of things) if (o.k === "pit" && o.x < W + 4) drawPit(o);
       for (const o of things) if (o.x < W + 4) drawThing(o);
+      if (boss) drawBoss();
       /* Portal-Warp-Blitz zwischen Ein- und Ausstiegshöhe */
       if (warpFx) {
         const al = Math.min(1, warpFx.l * 3);
