@@ -17,7 +17,7 @@
    ============================================================ */
 (() => {
   "use strict";
-  const W = 240, H = 135, S = 2, GROUND = 112;
+  const W = 240, H = 135, S = 4, GROUND = 112;   /* S = 4: Canvas 960 × 540, schärfer auf Handy und Beamer */
   const BEST_KEY = "quiz.game.best", HORSE_KEY = "quiz.game.horse";
   const GRAV = 740, JUMP = -268, HORSE_X = 34, HOLD_MAX = .21, HOLD_G = .42;
   const SPEED0 = 72, SPEED_UP = 2.5, SPEED_MAX = 205;
@@ -170,6 +170,10 @@
     "KNNNNNNNNnNNNNNNNNNNNNNnNNNNNK.."
   ];
   const FACE_PAL = { K: "#140A26", H: "#2B1B2E", h: "#6B3A78", c: "#00E5FF", S: "#F2CBAA", s: "#D49C7C", G: "#E8C26A", W: "#F4F8FF", i: "#5E8A4E", B: "#3A2620", b: "#6A4634", M: "#B8665C", N: "#1E2433", n: "#3D5280" };
+  /* Optionale hochaufgelöste Boss-Bilder (falls vorhanden): assets/brand-happy.png usw. Fehlen sie, wird das Pixel-Porträt gezeichnet. */
+  const BOSS_HI = {};
+  const BOSS_HI_FILES = [];                       /* z. B. ["happy", "angry", "surprised", "sad"], sobald die Bilder in assets/ liegen */
+  try { for (const f of BOSS_HI_FILES) { const im = new Image(); im.onerror = () => { delete BOSS_HI[f]; }; im.src = `assets/brand-${f}.png?v=1`; BOSS_HI[f] = im; } } catch { /* ignorieren */ }
   const GLYPH = {};
   for (const k in F57) GLYPH[k] = F57[k].split(" ").map((r) => [...r].map(Number));
   const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -247,6 +251,7 @@
     let things = [], dust = [], pops = [], conf = [], birds = [], meteors = [], embers = [];
     let portalSeq = 1, warpFx = null;
     /* Vertikales Space-Invaders-Level (Welt „GALAXIS“ / Space-Pferd) */
+    let boss = null, bossLvlDone = 0;          /* Zwischenboss „Herr Brand“ */
     let inSpace = false, spX = W / 2, spVx = 0, spFireT = 0, spManualCd = 0, spFlash = 0;
     let spShots = [], spEshots = [], spAliens = [], spDrops = [], spUfo = null, spGate = null;
     let spDir = 1, spWave = 0, spUfoT = 6, spShootT = 1.1, spWaveDelay = 0, spScroll = 0;
@@ -418,6 +423,7 @@
       slideT = 0; slideHeld = false; slamming = false; lvl = 1; goalAt = BLEN; goalOut = false; airJumped = false;
       puAt = 11; rushT = 0; rushAt = 46; boost = 25; boosting = false; combo = 0; comboT = 0; maxCombo = 0;
       fx = { magnet: 0, star: 0, dbl: 0 }; shield = false; zoneT = 4.5; warpFx = null;
+      boss = null; bossLvlDone = 0;
       inSpace = false; spShots = []; spEshots = []; spAliens = []; spDrops = []; spUfo = null; spGate = null;
       spDragPid = null; spDragX = null; leftPids.clear(); rightPids.clear();
       cnt = { coins: 0, stomps: 0, bars: 0, lvl: 1, pu: 0, spring: 0, boost: 0, ring: 0 };
@@ -466,9 +472,55 @@
     const hurdle = (x) => things.push({ k: "hurdle", x, w: 14, h: 15 });
     const arc = (x, n, hi) => { for (let i = 0; i < n; i++) things.push({ k: "coin", x: x + i * 7, y: GROUND - hi - (i > 0 && i < n - 1 ? 6 : 0), got: false }); };
     const row = (x, n, y) => { for (let i = 0; i < n; i++) things.push({ k: "coin", x: x + i * 9, y, got: false }); };
+    /* ── Zwischenboss „Herr Brand“: in jedem zweiten Level vor der Zielflagge. Wirft Hefte (drüberspringen oder drunter durchrutschen),
+       stürzt dann herab: 3× auf den Kopf springen. Gesichter: happy, angry, surprised, sad. ── */
+    const BW = 32, BH = 36;
+    const startBoss = () => {
+      boss = { x: W + 30, y: 18, hp: 3, st: "enter", tt: 0, face: "happy", faceT: 0, inv: 0, throwT: 1.3, throws: 0, low: true };
+      things = things.filter((o) => o.k === "coin" || o.k === "heart" || o.k === "pu" || o.x > W + 4);
+      showBanner("ZWISCHENBOSS: HERR BRAND", 2.4, "#FF6EC7");
+    };
+    const bossFace = (f, d) => { boss.face = f; boss.faceT = d; };
+    function updateBoss(dt) {
+      const b = boss; b.tt += dt; b.inv = Math.max(0, b.inv - dt);
+      if (b.faceT > 0) { b.faceT -= dt; if (b.faceT <= 0 && b.st !== "dead") b.face = "happy"; }
+      const to = (tx, ty, k) => { b.x += (tx - b.x) * Math.min(1, dt * k); b.y += (ty - b.y) * Math.min(1, dt * k); };
+      if (b.st === "enter") { to(W - 52, 18, 2.4); if (b.tt > 1.6) { b.st = "hover"; b.tt = 0; } }
+      else if (b.st === "hover") {
+        to(W - 52, 16 + Math.sin(t * 2.2) * 9, 4);
+        b.throwT -= dt;
+        if (b.throwT <= 0) {
+          b.low = !b.low; b.throws++; bossFace("angry", .7);
+          things.push(b.low ? { k: "heft", x: b.x - 4, y: GROUND - 9, w: 11, h: 8, v: 46 } : { k: "heft", x: b.x - 4, y: GROUND - 31, w: 11, h: 8, v: 46 });
+          b.throwT = Math.max(.9, 1.6 - lvl * .08);
+          if (b.throws % 3 === 0) { b.st = "swoop"; b.tt = 0; }
+        }
+      } else if (b.st === "swoop") { to(HORSE_X + 4, GROUND - 28 - BH, 2.6); if (b.tt > .9) { b.st = "low"; b.tt = 0; bossFace("surprised", .4); } }
+      else if (b.st === "low") { to(HORSE_X + 4, GROUND - 28 - BH + Math.sin(t * 6) * 2, 6); if (b.tt > 1.5) { b.st = "rise"; b.tt = 0; } }
+      else if (b.st === "rise") { to(W - 52, 18, 3); if (b.tt > 1.1) { b.st = "hover"; b.tt = 0; b.throwT = .8; } }
+      else if (b.st === "dead") { b.y += 90 * dt * Math.min(3, b.tt * 2); b.x += 30 * dt; if (b.tt > 1.6) { boss = null; nextAt = 40; } }
+    }
+    function hitBoss(gainMult) {
+      const b = boss; b.hp--; b.inv = 1.1; hitstop = .06; shake = .16;
+      burst(b.x + BW / 2, b.y + 6, 14, ["#FF6EC7", "#FFD84D", "#FFFFFF"], 60);
+      if (b.hp <= 0) {
+        b.st = "dead"; b.tt = 0; bossFace("sad", 99); bossLvlDone = lvl;
+        const gain = 200 * gainMult; bonusPts += gain; addBoost(40); stomps++; bump("stomps", stomps);
+        pops.push({ x: b.x, y: b.y - 6, l: 1.2, s: `+${gain}`, c: "#FFD84D" });
+        showBanner("HERR BRAND BESIEGT", 2.2, "#5CE0A8");
+        for (let i = 0; i < 40; i++) conf.push({ x: rnd(20, W - 20), y: rnd(-20, 10), vx: rnd(-22, 22), vy: rnd(20, 62), c: ["#FFD84D", "#F386A1", "#5CE0A8", "#8EC5FF"][i % 4], l: 1.8 });
+        things = things.filter((o) => o.k !== "heft");
+      } else {
+        bossFace("surprised", .9); b.st = "rise"; b.tt = 0;
+        const gain = 50 * gainMult; bonusPts += gain; pops.push({ x: b.x, y: b.y - 6, l: .9, s: `+${gain}`, c: "#FFD84D" });
+      }
+    }
+
     const spawn = () => {
       const x = W + 22;
       const effSp = boosting ? speed * 1.42 : speed;
+      if (boss) { nextAt = 60; return; }
+      if (rt >= goalAt && !goalOut && lvl % 2 === 0 && bossLvlDone !== lvl) { startBoss(); nextAt = 60; return; }
       if (rt >= goalAt && !goalOut) { things.push({ k: "goal", x: x + 32, w: 10 }); goalOut = true; nextAt = 155; return; }
       if (rushT > 0) { nextAt = 38; return; }
       /* Portal-Labor (Welt 2): häufige Blau→Orange Teleport-Portale! */
@@ -905,8 +957,25 @@
           if (navigator.vibrate) { try { navigator.vibrate(35); } catch { /* ignorieren */ } }
           if (hearts <= 0) { score = scoreNow(); setScore(); finish(); }
         };
+        if (boss) {
+          updateBoss(dt);
+        }
+        if (boss) {
+          const b = boss, yt = b.y + 2, yb = b.y + BH - 2;
+          if (b && b.st !== "dead" && b.x + BW - 4 > hx0 && b.x + 4 < hx1) {
+            if (b.inv <= 0 && vy > 0 && prevBot <= yt + 10 && hyBot > yt) {
+              hitBoss(ptMult); vy = isJumpDown() ? -250 : -200; holding = isJumpDown(); holdT = 0; onGround = false; riding = null; slamming = false; airJumped = false;
+            } else if (fx.star > 0 && b.inv <= 0 && hyBot > yt && hyTop < yb) hitBoss(ptMult);
+            else if (b.inv <= 0 && invuln <= 0 && hyBot > yt + 6 && hyTop < yb - 2) { const tmp = {}; hurt(tmp); bossFace("happy", 1); }
+          }
+        }
         for (const o of things) {
           if (mode !== "run") break;
+          if (o.k === "heft") {
+            if (o.hit || o.x + o.w - 2 <= hx0 || o.x + 2 >= hx1) continue;
+            if (hyBot > o.y + 1 && hyTop < o.y + o.h - 1) { if (fx.star > 0) { o.hit = true; o.dead = true; o.dt = .01; } else if (invuln <= 0) hurt(o); }
+            continue;
+          }
           if (o.k === "pIn") {
             /* Blaues Portal: teleportiert direkt zum gepaarten Orangenen Portal! */
             if (o.used) continue;
@@ -1177,7 +1246,43 @@
       ctx.restore();
     }
 
+    /* Boss-Gesichter: Pixel-Porträt + Ausdruck (später ersetzbar durch hochaufgelöste Bilder in assets/brand-<ausdruck>.png) */
+    const bossCv = {};
+    const FACE_FX = {
+      happy: [["M", 11, 23], ["M", 18, 23], ["K", 7, 17], ["K", 20, 17]],
+      angry: [["K", 6, 11], ["K", 7, 11], ["K", 8, 12], ["K", 9, 12], ["K", 10, 13], ["K", 22, 11], ["K", 21, 11], ["K", 20, 12], ["K", 19, 12], ["K", 18, 13],
+        ["K", 12, 24], ["K", 13, 24], ["K", 14, 24], ["K", 15, 24], ["K", 16, 24], ["K", 17, 24]],
+      surprised: [["S", 7, 12], ["S", 8, 12], ["S", 9, 12], ["S", 10, 12], ["S", 19, 12], ["S", 20, 12], ["S", 21, 12], ["S", 22, 12], ["K", 7, 11], ["K", 8, 10], ["K", 9, 10], ["K", 10, 11], ["K", 19, 11], ["K", 20, 10], ["K", 21, 10], ["K", 22, 11],
+        ["W", 7, 16], ["W", 9, 16], ["W", 7, 18], ["W", 9, 18], ["W", 19, 16], ["W", 21, 16], ["W", 19, 18], ["W", 21, 18],
+        ["B", 12, 24], ["B", 17, 24], ["K", 13, 24], ["K", 14, 24], ["K", 15, 24], ["K", 16, 24], ["K", 13, 25], ["M", 14, 25], ["M", 15, 25], ["K", 16, 25], ["K", 14, 26], ["K", 15, 26]],
+      sad: [["K", 7, 16], ["K", 9, 16], ["K", 8, 17], ["K", 7, 18], ["K", 9, 18], ["W", 8, 16], ["W", 7, 17], ["W", 9, 17], ["W", 8, 18],
+        ["K", 19, 16], ["K", 21, 16], ["K", 20, 17], ["K", 19, 18], ["K", 21, 18], ["W", 20, 16], ["W", 19, 17], ["W", 21, 17], ["W", 20, 18],
+        ["B", 12, 24], ["B", 17, 24], ["M", 12, 25], ["M", 17, 25]]
+    };
+    const bossImg = (f) => {
+      if (bossCv[f]) return bossCv[f];
+      const c = document.createElement("canvas"); c.width = 32; c.height = FACE.length; const x = c.getContext("2d");
+      FACE.forEach((row, y) => { for (let i = 0; i < 32; i++) { const col = FACE_PAL[row[i]]; if (col) { x.fillStyle = col; x.fillRect(i, y, 1, 1); } } });
+      for (const [k, cx, cy] of FACE_FX[f] || []) { x.fillStyle = FACE_PAL[k]; x.fillRect(cx, cy, 1, 1); }
+      return (bossCv[f] = c);
+    };
+    function drawBoss() {
+      const b = boss, blink = b.inv > 0 && Math.floor(t * 16) % 2 === 0;
+      const x = Math.round(b.x), y = Math.round(b.y);
+      /* Schwebe-Plattform (Pult) unter dem Kopf */
+      if (b.st !== "dead") { px("#1E1E1E", x + 2, y + BH - 2, BW - 4, 5); px("#FF2BD6", x + 3, y + BH - 1, BW - 6, 2); px(`rgba(0,229,255,${(.4 + .3 * Math.sin(t * 9)).toFixed(2)})`, x + 6, y + BH + 3, BW - 12, 2); }
+      if (!blink) { const img = BOSS_HI[b.face]; if (img && img.complete && img.naturalWidth) ctx.drawImage(img, x - 2, y - 2, BW + 4, BH + 4); else ctx.drawImage(bossImg(b.face), x, y, BW, BH); }
+      /* Lebensleiste */
+      if (b.st !== "dead") for (let i = 0; i < 3; i++) px(i < b.hp ? "#FF6B81" : "rgba(30,30,30,.5)", x + 6 + i * 7, y - 6, 5, 3);
+    }
     function drawThing(o) {
+      if (o.k === "heft") {                                  /* geworfenes Heft */
+        const x = Math.round(o.x), y = Math.round(o.y), f = Math.floor(t * 12) % 2;
+        px("#1E1E1E", x - 1, y - 1, o.w + 2, o.h + 2); px("#FFFFFF", x, y, o.w, o.h); px("#8EC5FF", x, y, 2, o.h);
+        for (let i = 2; i < o.h - 1; i += 2) px("#B8C4D6", x + 3, y + i, o.w - 4, 1);
+        px("#E8334F", x + o.w - 3, y + (f ? 1 : 3), 2, 2);
+        return;
+      }
       const x = Math.round(o.x), W_ = WORLDS[world];
       if (o.k === "pit") return;
       if (o.k === "pIn" || o.k === "pOut") {
@@ -1581,8 +1686,8 @@
 
     /* ── Splash-Screen (Startbild) im Cyber-Look: doppelte Auflösung (480 × 270), alles per Code gezeichnet ── */
     function drawSplash() {
-      const SW = W * S, SH = H * S, HZ = 170;               /* HZ = Horizont */
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+      const SW = 480, SH = 270, HZ = 170, K = (W * S) / SW;    /* gezeichnet in 480 × 270, skaliert auf die Canvas-Größe */
+      ctx.setTransform(K, 0, 0, K, 0, 0); ctx.imageSmoothingEnabled = false;
       const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
       /* Nachthimmel in Bändern mit Dithering */
       const SKY = ["#05010F", "#0B0322", "#140636", "#200A4A", "#33105C", "#4C1669", "#6A1C73", "#8E2378"];
@@ -1643,7 +1748,7 @@
       const glitch = Math.floor(t * 7) % 23 === 0;
       const grad = (r) => ["#FFFFFF", "#E6FDFF", "#BFF8FF", "#7FF0FF", "#4DE8FF", "#2BD3FF", "#1FB8FF"][r];
       text(GAME_NAME, SW / 2 + (glitch ? 6 : 0), 14, 7, grad, { split: glitch ? 6 : 3, out: "#0B0322", wave: true });
-      if (glitch) { const gy = 14 + Math.floor(hash(Math.floor(t * 7)) * 40); ctx.drawImage(cv, 0, gy, SW, 6, -10, gy, SW, 6); }
+      if (glitch) { const gy = 14 + Math.floor(hash(Math.floor(t * 7)) * 40); ctx.drawImage(cv, 0, gy * K, SW * K, 6 * K, -10, gy, SW, 6); }
       text("PRESENTED BY HERR BRAND", SW / 2, 74, 2, "#FF6EC7", { out: "#0B0322" });
       /* Holo-Karte mit Pixel-Porträt */
       const cx = 368, cy = 96, cs = 3, cw = 32 * cs, ch = FACE.length * cs;
@@ -1676,6 +1781,7 @@
       drawGround(world);
       for (const o of things) if (o.k === "pit" && o.x < W + 4) drawPit(o);
       for (const o of things) if (o.x < W + 4) drawThing(o);
+      if (boss) drawBoss();
       /* Portal-Warp-Blitz zwischen Ein- und Ausstiegshöhe */
       if (warpFx) {
         const al = Math.min(1, warpFx.l * 3);
