@@ -98,11 +98,13 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ## Das Spiel „Hürdenritt 2.0“ (neu: Weiterspielen nach dem Quiz, Portal-Labor & Space-Pferd)
 
-**Neu: Startbild „HYPERHUF“ im Cyber-Look.** Bevor die erste Runde losgeht, zeigt das Spiel ein eigenes Startbild in doppelter Auflösung: Neon-Stadt bei Nacht, Synthwave-Sonne, leuchtendes Gitter am Boden, das Pferd springt mit Neon-Spur über eine Neon-Hürde, der Titel flackert mit kleinen Glitch-Effekten. Daneben „Presented by Herr Brand“ mit einem von Hand gezeichneten Pixel-Porträt auf einer Holo-Karte. Alles per Code gezeichnet (eigene Pixelschrift, keine Bilddateien), ohne Ton. Antippen startet das Spiel. Gibt es schon einen Rekord auf dem Handy, steht er oben links.
+**Neu: Startbild „HYPERHUF“ im Cyber-Look.** Bevor die erste Runde losgeht, zeigt das Spiel ein eigenes Startbild in doppelter Auflösung: Neon-Stadt bei Nacht, Synthwave-Sonne, leuchtendes Gitter am Boden, das Pferd springt mit Neon-Spur über eine Neon-Hürde, der Titel flackert mit kleinen Glitch-Effekten. Daneben „Presented by Herr Brand“ mit seinem Porträt als Cyber-Herkules auf einer Holo-Karte. Alles per Code gezeichnet (eigene Pixelschrift, keine Bilddateien), ohne Ton. Antippen startet das Spiel. Gibt es schon einen Rekord auf dem Handy, steht er oben links.
 
 ![Startbild HYPERHUF](img/41-spiel-splash.jpg)
 
-**Neu: Zwischenboss „Herr Brand“.** In jedem zweiten Level (2, 4, 6 …) kommt vor der Zielflagge der Zwischenboss: Herr Brand schwebt oben rechts und wirft Hefte. Liegt ein Heft unten, springst du drüber, fliegt es in Kopfhöhe, rutschst du drunter durch. Nach drei Würfen stürzt er herab: Jetzt **auf seinen Kopf springen**. Nach drei Treffern ist er besiegt (+200 Punkte, Konfetti), dann kommt die Zielflagge. Er hat vier Gesichter: freundlich, streng (beim Werfen), überrascht (bei einem Treffer) und besiegt. Oben zeigt eine kleine Leiste seine drei Leben.
+**Neu: Zwischenboss „Herr Brand“ als Cyber-Herkules.** In jedem zweiten Level (2, 4, 6 …) kommt vor der Zielflagge der Zwischenboss: Herr Brand in Cyber-Rüstung auf einer Schwebescheibe. Er wirft Hefte: Liegt ein Heft unten, springst du drüber, fliegt es in Kopfhöhe, rutschst du drunter durch. Nach drei Würfen schwebt er tief über die Strecke und vor dir taucht eine **Sprungfeder** auf: Damit fliegst du hoch und landest **auf seinem Kopf**. Nach drei Treffern ist er besiegt (+200 Punkte, Konfetti), dann kommt die Zielflagge. Er hat vier Gesichter: freundlich, streng (beim Werfen), überrascht (bei einem Treffer) und besiegt. Oben zeigt eine kleine Leiste seine drei Leben.
+
+![Die vier Gesichter des Bosses](img/43-boss-gesichter.jpg)
 
 ![Zwischenboss Herr Brand](img/42-spiel-zwischenboss.jpg)
 
@@ -169,7 +171,7 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ## Für die Technik (Wartung)
 
-- **Neu (05.12.2026): Startbild (Splash) im Spiel (kein SQL).** `drawSplash()` in `game.js` zeichnet im Zustand „ready“ auf 480 × 270 Pixeln (statt 240 × 135). Eigene 5×7-Pixelschrift `F57`, der Spielname steht in `GAME_NAME` und lässt sich dort ändern. Das Porträt ist ein Pixel-Raster in `FACE` (32 Spalten) mit Farben in `FACE_PAL`. Zwischenboss: `startBoss`/`updateBoss`/`hitBoss`/`drawBoss`, Gesichter über `FACE_FX`. Hochaufgelöste Gesichter können später als `assets/brand-<happy|angry|surprised|sad>.png` abgelegt und in `BOSS_HI_FILES` eingetragen werden. Die Spiel-Canvas ist jetzt 960 × 540 (`S = 4`).
+- **Neu (05.12.2026): Startbild (Splash) im Spiel (kein SQL).** `drawSplash()` in `game.js` zeichnet im Zustand „ready“ auf 480 × 270 Pixeln (statt 240 × 135). Eigene 5×7-Pixelschrift `F57`, der Spielname steht in `GAME_NAME` und lässt sich dort ändern. Das Porträt ist ein Pixel-Raster in `FACE` (32 Spalten) mit Farben in `FACE_PAL`. Zwischenboss: `startBoss`/`updateBoss`/`hitBoss`/`drawBoss`, Gesichter über `FACE_FX`. Die Boss-Bilder liegen in `assets/brand-<happy|angry|surprised|sad>.png` (240 × 365, KI-Bild aus einem Foto von Herrn Brand, mit seiner Erlaubnis erstellt), das Porträt fürs Startbild in `assets/brand-portrait.jpg`. Fehlen die Bilder, zeichnet das Spiel ein Pixel-Porträt. Die Spiel-Canvas ist jetzt 960 × 540 (`S = 4`).
 
 - **Neu (04.12.2026): Zweites fertiges Allgemeinwissen-Quiz „Allgemeinwissen ab 17 (20 Fragen · Schätzfragen & FX)“ (kein SQL nötig).** Neue Quiz-Datei `quizzes/allgemeinwissen-17.json` (12 Mehrfachauswahl-, 2 Richtig/Falsch-, 2 Kurzantwort- und 4 asymmetrische Schätzfragen zu Alltag/Recht, Führerschein, Finanzen/Wohnen, Digitales/KI, Politik, Sport, Gaming und Wissenschaft – alle mit passenden `fx.js`-Animationen, ohne Überschneidung mit dem Gen-Z-Quiz); in `quiz.js` über `READY_QUIZZES` direkt unter **„Fertige Quizze laden“** per 1-Klick-Knopf verfügbar (`?v=20261204d`).
 - **Neu (04.12.2026): Anti-Cheat bei Handy-Benachrichtigungen & Schätzfragen-Slider verbessert (kein SQL nötig).**

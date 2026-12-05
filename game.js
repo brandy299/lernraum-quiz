@@ -172,8 +172,10 @@
   const FACE_PAL = { K: "#140A26", H: "#2B1B2E", h: "#6B3A78", c: "#00E5FF", S: "#F2CBAA", s: "#D49C7C", G: "#E8C26A", W: "#F4F8FF", i: "#5E8A4E", B: "#3A2620", b: "#6A4634", M: "#B8665C", N: "#1E2433", n: "#3D5280" };
   /* Optionale hochaufgelöste Boss-Bilder (falls vorhanden): assets/brand-happy.png usw. Fehlen sie, wird das Pixel-Porträt gezeichnet. */
   const BOSS_HI = {};
-  const BOSS_HI_FILES = [];                       /* z. B. ["happy", "angry", "surprised", "sad"], sobald die Bilder in assets/ liegen */
+  const BOSS_HI_FILES = ["happy", "angry", "surprised", "sad"];   /* assets/brand-<ausdruck>.png: Herr Brand als Cyber-Herkules (KI-Bild aus seinem Foto, mit seiner Erlaubnis) */
   try { for (const f of BOSS_HI_FILES) { const im = new Image(); im.onerror = () => { delete BOSS_HI[f]; }; im.src = `assets/brand-${f}.png?v=1`; BOSS_HI[f] = im; } } catch { /* ignorieren */ }
+  const BRAND_PORTRAIT = new Image();
+  try { BRAND_PORTRAIT.src = "assets/brand-portrait.jpg?v=1"; } catch { /* ignorieren */ }
   const GLYPH = {};
   for (const k in F57) GLYPH[k] = F57[k].split(" ").map((r) => [...r].map(Number));
   const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -474,7 +476,7 @@
     const row = (x, n, y) => { for (let i = 0; i < n; i++) things.push({ k: "coin", x: x + i * 9, y, got: false }); };
     /* ── Zwischenboss „Herr Brand“: in jedem zweiten Level vor der Zielflagge. Wirft Hefte (drüberspringen oder drunter durchrutschen),
        stürzt dann herab: 3× auf den Kopf springen. Gesichter: happy, angry, surprised, sad. ── */
-    const BW = 32, BH = 36;
+    const BW = 48, BH = 72;   /* Boss-Größe in Spielpixeln (Bild 2:3) */
     const startBoss = () => {
       boss = { x: W + 30, y: 18, hp: 3, st: "enter", tt: 0, face: "happy", faceT: 0, inv: 0, throwT: 1.3, throws: 0, low: true };
       things = things.filter((o) => o.k === "coin" || o.k === "heart" || o.k === "pu" || o.x > W + 4);
@@ -485,19 +487,22 @@
       const b = boss; b.tt += dt; b.inv = Math.max(0, b.inv - dt);
       if (b.faceT > 0) { b.faceT -= dt; if (b.faceT <= 0 && b.st !== "dead") b.face = "happy"; }
       const to = (tx, ty, k) => { b.x += (tx - b.x) * Math.min(1, dt * k); b.y += (ty - b.y) * Math.min(1, dt * k); };
-      if (b.st === "enter") { to(W - 52, 18, 2.4); if (b.tt > 1.6) { b.st = "hover"; b.tt = 0; } }
+      if (b.st === "enter") { to(W - 58, 6, 2.4); if (b.tt > 1.6) { b.st = "hover"; b.tt = 0; } }
       else if (b.st === "hover") {
-        to(W - 52, 16 + Math.sin(t * 2.2) * 9, 4);
+        to(W - 58, 4 + Math.sin(t * 2.2) * 5, 4);
         b.throwT -= dt;
         if (b.throwT <= 0) {
           b.low = !b.low; b.throws++; bossFace("angry", .7);
-          things.push(b.low ? { k: "heft", x: b.x - 4, y: GROUND - 9, w: 11, h: 8, v: 46 } : { k: "heft", x: b.x - 4, y: GROUND - 31, w: 11, h: 8, v: 46 });
+          things.push(b.low ? { k: "heft", x: b.x + 2, y: GROUND - 9, w: 11, h: 8, v: 46 } : { k: "heft", x: b.x + 2, y: GROUND - 31, w: 11, h: 8, v: 46 });
           b.throwT = Math.max(.9, 1.6 - lvl * .08);
           if (b.throws % 3 === 0) { b.st = "swoop"; b.tt = 0; }
         }
-      } else if (b.st === "swoop") { to(HORSE_X + 4, GROUND - 28 - BH, 2.6); if (b.tt > .9) { b.st = "low"; b.tt = 0; bossFace("surprised", .4); } }
-      else if (b.st === "low") { to(HORSE_X + 4, GROUND - 28 - BH + Math.sin(t * 6) * 2, 6); if (b.tt > 1.5) { b.st = "rise"; b.tt = 0; } }
-      else if (b.st === "rise") { to(W - 52, 18, 3); if (b.tt > 1.1) { b.st = "hover"; b.tt = 0; b.throwT = .8; } }
+      } else if (b.st === "swoop") {
+        to(HORSE_X - 4, GROUND - 30 - BH, 2.6);
+        if (b.tt > .9) { b.st = "low"; b.tt = 0; bossFace("surprised", .4); things.push({ k: "spring", x: HORSE_X + 26 + speed * .45, w: 12, boss: true }); }
+      }
+      else if (b.st === "low") { to(HORSE_X - 4, GROUND - 30 - BH + Math.sin(t * 6) * 2, 6); if (b.tt > 2.2) { b.st = "rise"; b.tt = 0; } }
+      else if (b.st === "rise") { to(W - 58, 6, 3); if (b.tt > 1.1) { b.st = "hover"; b.tt = 0; b.throwT = .8; } }
       else if (b.st === "dead") { b.y += 90 * dt * Math.min(3, b.tt * 2); b.x += 30 * dt; if (b.tt > 1.6) { boss = null; nextAt = 40; } }
     }
     function hitBoss(gainMult) {
@@ -961,12 +966,13 @@
           updateBoss(dt);
         }
         if (boss) {
-          const b = boss, yt = b.y + 2, yb = b.y + BH - 2;
-          if (b && b.st !== "dead" && b.x + BW - 4 > hx0 && b.x + 4 < hx1) {
-            if (b.inv <= 0 && vy > 0 && prevBot <= yt + 10 && hyBot > yt) {
-              hitBoss(ptMult); vy = isJumpDown() ? -250 : -200; holding = isJumpDown(); holdT = 0; onGround = false; riding = null; slamming = false; airJumped = false;
-            } else if (fx.star > 0 && b.inv <= 0 && hyBot > yt && hyTop < yb) hitBoss(ptMult);
-            else if (b.inv <= 0 && invuln <= 0 && hyBot > yt + 6 && hyTop < yb - 2) { const tmp = {}; hurt(tmp); bossFace("happy", 1); }
+          /* Kopf = Trefferzone von oben (Sprungfeder nutzen!), Körper = Schaden, von unten durchfliegen ist erlaubt */
+          const b = boss, yt = b.y + 3, yb = b.y + BH - 6;
+          if (b.st !== "dead" && b.x + BW / 2 + 12 > hx0 && b.x + BW / 2 - 12 < hx1 && b.inv <= 0 && vy > 0 && prevBot <= yt + 10 && hyBot > yt) {
+            hitBoss(ptMult); vy = isJumpDown() ? -250 : -200; holding = isJumpDown(); holdT = 0; onGround = false; riding = null; slamming = false; airJumped = false;
+          } else if (b.st !== "dead" && b.x + BW - 8 > hx0 && b.x + 8 < hx1 && hyBot > yt + 12 && hyTop < yb) {
+            if (fx.star > 0 && b.inv <= 0) hitBoss(ptMult);
+            else if (vy >= 0 && b.inv <= 0 && invuln <= 0) { const tmp = {}; hurt(tmp); bossFace("happy", 1); }
           }
         }
         for (const o of things) {
@@ -1270,10 +1276,16 @@
       const b = boss, blink = b.inv > 0 && Math.floor(t * 16) % 2 === 0;
       const x = Math.round(b.x), y = Math.round(b.y);
       /* Schwebe-Plattform (Pult) unter dem Kopf */
-      if (b.st !== "dead") { px("#1E1E1E", x + 2, y + BH - 2, BW - 4, 5); px("#FF2BD6", x + 3, y + BH - 1, BW - 6, 2); px(`rgba(0,229,255,${(.4 + .3 * Math.sin(t * 9)).toFixed(2)})`, x + 6, y + BH + 3, BW - 12, 2); }
-      if (!blink) { const img = BOSS_HI[b.face]; if (img && img.complete && img.naturalWidth) ctx.drawImage(img, x - 2, y - 2, BW + 4, BH + 4); else ctx.drawImage(bossImg(b.face), x, y, BW, BH); }
+      if (b.st !== "dead") px(`rgba(0,229,255,${(.25 + .2 * Math.sin(t * 9)).toFixed(2)})`, x + 10, y + BH + 1, BW - 20, 2);
+      if (!blink) {
+        const img = BOSS_HI[b.face];
+        ctx.save(); ctx.imageSmoothingEnabled = true;
+        if (img && img.complete && img.naturalWidth) ctx.drawImage(img, b.x, b.y, BW, BH);
+        else ctx.drawImage(bossImg(b.face), b.x + 8, b.y + 8, 32, 36);
+        ctx.restore();
+      }
       /* Lebensleiste */
-      if (b.st !== "dead") for (let i = 0; i < 3; i++) px(i < b.hp ? "#FF6B81" : "rgba(30,30,30,.5)", x + 6 + i * 7, y - 6, 5, 3);
+      if (b.st !== "dead") for (let i = 0; i < 3; i++) px(i < b.hp ? "#FF6B81" : "rgba(30,30,30,.5)", x + 12 + i * 9, y - 5, 7, 3);
     }
     function drawThing(o) {
       if (o.k === "heft") {                                  /* geworfenes Heft */
@@ -1754,7 +1766,8 @@
       const cx = 368, cy = 96, cs = 3, cw = 32 * cs, ch = FACE.length * cs;
       R("rgba(0,229,255,.25)", cx - 8, cy - 8, cw + 16, ch + 16);
       R("#00E5FF", cx - 4, cy - 4, cw + 8, ch + 8); R("#0B0322", cx - 2, cy - 2, cw + 4, ch + 4);
-      for (let y = 0; y < FACE.length; y++) for (let x = 0; x < 32; x++) { const c = FACE_PAL[FACE[y][x]]; if (c) R(c, cx + x * cs, cy + y * cs, cs, cs); }
+      if (BRAND_PORTRAIT.complete && BRAND_PORTRAIT.naturalWidth) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(BRAND_PORTRAIT, cx, cy, cw, ch); ctx.restore(); }
+      else for (let y = 0; y < FACE.length; y++) for (let x = 0; x < 32; x++) { const c = FACE_PAL[FACE[y][x]]; if (c) R(c, cx + x * cs, cy + y * cs, cs, cs); }
       const scan = (t * 60) % (ch + 20) - 10; R("rgba(0,229,255,.22)", cx, cy + scan, cw, 4);
       R("#FF2BD6", cx - 4, cy - 4, 14, 4); R("#FF2BD6", cx - 4, cy - 4, 4, 14); R("#FF2BD6", cx + cw - 10, cy + ch, 14, 4); R("#FF2BD6", cx + cw, cy + ch - 10, 4, 14);
       /* Scanlines über allem */
