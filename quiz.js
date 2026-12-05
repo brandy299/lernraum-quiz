@@ -403,11 +403,20 @@
     const paintRank = () => { const el = root.querySelector("#rk"); if (el) el.outerHTML = rankHtml(); };
 
     /* Anti-Cheat: Verlassen von Tab/App im laufenden Quiz zieht 1 Punkt ab.
-       Auf Touch-Geräten (iPhone/Android) löst eine Push-Benachrichtigung nur window.blur aus,
-       ohne die Seite auszublenden – daher zählt dort nur echtes Verlassen (visibilitychange/pagehide). */
+       Fehlauslöser auf Handys vermeiden:
+       · Push-Benachrichtigungen lösen nur window.blur aus → auf Touch-Geräten zählt blur nicht.
+       · Kurze System-Einblendungen (Kontrollzentrum, Anruf weggedrückt, Akku-Hinweis) blenden die Seite kurz aus → erst ab 3 s weg zählt es.
+       · Automatische Bildschirmsperre beim Nachdenken → Wake Lock hält den Bildschirm an, solange Fragen offen sind.
+       · pagehide (Neuladen, Zurück-Wischen, Browser räumt Tab auf) zieht nicht sofort ab; die Zeit wird gemerkt und erst bei der Rückkehr geprüft. */
     const canPenalize = () => !!state.anticheat && state.status === "open" && !ended() && nextIdx() !== -1 && !inCountdown;
     const isTouch = () => (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || (navigator.maxTouchPoints || 0) > 0;
-    const HIDE_GRACE = 1200, DESKTOP_BLUR_GRACE = 2000;
+    const HIDE_GRACE = 3000, DESKTOP_BLUR_GRACE = 3000, AWAY_KEY = `quiz.away.${code}`;
+    /* Bildschirm wach halten (verhindert Sperre = Fehlauslöser). Ohne Unterstützung passiert einfach nichts. */
+    let wake = null;
+    const wakeOn = async () => {
+      try { if (!wake && navigator.wakeLock && !document.hidden && canPenalize()) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch { wake = null; }
+    };
+    const wakeOff = () => { try { if (wake) wake.release(); } catch { /* ignorieren */ } wake = null; };
     function triggerPenalty() {
       if (!canPenalize()) return;
       const now = Date.now();
@@ -434,14 +443,20 @@
         hiddenAt = Date.now(); hiddenPen = false;
         hideT = setTimeout(() => { if (document.hidden && !hiddenPen) { hiddenPen = true; triggerPenalty(); } }, HIDE_GRACE);
       } else {
+        try { localStorage.removeItem(AWAY_KEY); } catch { /* ignorieren */ }
         if (hiddenAt && !hiddenPen && Date.now() - hiddenAt >= HIDE_GRACE) { hiddenPen = true; triggerPenalty(); }
-        hiddenAt = 0; hiddenPen = false;
+        hiddenAt = 0; hiddenPen = false; wakeOn();
         if (state.status === "open") { paintRank(); paintPen(); pollRank(); }
       }
     };
     const onHide = () => {
       clearTimeout(blurT); clearTimeout(hideT);
-      if (!hiddenPen) { hiddenPen = true; triggerPenalty(); }
+      if (!hiddenPen && canPenalize()) { try { localStorage.setItem(AWAY_KEY, String(hiddenAt || Date.now())); } catch { /* ignorieren */ } }
+    };
+    /* Rückkehr nach Neuladen/Schließen: nur wer länger als 3 s weg war, bekommt den Abzug */
+    const checkAway = () => {
+      let at = 0; try { at = Number(localStorage.getItem(AWAY_KEY)) || 0; localStorage.removeItem(AWAY_KEY); } catch { /* ignorieren */ }
+      if (at && Date.now() - at >= HIDE_GRACE && !hiddenPen) { hiddenPen = true; triggerPenalty(); }
     };
     const onBlur = () => {
       clearTimeout(blurT);
@@ -456,8 +471,9 @@
     window.addEventListener("focus", onFocus);
     window.addEventListener("pointerdown", onFocus, true);
     window.addEventListener("keydown", onFocus, true);
+    window.addEventListener("pointerup", wakeOn, true);
     onLeave = () => {
-      clearTimeout(blurT); clearTimeout(hideT);
+      clearTimeout(blurT); clearTimeout(hideT); wakeOff(); window.removeEventListener("pointerup", wakeOn, true);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pagehide", onHide);
       window.removeEventListener("blur", onBlur);
@@ -498,8 +514,11 @@
       store.del(`quiz.player.${code}`);
       show(`<header class="top"><span class="tag-box"><i class="sq"></i>Live-Quiz</span></header><p class="msg">Du bist nicht mehr im Raum. Die Lehrkraft hat dich entfernt oder den Raum gelöscht.</p><p style="margin-top:16px"><a class="btn block" href="#/">Neu beitreten</a></p>`);
     };
+    let awayChecked = false;
     function render() {
       clearTimer();
+      if (!awayChecked && state.status !== "lobby") { awayChecked = true; checkAway(); }
+      if (canPenalize()) wakeOn(); else wakeOff();
       if (ended()) return renderEnd();
       if (state.status === "lobby") return renderLobby();
       const idx = cur != null ? cur : nextIdx();
@@ -633,7 +652,7 @@
       }
       busy = false; render(); pollRank();
     }
-    const acLobbyText = (on) => (on ? `🛡 Anti-Cheat an: Bleib im Quiz-Fenster – bei Wechsel gibt es <b>−1 Punkt</b>.` : "");
+    const acLobbyText = (on) => (on ? `🛡 Anti-Cheat an: Bleib im Quiz-Fenster – wer länger als 3 Sekunden zu einer anderen App wechselt, bekommt <b>−1 Punkt</b>.` : "");
     function renderLobby() {
       show(`${head}<div class="win lobby"><div class="bar"><span class="d"></span><span class="id">WARTERAUM</span></div>
         <div class="body"><p class="kick">${esc(state.title)}</p><p class="say">Du bist dabei, ${esc(me.nick)}.</p>
@@ -1372,7 +1391,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
         <div class="row no-beamer" style="margin-top:16px"><button class="btn sm ${hide ? "on" : "ghost"}" id="bHide">Namen ${hide ? "zeigen" : "ausblenden"}</button>${musicBtn()}<button class="btn sm ghost" id="bBeam">Beamer-Ansicht</button><button class="btn sm ghost" id="bGame">Spiel ausprobieren</button><button class="btn sm ghost" id="bDel">Raum löschen</button></div>
         <div class="row no-beamer" style="margin-top:10px"><button class="btn sm ${st.anticheat ? "on" : "ghost"} grow" id="bAc">🛡 Anti-Cheat: ${st.anticheat ? "an" : "aus"}</button><button class="btn sm ${st.bonus ? "on" : "ghost"} grow" id="bBonus">Aufholbonus: ${st.bonus ? "an" : "aus"}</button><button class="btn sm ghost grow" id="bRush" ${Date.now() < rushUntil ? "disabled" : ""}>${Date.now() < rushUntil ? "💰 Goldrausch läuft …" : "💰 Goldrausch für alle"}</button></div>
         <div class="row no-beamer timebox" style="margin-top:10px"><label for="tlSel" class="grow"><b>Quiz auf Zeit</b></label><select class="input" id="tlSel" aria-label="Zeitlimit">${(TL_OPTS.includes(st.tl || 0) ? TL_OPTS : [...TL_OPTS, st.tl].sort((a, b) => a - b)).map((v) => `<option value="${v}" ${v === (st.tl || 0) ? "selected" : ""}>${v ? `${Math.round(v / 60)} Minuten` : "Kein Zeitlimit"}</option>`).join("")}</select></div>
-        <p class="hint no-beamer" style="margin-top:8px">Anti-Cheat: Wer während des laufenden Quiz Fenster, Tab oder App verlässt, bekommt direkt 1 Punkt abgezogen.</p>
+        <p class="hint no-beamer" style="margin-top:8px">Anti-Cheat: Wer während des laufenden Quiz länger als 3 Sekunden Fenster, Tab oder App verlässt, bekommt 1 Punkt abgezogen. Benachrichtigungen, kurzes Kontrollzentrum oder versehentliches Neuladen zählen nicht, und der Bildschirm bleibt während der Fragen an.</p>
         <p class="hint no-beamer" style="margin-top:8px">Zeitlimit: Die Uhr startet mit „Quiz starten“ und läuft für alle gleich. Danach sind keine Antworten mehr möglich. Bei Gleichstand gewinnt, wer schneller war.</p>
         <p class="hint no-beamer" style="margin-top:8px">Goldrausch: Im Warte-Spiel regnet es bei allen sieben Sekunden lang Münzen. Danach 30 Sekunden Pause.</p>
         <p class="hint no-beamer" style="margin-top:8px">Aufholbonus: Wer im letzten Drittel liegt (ab 4 Personen), bekommt für eine richtige Antwort doppelte Punkte und springt zwei Schritte.</p>

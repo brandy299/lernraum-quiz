@@ -1,6 +1,6 @@
 # Beipackzettel: Live-Quiz
 
-Stand: 04.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte und Schüler/innen
+Stand: 05.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte und Schüler/innen
 (Die Bilder zeigen den Demo-Modus mit erfundenen Spitznamen. Im echten Betrieb sieht es genauso aus.)
 
 **Kurz gesagt:** Du legst einen Raum an, die Klasse tritt mit einem Code oder QR-Code bei, alle beantworten Fragen am Handy, und alle sehen live, wer vorne liegt. Am Ende gibt es eine Siegerehrung. Es werden nur Spitznamen gespeichert, keine echten Namen. Nach 24 Stunden ist alles gelöscht.
@@ -43,7 +43,7 @@ Mit „Raum öffnen“ bekommst du einen 5-stelligen Code und einen QR-Code. Die
 
 ![QR-Code groß](img/06-qr-gross.jpg)
 
-- **🛡 Anti-Cheat (neu, Standard an):** Wer während des laufenden Quiz das Fenster, den Tab oder die App verlässt (z. B. schnell zu Google oder ChatGPT wechselt), bekommt **direkt 1 Punkt abgezogen**. Über den Knopf **🛡 Anti-Cheat: an/aus** kannst du es im Warteraum und während des Quiz jederzeit umschalten (z. B. ausschalten, wenn Hilfsmittel erlaubt sind). Im Warteraum, nach der letzten Frage (Zuschauer-Ansicht) und nach Quiz-Ende gibt es keinen Abzug.
+- **🛡 Anti-Cheat (neu, Standard an):** Wer während des laufenden Quiz das Fenster, den Tab oder die App verlässt (z. B. schnell zu Google oder ChatGPT wechselt), bekommt **1 Punkt abgezogen**. **Neu:** Es zählt erst, wenn jemand **länger als 3 Sekunden** weg ist. Benachrichtigungen, kurz heruntergezogenes Kontrollzentrum oder versehentliches Neuladen zählen nicht, und der Bildschirm bleibt während der Fragen an (keine automatische Sperre). Über den Knopf **🛡 Anti-Cheat: an/aus** kannst du es im Warteraum und während des Quiz jederzeit umschalten (z. B. ausschalten, wenn Hilfsmittel erlaubt sind). Im Warteraum, nach der letzten Frage (Zuschauer-Ansicht) und nach Quiz-Ende gibt es keinen Abzug.
 
 ![Anti-Cheat im Warteraum](img/24-anticheat-warteraum.jpg)
 
@@ -78,7 +78,9 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ![Beitreten](img/03-beitreten.jpg) ![Warteraum Handy](img/04-schueler-warteraum.jpg)
 
-3. Wenn es losgeht, beantwortest du die Fragen. **Oben siehst du immer deinen Platz, deine Punkte und (bei Zeitlimit) die Restzeit.** Wenn Anti-Cheat an ist, bleib im Quiz-Fenster – wechselst du zu einer anderen App oder einem anderen Tab, wird sofort **1 Punkt abgezogen** und oben rot angezeigt.
+3. Wenn es losgeht, beantwortest du die Fragen. **Oben siehst du immer deinen Platz, deine Punkte und (bei Zeitlimit) die Restzeit.** Wenn Anti-Cheat an ist, bleib im Quiz-Fenster – wechselst du länger als 3 Sekunden zu einer anderen App oder einem anderen Tab, wird **1 Punkt abgezogen** und oben rot angezeigt. Eine Benachrichtigung oder ein kurzer Blick ins Kontrollzentrum zählt nicht. Der Bildschirm geht während der Fragen nicht von allein aus.
+
+![Anti-Cheat-Hinweis im Warteraum](img/40-anticheat-handy-warteraum.jpg)
 
 ![Frage mit Platz und Punkten](img/07-schueler-frage.jpg) ![Warnung bei Fensterwechsel](img/25-anticheat-handy-abzug.jpg)
 
@@ -162,6 +164,11 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 ## Für die Technik (Wartung)
 
 - **Neu (04.12.2026): Zweites fertiges Allgemeinwissen-Quiz „Allgemeinwissen ab 17 (20 Fragen · Schätzfragen & FX)“ (kein SQL nötig).** Neue Quiz-Datei `quizzes/allgemeinwissen-17.json` (12 Mehrfachauswahl-, 2 Richtig/Falsch-, 2 Kurzantwort- und 4 asymmetrische Schätzfragen zu Alltag/Recht, Führerschein, Finanzen/Wohnen, Digitales/KI, Politik, Sport, Gaming und Wissenschaft – alle mit passenden `fx.js`-Animationen, ohne Überschneidung mit dem Gen-Z-Quiz); in `quiz.js` über `READY_QUIZZES` direkt unter **„Fertige Quizze laden“** per 1-Klick-Knopf verfügbar (`?v=20261204d`).
+- **Neu (05.12.2026): Anti-Cheat ohne Fehlauslöser (kein SQL nötig).**
+  - Abzug erst ab **3 s** Abwesenheit (vorher 1,2 s), Desktop-`blur` ebenfalls 3 s.
+  - **Wake Lock:** Solange Fragen offen sind, hält `navigator.wakeLock` den Bildschirm an. Vorher sperrte sich das Handy beim Nachdenken von selbst, das zählte als Verlassen (häufigster Fehlauslöser).
+  - **`pagehide`** zieht nicht mehr sofort ab (z. B. versehentliches Neuladen per Herunterziehen). Die Zeit wird in `localStorage` (`quiz.away.<code>`) gemerkt; bei der Rückkehr zählt der Abzug nur, wenn jemand länger als 3 s weg war.
+  - Test: `node docs/tools/anticheat-test.js` (Benachrichtigung, 1,5 s weg, 4 s weg, schnelles Neuladen, Schließen und Wiederkommen).
 - **Neu (04.12.2026): Anti-Cheat bei Handy-Benachrichtigungen & Schätzfragen-Slider verbessert (kein SQL nötig).**
   - **Anti-Cheat auf Touch-Geräten (iPhone/Android):** Eingehende Push-Benachrichtigungen lösen nur `window.blur` aus, ohne die Seite auszublenden – auf Touch-Geräten zählt jetzt nur noch echtes Verlassen von Tab/App (`visibilitychange` ab 1,2 s inkl. Zeitprüfung bei Rückkehr, sowie `pagehide`). Auf Desktop-Geräten greift `window.blur` weiter gegen Split-Screen/zweites Fenster (mit 2 s Puffer).
   - **Schätzfragen ohne „Mitte-stehen-lassen“-Abkürzung:** Der Slider startet am linken Rand (`—`, Knopf *„Erst Slider bewegen“* zunächst inaktiv) und gibt erst nach aktiver Bewegung bzw. Tippen auf `−`/`+` frei. Alle 5 Schätzfragen in `quizzes/allgemeinwissen-gen-z.json` sowie die Beispiele in Editor/CSV/KI-Prompt nutzen asymmetrische Skalen (Lösungen bei ~26–28 % bzw. ~74–76 % statt in der Mitte). Cache-Versionen aktualisiert (`--quiz-css: 24`, `CSS_NEED = "24"`, `?v=20261204c`).
