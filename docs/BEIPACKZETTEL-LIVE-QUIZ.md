@@ -1,6 +1,6 @@
 # Beipackzettel: Live-Quiz
 
-Stand: 04.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte und Schüler/innen
+Stand: 05.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte und Schüler/innen
 (Die Bilder zeigen den Demo-Modus mit erfundenen Spitznamen. Im echten Betrieb sieht es genauso aus.)
 
 **Kurz gesagt:** Du legst einen Raum an, die Klasse tritt mit einem Code oder QR-Code bei, alle beantworten Fragen am Handy, und alle sehen live, wer vorne liegt. Am Ende gibt es eine Siegerehrung. Es werden nur Spitznamen gespeichert, keine echten Namen. Nach 24 Stunden ist alles gelöscht.
@@ -98,6 +98,10 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ## Das Spiel „Hürdenritt 2.0“ (neu: Weiterspielen nach dem Quiz, Portal-Labor & Space-Pferd)
 
+**Neu: Startbild „PIXELGALOPP“.** Bevor die erste Runde losgeht, zeigt das Spiel ein eigenes Startbild in doppelter Auflösung: Abendhimmel mit Pixel-Sonne, Berge, das Pferd springt über eine Hürde, Münzen drehen sich, der Titel wippt. Alles ist per Code gezeichnet (eigene Pixelschrift, keine Bilddateien), ohne Ton. Antippen startet das Spiel. Gibt es schon einen Rekord auf dem Handy, steht er oben rechts.
+
+![Startbild PIXELGALOPP](img/41-spiel-splash.jpg)
+
 ![Hürdenritt 2.0 mit Arcade-Steuerung](img/27-spiel-v2-steuerung.jpg) ![Aktiver ⚡ Boost 2× Punkte](img/28-spiel-v2-boost.jpg)
 
 - **Direkte Steuerung:** Unter dem Spielfeld liegen drei große Knöpfe (**↓ Rutschen** · **⚡ Boost** · **↑ Springen**), sodass deine Daumen das Spielfeld nicht verdecken (Tippen/Wischen direkt im Bild geht weiterhin). Am Computer: `Leertaste`/`↑`/`W` = springen, `↓`/`S` = rutschen/stampfen, `Shift`/`→`/`E` = Boost. Kurzes Tippen springt flach und knackig, Halten springt hoch.
@@ -160,6 +164,8 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 ![Fertiges Quiz Allgemeinwissen ab 17 (20 Fragen) mit Schätzen- und FX-Tags](img/39-allgemeinwissen-17.jpg)
 
 ## Für die Technik (Wartung)
+
+- **Neu (05.12.2026): Startbild (Splash) im Spiel (kein SQL).** `drawSplash()` in `game.js` zeichnet im Zustand „ready“ auf 480 × 270 Pixeln (statt 240 × 135). Eigene 5×7-Pixelschrift `F57`, der Spielname steht in `GAME_NAME` und lässt sich dort ändern.
 
 - **Neu (04.12.2026): Zweites fertiges Allgemeinwissen-Quiz „Allgemeinwissen ab 17 (20 Fragen · Schätzfragen & FX)“ (kein SQL nötig).** Neue Quiz-Datei `quizzes/allgemeinwissen-17.json` (12 Mehrfachauswahl-, 2 Richtig/Falsch-, 2 Kurzantwort- und 4 asymmetrische Schätzfragen zu Alltag/Recht, Führerschein, Finanzen/Wohnen, Digitales/KI, Politik, Sport, Gaming und Wissenschaft – alle mit passenden `fx.js`-Animationen, ohne Überschneidung mit dem Gen-Z-Quiz); in `quiz.js` über `READY_QUIZZES` direkt unter **„Fertige Quizze laden“** per 1-Klick-Knopf verfügbar (`?v=20261204d`).
 - **Neu (04.12.2026): Anti-Cheat bei Handy-Benachrichtigungen & Schätzfragen-Slider verbessert (kein SQL nötig).**
