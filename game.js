@@ -1282,7 +1282,13 @@
       if (!blink) {
         const img = BOSS_HI[b.face];
         ctx.save(); ctx.imageSmoothingEnabled = true;
-        if (img && img.complete && img.naturalWidth) ctx.drawImage(img, b.x, b.y, BW, BH);
+        if (img && img.complete && img.naturalWidth) {
+          ctx.drawImage(img, b.x, b.y, BW, BH);
+          /* Kopf größer (Comic-Proportionen), damit man Herrn Brand erkennt: Kopf rund ausgeschnitten und vergrößert */
+          const k = BW / img.naturalWidth, Z = 2.3, cw = 62, ch = 66, ew = cw * k * Z, eh = ch * k * Z, ecx = b.x + 119 * k, ecy = b.y + 8;
+          ctx.beginPath(); ctx.ellipse(ecx, ecy, ew * .5, eh * .5, 0, 0, Math.PI * 2); ctx.clip();
+          ctx.drawImage(img, 88, 0, cw, ch, ecx - ew / 2, ecy - eh / 2, ew, eh);
+        }
         else ctx.drawImage(bossImg(b.face), b.x + 8, b.y + 8, 32, 36);
         ctx.restore();
       }
