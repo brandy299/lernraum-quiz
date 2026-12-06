@@ -480,7 +480,8 @@
        stürzt dann herab: 3× auf den Kopf springen. Gesichter: happy, angry, surprised, sad. ── */
     const BW = 48, BH = 72;   /* Boss-Größe in Spielpixeln (Bild 2:3) */
     const startBoss = () => {
-      boss = { x: W + 30, y: 18, hp: 3, st: "enter", tt: 0, face: "happy", faceT: 0, inv: 0, throwT: 1.3, throws: 0, low: true };
+      const hpMax = 3 + Math.min(2, Math.floor((lvl - 2) / 2));      /* Level 2: 3 Leben, Level 4: 4, ab Level 6: 5 */
+      boss = { x: W + 30, y: 18, hp: hpMax, hpMax, volley: 0, st: "enter", tt: 0, face: "happy", faceT: 0, inv: 0, throwT: 1.3, throws: 0, low: true };
       things = things.filter((o) => o.k === "coin" || o.k === "heart" || o.k === "pu" || o.x > W + 4);
       showBanner("ZWISCHENBOSS: HERR BRAND", 2.4, "#FF6EC7");
     };
@@ -494,16 +495,20 @@
         to(W - 58, 4 + Math.sin(t * 2.2) * 5, 4);
         b.throwT -= dt;
         if (b.throwT <= 0) {
-          b.low = !b.low; b.throws++; bossFace("angry", .7);
-          things.push(b.low ? { k: "heft", x: b.x + 2, y: GROUND - 9, w: 11, h: 8, v: 46 } : { k: "heft", x: b.x + 2, y: GROUND - 31, w: 11, h: 8, v: 46 });
-          b.throwT = Math.max(.9, 1.6 - lvl * .08);
-          if (b.throws % 3 === 0) { b.st = "swoop"; b.tt = 0; }
+          const rage = b.hp <= Math.ceil(b.hpMax / 2);                       /* zweite Phase: schneller, Doppelwürfe */
+          const fire = (low, delay) => things.push({ k: "heft", x: b.x + 2 + (delay || 0) * 70, y: low ? GROUND - 9 : GROUND - 31, w: 11, h: 8, v: 62 + lvl * 5 + (rage ? 18 : 0) });
+          b.throws++; bossFace("angry", .7);
+          b.low = Math.random() < .5 ? !b.low : b.low;                       /* nicht immer abwechselnd: mitdenken! */
+          fire(b.low);
+          if (rage && b.throws % 2 === 0) fire(!b.low, 1);                   /* Doppelwurf: unten + oben kurz hintereinander */
+          b.throwT = Math.max(.7, 1.35 - lvl * .08) * (rage ? .78 : 1);
+          if (b.throws % (rage ? 2 : 3) === 0) { b.st = "swoop"; b.tt = 0; }
         }
       } else if (b.st === "swoop") {
         to(HORSE_X - 4, GROUND - 30 - BH, 2.6);
         if (b.tt > .9) { b.st = "low"; b.tt = 0; bossFace("surprised", .4); things.push({ k: "spring", x: HORSE_X + 26 + speed * .45, w: 12, boss: true }); }
       }
-      else if (b.st === "low") { to(HORSE_X - 4, GROUND - 30 - BH + Math.sin(t * 6) * 2, 6); if (b.tt > 2.2) { b.st = "rise"; b.tt = 0; } }
+      else if (b.st === "low") { to(HORSE_X - 4, GROUND - 30 - BH + Math.sin(t * 6) * 2, 6); if (b.tt > (b.hp <= Math.ceil(b.hpMax / 2) ? 1.7 : 2.1)) { b.st = "rise"; b.tt = 0; } }
       else if (b.st === "rise") { to(W - 58, 6, 3); if (b.tt > 1.1) { b.st = "hover"; b.tt = 0; b.throwT = .8; } }
       else if (b.st === "dead") { b.y += 90 * dt * Math.min(3, b.tt * 2); b.x += 30 * dt; if (b.tt > 1.6) { boss = null; nextAt = 40; } }
     }
@@ -1293,7 +1298,7 @@
         ctx.restore();
       }
       /* Lebensleiste */
-      if (b.st !== "dead") for (let i = 0; i < 3; i++) px(i < b.hp ? "#FF6B81" : "rgba(30,30,30,.5)", x + 12 + i * 9, y - 5, 7, 3);
+      if (b.st !== "dead") for (let i = 0; i < b.hpMax; i++) px(i < b.hp ? "#FF6B81" : "rgba(30,30,30,.5)", x + 24 - b.hpMax * 4.5 + i * 9, y - 5, 7, 3);
     }
     function drawThing(o) {
       if (o.k === "heft") {                                  /* geworfener Feuerball */
