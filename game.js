@@ -175,7 +175,7 @@
   const BOSS_HI_FILES = ["happy", "angry", "surprised", "sad"];   /* assets/brand-<ausdruck>.png: Herr Brand als Cyber-Herkules (KI-Bild aus seinem Foto, mit seiner Erlaubnis) */
   try { for (const f of BOSS_HI_FILES) { const im = new Image(); im.onerror = () => { delete BOSS_HI[f]; }; im.src = `assets/brand-${f}.png?v=1`; BOSS_HI[f] = im; } } catch { /* ignorieren */ }
   /* Startbild: zwei KI-Bilder (Herr Brand als Cyber-Herkules gegen das Cyberpferd), wechseln im Takt */
-  const DUELL = ["a", "b"].map((k) => { const im = new Image(); try { im.src = `assets/duell-${k}.jpg?v=1`; } catch { /* ignorieren */ } return im; });
+  const DUELL = ["a", "b"].map((k) => { const im = new Image(); try { im.src = `assets/duell-${k}.jpg?v=2`; } catch { /* ignorieren */ } return im; });
   const BRAND_PORTRAIT = new Image();
   try { BRAND_PORTRAIT.src = "assets/brand-portrait.jpg?v=1"; } catch { /* ignorieren */ }
   const GLYPH = {};
@@ -1794,7 +1794,7 @@
       const place = (im, z, a) => {
         const iw = im.naturalWidth, ih = im.naturalHeight, h = SW * ih / iw * z, w = SW * z;
         ctx.globalAlpha = a; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(im, (SW - w) / 2 + dx, (SH - h) / 2 + 20 + dy, w, h); ctx.globalAlpha = 1;
+        ctx.drawImage(im, (SW - w) / 2 + dx, (SH - h) / 2 + 14 + dy, w, h); ctx.globalAlpha = 1;
       };
       R("#05010F", 0, 0, SW, SH);
       place(DUELL[0], zoomA, 1); if (mix > 0) place(DUELL[1], zoomB, mix);
@@ -1803,10 +1803,6 @@
       for (let i = 0; i < 46; i++) {
         const sp = .35 + hash(i * 1.7) * .9, f = (t * sp + hash(i)) % 1, x = hash(i * 5.3) * SW + Math.sin(t * 2 + i) * 6, y = SH - f * (SH + 20);
         R(i % 3 ? "#FFB347" : "#FF4FA3", x, y, 2, 2);
-      }
-      if (ph > .5 && ph < .66) {
-        const f = (ph - .5) / .16;
-        for (let i = 0; i < 14; i++) { const g = Math.max(0, f - i * .035), x = 215 + g * 170, y = 118 - g * 18 + Math.sin(i * 2 + t * 30) * 5; R(i < 3 ? "#FFF3B0" : i < 8 ? "#FFB347" : "#FF5A1F", x, y, 8 - i * .4, 8 - i * .4); }
       }
       if (hit > 0) { ctx.fillStyle = `rgba(255,240,200,${(hit * .55).toFixed(2)})`; ctx.fillRect(0, 0, SW, SH); }
       /* Abdunklung oben/unten für Lesbarkeit */
