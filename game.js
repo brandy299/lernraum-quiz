@@ -174,6 +174,8 @@
   const BOSS_HI = {};
   const BOSS_HI_FILES = ["happy", "angry", "surprised", "sad"];   /* assets/brand-<ausdruck>.png: Herr Brand als Cyber-Herkules (KI-Bild aus seinem Foto, mit seiner Erlaubnis) */
   try { for (const f of BOSS_HI_FILES) { const im = new Image(); im.onerror = () => { delete BOSS_HI[f]; }; im.src = `assets/brand-${f}.png?v=1`; BOSS_HI[f] = im; } } catch { /* ignorieren */ }
+  /* Startbild: zwei KI-Bilder (Herr Brand als Cyber-Herkules gegen das Cyberpferd), wechseln im Takt */
+  const DUELL = ["a", "b"].map((k) => { const im = new Image(); try { im.src = `assets/duell-${k}.jpg?v=2`; } catch { /* ignorieren */ } return im; });
   const BRAND_PORTRAIT = new Image();
   try { BRAND_PORTRAIT.src = "assets/brand-portrait.jpg?v=1"; } catch { /* ignorieren */ }
   const GLYPH = {};
@@ -1280,7 +1282,13 @@
       if (!blink) {
         const img = BOSS_HI[b.face];
         ctx.save(); ctx.imageSmoothingEnabled = true;
-        if (img && img.complete && img.naturalWidth) ctx.drawImage(img, b.x, b.y, BW, BH);
+        if (img && img.complete && img.naturalWidth) {
+          ctx.drawImage(img, b.x, b.y, BW, BH);
+          /* Kopf größer (Comic-Proportionen), damit man Herrn Brand erkennt: Kopf rund ausgeschnitten und vergrößert */
+          const k = BW / img.naturalWidth, Z = 2.3, cw = 62, ch = 66, ew = cw * k * Z, eh = ch * k * Z, ecx = b.x + 119 * k, ecy = b.y + 8;
+          ctx.beginPath(); ctx.ellipse(ecx, ecy, ew * .5, eh * .5, 0, 0, Math.PI * 2); ctx.clip();
+          ctx.drawImage(img, 88, 0, cw, ch, ecx - ew / 2, ecy - eh / 2, ew, eh);
+        }
         else ctx.drawImage(bossImg(b.face), b.x + 8, b.y + 8, 32, 36);
         ctx.restore();
       }
@@ -1288,11 +1296,10 @@
       if (b.st !== "dead") for (let i = 0; i < 3; i++) px(i < b.hp ? "#FF6B81" : "rgba(30,30,30,.5)", x + 12 + i * 9, y - 5, 7, 3);
     }
     function drawThing(o) {
-      if (o.k === "heft") {                                  /* geworfenes Heft */
-        const x = Math.round(o.x), y = Math.round(o.y), f = Math.floor(t * 12) % 2;
-        px("#1E1E1E", x - 1, y - 1, o.w + 2, o.h + 2); px("#FFFFFF", x, y, o.w, o.h); px("#8EC5FF", x, y, 2, o.h);
-        for (let i = 2; i < o.h - 1; i += 2) px("#B8C4D6", x + 3, y + i, o.w - 4, 1);
-        px("#E8334F", x + o.w - 3, y + (f ? 1 : 3), 2, 2);
+      if (o.k === "heft") {                                  /* geworfener Feuerball */
+        const x = Math.round(o.x), y = Math.round(o.y), f = Math.floor(t * 14) % 2;      /* Feuerball mit Schweif */
+        px("#FF5A1F", x + 7, y + 1 + f, 6, 2); px("#FF5A1F", x + 9, y + 5 - f, 5, 2); px("#FFB347", x + 5, y + 2, 4, 4);
+        px("#1E1E1E", x - 1, y - 1, 10, o.h + 2); px("#FF5A1F", x, y, 8, o.h); px("#FFB347", x + 1, y + 1, 6, o.h - 2); px("#FFF3B0", x + 2, y + 2, 3, o.h - 4);
         return;
       }
       const x = Math.round(o.x), W_ = WORLDS[world];
@@ -1697,7 +1704,7 @@
 
 
     /* ── Splash-Screen (Startbild) im Cyber-Look: doppelte Auflösung (480 × 270), alles per Code gezeichnet ── */
-    function drawSplash() {
+    function drawSplashPixel() {
       const SW = 480, SH = 270, HZ = 170, K = (W * S) / SW;    /* gezeichnet in 480 × 270, skaliert auf die Canvas-Größe */
       ctx.setTransform(K, 0, 0, K, 0, 0); ctx.imageSmoothingEnabled = false;
       const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -1779,6 +1786,57 @@
         text(lbl, SW / 2, by + 4, 2, "#E6FDFF");
       }
       if (best > 0) { text("REKORD", 40, 6, 2, "#FFE66B", { out: "#0B0322" }); text(String(best), 40, 24, 2, "#FFE66B", { out: "#0B0322" }); }
+    }
+    function drawSplash() {
+      if (!DUELL.every((im) => im.complete && im.naturalWidth)) { drawSplashPixel(); return; }
+      const SW = 480, SH = 270, K = (W * S) / SW, P = 3.6, ph = (t % P) / P;      /* ein Durchlauf: Fäuste → Wurf → Treffer */
+      ctx.setTransform(K, 0, 0, K, 0, 0);
+      const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+      const mix = Math.max(0, Math.min(1, (ph - .46) / .06));                      /* kurzes Überblenden = der Arm schnellt vor */
+      const hit = ph > .62 && ph < .72 ? 1 - (ph - .62) / .1 : 0;                  /* Einschlag: Blitz + Wackeln */
+      const zoomA = 1 + ph * .09, zoomB = 1.1 - Math.max(0, ph - .5) * .12;
+      const shk = hit * 5;
+      const dx = shk ? (hash(Math.floor(t * 40)) - .5) * shk : 0, dy = shk ? (hash(Math.floor(t * 40) + 9) - .5) * shk : 0;
+      const place = (im, z, a) => {
+        const iw = im.naturalWidth, ih = im.naturalHeight, h = SW * ih / iw * z, w = SW * z;
+        ctx.globalAlpha = a; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(im, (SW - w) / 2 + dx, (SH - h) / 2 + 14 + dy, w, h); ctx.globalAlpha = 1;
+      };
+      R("#05010F", 0, 0, SW, SH);
+      place(DUELL[0], zoomA, 1); if (mix > 0) place(DUELL[1], zoomB, mix);
+      /* Funken und Glut, steigen auf; beim Wurf zusätzlich Feuer-Schweif von der Hand zum Pferd */
+      ctx.imageSmoothingEnabled = false;
+      for (let i = 0; i < 46; i++) {
+        const sp = .35 + hash(i * 1.7) * .9, f = (t * sp + hash(i)) % 1, x = hash(i * 5.3) * SW + Math.sin(t * 2 + i) * 6, y = SH - f * (SH + 20);
+        R(i % 3 ? "#FFB347" : "#FF4FA3", x, y, 2, 2);
+      }
+      if (hit > 0) { ctx.fillStyle = `rgba(255,240,200,${(hit * .55).toFixed(2)})`; ctx.fillRect(0, 0, SW, SH); }
+      /* Abdunklung oben/unten für Lesbarkeit */
+      let g = ctx.createLinearGradient(0, 0, 0, 70); g.addColorStop(0, "rgba(5,1,15,.75)"); g.addColorStop(1, "rgba(5,1,15,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, SW, 70);
+      g = ctx.createLinearGradient(0, SH - 70, 0, SH); g.addColorStop(0, "rgba(5,1,15,0)"); g.addColorStop(1, "rgba(5,1,15,.85)"); ctx.fillStyle = g; ctx.fillRect(0, SH - 70, SW, 70);
+      /* Pixelschrift-Helfer */
+      const text = (str, cx, y, sc, fill, opts = {}) => {
+        const chars = [...str], adv = 6 * sc, w0 = chars.length * adv - sc, x0 = Math.round(cx - w0 / 2);
+        const pass = (ox, oy, colFn, grow) => chars.forEach((ch, i) => {
+          const gl = GLYPH[ch] || GLYPH[" "], by = y + (opts.wave ? Math.round(Math.sin(t * 4 + i * .7) * 1.5) * 2 : 0);
+          for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (gl[r][c]) R(colFn(r), x0 + i * adv + c * sc + ox - grow, by + r * sc + oy - grow, sc + grow * 2, sc + grow * 2);
+        });
+        if (opts.split) { pass(-opts.split, 0, () => "#00E5FF", 0); pass(opts.split, 0, () => "#FF2BD6", 0); }
+        if (opts.out) pass(0, 0, () => opts.out, 2);
+        pass(0, 0, typeof fill === "function" ? fill : () => fill, 0);
+        return w0;
+      };
+      const glitch = Math.floor(t * 7) % 23 === 0;
+      const grad = (r) => ["#FFFFFF", "#E6FDFF", "#BFF8FF", "#7FF0FF", "#4DE8FF", "#2BD3FF", "#1FB8FF"][r];
+      text(GAME_NAME, SW / 2 + (glitch ? 6 : 0), 8, 5, grad, { split: glitch ? 6 : 3, out: "#0B0322", wave: true });
+      text("PRESENTED BY HERR BRAND", SW / 2, 48, 2, "#FF6EC7", { out: "#0B0322" });
+      for (let y = 0; y < SH; y += 4) R("rgba(0,0,0,.12)", 0, y, SW, 1);
+      if (Math.floor(t * 2.2) % 3) {
+        const lbl = "TIPPEN ZUM STARTEN", tw = [...lbl].length * 12 + 20, bx = SW / 2 - tw / 2, by = 240;
+        R("rgba(0,229,255,.3)", bx - 6, by - 6, tw + 12, 34); R("#00E5FF", bx - 2, by - 2, tw + 4, 26); R("#0B0322", bx, by, tw, 22);
+        text(lbl, SW / 2, by + 4, 2, "#E6FDFF");
+      }
+      if (best > 0) { text("REKORD " + best, 410, 6, 2, "#FFE66B", { out: "#0B0322" }); }
     }
     function draw() {
       if (mode === "ready") { drawSplash(); return; }
