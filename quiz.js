@@ -1403,7 +1403,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
         <h3 class="section-head">Warteraum · ${ps.length} dabei</h3>
         ${ps.length ? `<div class="chips">${ps.map((p) => `<span class="chip">${esc(hide ? `SuS ${p.i + 1}` : p.nick)}${beamer ? "" : `<button data-rn="${esc(p.id)}" data-nick="${esc(p.nick)}" aria-label="Umbenennen" title="Umbenennen">✎</button><button data-rm="${esc(p.id)}" aria-label="Entfernen" title="Entfernen">×</button>`}</span>`).join("")}</div>` : `<p class="empty">Noch niemand im Raum. Zeige den Code oder den QR-Code.</p>`}
         ${board(ps)}
-        <button class="btn pink block startbtn no-beamer" id="bStart" type="button" style="margin-top:18px" ${ps.length ? "" : "disabled"}>Quiz starten (${ps.length})</button>
+        <button class="btn pink block startbtn" id="bStart" type="button" style="margin-top:18px" ${ps.length ? "" : "disabled"}>Quiz starten (${ps.length})</button>
         <div class="opt-grid no-beamer" style="margin-top:12px">
           <button class="btn sm ghost" id="bBeam" type="button">Beamer-Ansicht</button>
           <button class="btn sm ghost" id="bRush" type="button" title="7 Sekunden Münzregen im Warte-Spiel für alle (danach 30 Sekunden Pause)" ${Date.now() < rushUntil ? "disabled" : ""}>${Date.now() < rushUntil ? "💰 Goldrausch läuft …" : "💰 Goldrausch"}</button>

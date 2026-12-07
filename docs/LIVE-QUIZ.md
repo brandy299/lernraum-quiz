@@ -102,7 +102,7 @@ Im Warteraum sehen Schüler/innen unter dem Wartetext ein kleines Pixel-Spiel (`
 
 
 ## Demo-Quiz
-Im Setup gibt es den Knopf „Demo-Quiz laden: Deutsche Geschichte (10 Fragen)“ zum schnellen Ausprobieren (`DEMO_QS` in `quiz.js`).
+Im Setup gibt es unter „Fertige Quizze laden → Beispiele zum Ausprobieren“ den Knopf „Deutsche Geschichte (10 Fragen · Demo)“ zum schnellen Ausprobieren (`DEMO_QS` in `quiz.js`).
 
 ## Antworten mischen und Lernzettel
 - Beim Anlegen des Raums gibt es das Häkchen „Antworten mischen“ (Standard an, wird gemerkt). Die Reihenfolge der Antworten wird beim Öffnen des Raums gemischt, damit die richtige nicht immer an derselben Stelle steht. Ausnahmen: Richtig/Falsch, Kurzantworten, Fragen mit „alle/keine …“ und reine Zahlen (aufsteigend sortiert).
@@ -116,7 +116,7 @@ Im Setup gibt es den Knopf „Demo-Quiz laden: Deutsche Geschichte (10 Fragen)�
 - **SQL muss in Supabase ausgeführt werden** (`supabase/quiz.sql`, wiederholbar): `quiz_num_cands` (getippten Text in Zahl umwandeln) und `quiz_num_ok` (Lösung mit Abweichung prüfen); `quiz_answer` nutzt sie für `t = 'num'`. Beide Hilfsfunktionen sind für den öffentlichen Schlüssel gesperrt.
 - Format: `{ t: "num", q, a: 1250.5, d: 0.01, dp: false, unit: "€", e }`. `a` und `e` verlassen den Server erst nach der Antwort, `d`, `dp` und `unit` sieht das Handy (die Einheit steht neben dem Eingabefeld).
 - Eingabe am Handy mit `inputmode="decimal"`. Erlaubt: Komma oder Punkt, Tausenderpunkte (`1.250,50`, `1,250.50`), Leerzeichen und Einheit (`95,20 €`), Minus. `1.250` ist mehrdeutig, dann zählen 1250 und 1,25. Text ohne Zahl wird schon im Browser abgefangen (kein Versuch verbraucht). Gleiche Regeln in `numCands` (`quiz.js`) und `quiz_num_cands` (SQL), bei Änderungen beide pflegen.
-- Anlegen: „Eigene Frage schreiben“ → „Zahl (Rechenaufgabe)“; CSV mit `ZAHL` in Spalte „Richtig“ (B = Zahl, C = Einheit, D = Abweichung `0,01` oder `1 %`); JSON mit `"t": "zahl"` bzw. `"num"`, `a`, `einheit`/`unit`, `toleranz`/`tol` (oder `d` + `dp`). Beispiel per Knopf „Beispiel laden: Rechenaufgaben“ (`NUM_QS` in `quiz.js`). Zahlenfragen werden beim Mischen nicht verändert.
+- Anlegen: „Eigene Frage schreiben“ → „Zahl (Rechenaufgabe)“; CSV mit `ZAHL` in Spalte „Richtig“ (B = Zahl, C = Einheit, D = Abweichung `0,01` oder `1 %`); JSON mit `"t": "zahl"` bzw. `"num"`, `a`, `einheit`/`unit`, `toleranz`/`tol` (oder `d` + `dp`). Beispiel per Knopf „Rechenaufgaben (6 Zahlenfragen · Beispiel)“ unter „Fertige Quizze laden → Beispiele zum Ausprobieren“ (`NUM_QS` in `quiz.js`). Zahlenfragen werden beim Mischen nicht verändert.
 
 ## Anti-Cheat (Fenster/App verlassen → −1 Punkt, 01.12.2026)
 - **SQL muss in Supabase ausgeführt werden** (`supabase/quiz.sql`, wiederholbar): neue Spalten `quiz_rooms.anticheat` (Standard `true`) und `quiz_players.penalties` (Standard `0`), neue Funktionen `quiz_set_anticheat(code, secret, anticheat)` (Lehrkraft) und `quiz_penalize(code, pid, token)` (Schüler-Handy). Alle Abfragen (`quiz_join`, `quiz_player_state`, `quiz_teacher_state`, `quiz_watch_state`) liefern `anticheat` bzw. `pen`. Keine neuen personenbezogenen Daten – nur ein Zähler pro Spitzname, der nach 24 Stunden mit dem Raum gelöscht wird.
