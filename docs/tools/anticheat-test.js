@@ -7,13 +7,13 @@ const OUT = '/tmp/shots/'; require('fs').mkdirSync(OUT, { recursive: true });
   await ctx.route('**/config.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.QUIZ_CONFIG={}' }));
   const fail = (m) => { console.error('FEHLER: ' + m); process.exitCode = 1; }; const errs = [];
   const t = await ctx.newPage(); t.on('dialog', (d) => d.accept());
-  await t.goto('http://localhost:8081/#/lehrer'); await t.click('#demoQ'); await t.click('#go'); await t.waitForURL(/raum/);
+  await t.goto('http://localhost:8081/#/lehrer'); await t.click('#dReady summary'); await t.click('#demoQ'); await t.click('#go'); await t.waitForURL(/raum/);
   const code = t.url().match(/raum\/(\d+)/)[1];
   const s = await ctx.newPage(); s.on('pageerror', (e) => errs.push(e.message));
   await s.goto('http://localhost:8081/'); await s.evaluate((c) => localStorage.removeItem('quiz.player.' + c), code);
   await s.goto('http://localhost:8081/#/' + code); await s.reload(); await s.fill('#nick', 'Anna'); await s.click('#join button'); await s.waitForSelector('#gCanvas');
   await s.locator('#acInfo').scrollIntoViewIfNeeded(); await s.screenshot({ path: OUT + '40-anticheat-handy-warteraum.png' });
-  await t.bringToFront(); await t.waitForTimeout(2500); await t.locator('#bAc').scrollIntoViewIfNeeded(); await t.evaluate(() => window.scrollBy(0, 120)); await t.screenshot({ path: OUT + '24-anticheat-warteraum.png' });
+  await t.bringToFront(); await t.waitForTimeout(2500); await t.click('#dLobbyOpts summary'); await t.locator('#bAc').scrollIntoViewIfNeeded(); await t.evaluate(() => window.scrollBy(0, 120)); await t.screenshot({ path: OUT + '24-anticheat-warteraum.png' });
   await t.click('#bStart'); await s.bringToFront(); await s.waitForSelector('.option', { timeout: 15000 });
   const pen = () => s.evaluate((c) => { const d = JSON.parse(localStorage.getItem('quiz.demo')); const me = JSON.parse(localStorage.getItem('quiz.player.' + c)); return (d.players.find((p) => p.id === me.pid) || {}).pen || 0; }, code);
   const away = async (ms) => {

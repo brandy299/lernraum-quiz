@@ -9,7 +9,7 @@
   "use strict";
   const root = document.getElementById("qz");
   /* Selbstheilung bei altem Stylesheet aus dem Browser-Cache (GitHub Pages cached bis ~10 Min.) */
-  const CSS_NEED = "24";
+  const CSS_NEED = "25";
   if (getComputedStyle(document.documentElement).getPropertyValue("--quiz-css").trim() !== CSS_NEED) {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `quiz.css?fresh=${Date.now()}`; document.head.appendChild(l);
   }
@@ -1100,25 +1100,31 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       <div class="stack" style="margin-top:18px">
         <label class="field"><span>Titel</span><input class="input" id="title" maxlength="80" placeholder="Quiz am Stundenende" value="${esc(draft.title)}"></label>
         ${LIVE ? `<label class="field"><span>Lehrer-PIN${pin ? " (gespeichert)" : ""}</span><input class="input" id="pin" type="password" autocomplete="off" value="${esc(pin)}"></label>` : ""}
-        <h3 class="section-head">Fragen · <span id="cnt"></span></h3>
+        <div class="sec-bar">
+          <h3 class="section-head">Fragen · <span id="cnt"></span></h3>
+          <button class="txt-btn danger" id="clearQ" type="button">Alle löschen</button>
+        </div>
         <ol class="chosen" id="chosen"></ol>
-        <div class="row"><button class="btn ghost sm" id="clearQ" type="button">Alle Fragen löschen</button><button class="btn ghost sm" id="gameDemo" type="button">Spiel ausprobieren (Demo)</button></div>
-        <button class="btn ghost sm" id="demoQ" type="button">Demo-Quiz laden: Deutsche Geschichte (10 Fragen)</button>
-        <button class="btn ghost sm" id="demoN" type="button">Beispiel laden: Rechenaufgaben (6 Zahlenfragen)</button>
-        <details class="add" id="dReady"><summary>Fertige Quizze laden</summary><div class="in" id="readyBox"></div></details>
-        <details class="add" id="dCourse"><summary>Aus einem Kurs wählen</summary><div class="in" id="courseBox"><p class="hint">Lade Kurse …</p></div></details>
-        <details class="add" id="dKi"><summary>Anleitung: Quiz mit KI erstellen</summary><div class="in" id="kiBox"></div></details>
-        <details class="add" id="dFile"><summary>Quiz aus Datei laden</summary><div class="in" id="fileBox"></div></details>
-        <details class="add" id="dOwn"><summary>Eigene Frage schreiben</summary><div class="in" id="ownBox"></div></details>
+        <h3 class="section-head">Fragen hinzufügen</h3>
+        <div class="add-group">
+          <details class="add" id="dReady"><summary>Fertige Quizze laden</summary><div class="in" id="readyBox"></div></details>
+          <details class="add" id="dCourse"><summary>Aus einem Kurs wählen</summary><div class="in" id="courseBox"><p class="hint">Lade Kurse …</p></div></details>
+          <details class="add" id="dOwn"><summary>Eigene Frage schreiben</summary><div class="in" id="ownBox"></div></details>
+          <details class="add" id="dFile"><summary>Quiz aus Datei laden</summary><div class="in" id="fileBox"></div></details>
+          <details class="add" id="dKi"><summary>Quiz mit KI erstellen</summary><div class="in" id="kiBox"></div></details>
+        </div>
         <label class="check"><input type="checkbox" id="shuf" ${store.get("quiz.shuffle", true) ? "checked" : ""}><span>Antworten mischen (die richtige Antwort steht nicht immer an derselben Stelle)</span></label>
         <div id="err"></div>
         <button class="btn pink block" id="go">Raum öffnen</button>
+        <div class="quiet-foot">
+          <button class="txt-btn" id="gameDemo" type="button">🐴 Warte-Spiel ausprobieren (Demo)</button>
+        </div>
       </div>`);
     const chosen = el.querySelector("#chosen");
     function paint() {
       el.querySelector("#cnt").textContent = `${draft.qs.length} von max. ${MAX_Q}`;
       chosen.innerHTML = draft.qs.length ? draft.qs.map((q, i) => `<li><span class="n">${i + 1}</span><span class="t"><span class="tag">${q.t === "text" ? "Text" : q.t === "num" ? "Zahl" : q.t === "est" ? "Schätzen" : q.o.length === 2 ? "R/F" : "MC"}</span>${q.anim ? `<span class="tag fx-tag">FX</span>` : ""}${esc(q.q)}${q.t === "num" ? ` <span class="hint">= ${esc(numText(q.a, q.unit))} · ${esc(tolText(q))}</span>` : q.t === "est" ? ` <span class="hint">${esc(estVal(q.min, q.unit))}–${esc(estVal(q.max, q.unit))} · Lösung: ${esc(estVal(q.a, q.unit))}</span>` : ""}</span><button data-x="${i}" aria-label="Frage entfernen">×</button></li>`).join("")
-        : `<li class="empty" style="display:block">Noch keine Fragen. Wähle unten aus einem Kurs oder schreibe eigene.</li>`;
+        : `<li class="empty" style="display:block">Noch keine Fragen. Wähle unten eine Quelle aus.</li>`;
       const cq = el.querySelector("#clearQ"); if (cq) cq.style.display = draft.qs.length ? "" : "none";
       chosen.querySelectorAll("[data-x]").forEach((b) => { b.onclick = () => { draft.qs.splice(Number(b.dataset.x), 1); save(); paint(); }; });
     }
@@ -1127,15 +1133,6 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     el.querySelector("#gameDemo").onclick = openGameDemo;
     el.querySelector("#title").oninput = (e) => { draft.title = e.target.value; save(); };
     const add = (qs) => { const room = MAX_Q - draft.qs.length; draft.qs.push(...qs.slice(0, room)); save(); paint(); };
-
-    el.querySelector("#demoQ").onclick = () => {
-      if (!draft.title.trim()) { draft.title = DEMO_TITLE; el.querySelector("#title").value = DEMO_TITLE; }
-      add(structuredClone(DEMO_QS));
-    };
-    el.querySelector("#demoN").onclick = () => {
-      if (!draft.title.trim()) { draft.title = NUM_TITLE; el.querySelector("#title").value = NUM_TITLE; }
-      add(structuredClone(NUM_QS));
-    };
 
     /* Kurs-Auswahl */
     el.querySelector("#dCourse").addEventListener("toggle", async function () {
@@ -1190,6 +1187,9 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     const rb = el.querySelector("#readyBox");
     rb.innerHTML = `<p class="hint" style="margin:0">Ein Tipp übernimmt alle Fragen samt Lösungsfeedback direkt in dein Quiz.</p>` +
       READY_QUIZZES.map((q, i) => `<button class="btn ghost sm" id="${q.id}" data-ready="${i}" type="button">${esc(q.label)}</button>`).join("") +
+      `<p class="sub-lbl">Beispiele zum Ausprobieren</p>` +
+      `<button class="btn ghost sm" id="demoQ" type="button">Deutsche Geschichte (10 Fragen · Demo)</button>` +
+      `<button class="btn ghost sm" id="demoN" type="button">Rechenaufgaben (6 Zahlenfragen · Beispiel)</button>` +
       `<div id="rerr" aria-live="polite"></div>`;
     rb.querySelectorAll("[data-ready]").forEach((btn) => {
       btn.onclick = async () => {
@@ -1206,6 +1206,14 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
         if (r.qs.length) chosen.scrollIntoView({ behavior: "smooth", block: "start" });
       };
     });
+    const addDemo = (title, qs) => {
+      if (!draft.title.trim()) { draft.title = title; el.querySelector("#title").value = title; }
+      add(structuredClone(qs));
+      rb.querySelector("#rerr").innerHTML = `<p class="hint">✓ ${qs.length} Fragen übernommen. Sie stehen oben in der Liste.</p>`;
+      chosen.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    rb.querySelector("#demoQ").onclick = () => addDemo(DEMO_TITLE, DEMO_QS);
+    rb.querySelector("#demoN").onclick = () => addDemo(NUM_TITLE, NUM_QS);
 
     /* Datei */
     const fb = el.querySelector("#fileBox");
@@ -1220,7 +1228,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       box.innerHTML = `<p class="hint">Lese „${esc(f.name)}“ …</p>`;
       if (f.size > 500000) { ev.target.value = ""; box.innerHTML = `<p class="msg">Die Datei ist zu groß.</p>`; return; }
       let txt;
-      try { txt = await f.text(); } catch { ev.target.value = ""; box.innerHTML = `<p class="msg">Die Datei konnte nicht gelesen werden. Alternative: Fragen aus der Datei in „Anleitung: Quiz mit KI erstellen“ einfügen.</p>`; return; }
+      try { txt = await f.text(); } catch { ev.target.value = ""; box.innerHTML = `<p class="msg">Die Datei konnte nicht gelesen werden. Alternative: Fragen aus der Datei in „Quiz mit KI erstellen“ einfügen.</p>`; return; }
       ev.target.value = "";
       const r = importFile(f.name, txt);
       if (r.error) { box.innerHTML = `<p class="msg">${esc(r.error)}</p>`; return; }
@@ -1322,7 +1330,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
   async function viewRoom(code) {
     const secret = store.get(`quiz.teacher.${code}`);
     if (!secret) { show(`<header class="top"><a class="tag-box" href="#/lehrer">← Neues Quiz</a></header><p class="msg">Dieser Raum wurde auf einem anderen Gerät angelegt. Öffne ihn dort, oder lege ein neues Quiz an.</p>`); return; }
-    let st = null, stAt = 0, timeUpSeen = false, hide = store.get("quiz.hideNames", false), view = store.get("quiz.view", "race"), detail = store.get("quiz.detail", false), sortBy = store.get("quiz.sort", "join"), beamer = false, rushUntil = 0;
+    let st = null, stAt = 0, timeUpSeen = false, hide = store.get("quiz.hideNames", false), view = store.get("quiz.view", "race"), detail = store.get("quiz.detail", false), sortBy = store.get("quiz.sort", "join"), beamer = false, rushUntil = 0, optsOpen = false;
     const qrSvg = () => {
       if (typeof qrcode !== "function") return "";
       const q = qrcode(0, "M"); q.addData(joinUrl(code)); q.make(); return q.createSvgTag({ cellSize: 8, margin: 1, scalable: true });
@@ -1351,6 +1359,13 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       openOverlay(QuizCeremony.html(list, o), "ov-cer", (ov) => { ovStop = QuizCeremony.play(ov, list, o); });
     }
     const TL_OPTS = [0, 180, 300, 600, 900, 1200, 1800];
+    const lobbySummary = () => [
+      st.anticheat ? "Anti-Cheat an" : "Anti-Cheat aus",
+      st.tl ? `${Math.round(st.tl / 60)} Min.` : "Kein Limit",
+      st.bonus ? "Aufholbonus" : "",
+      hide ? "Anonym" : "",
+      window.QuizMusic && window.QuizMusic.on ? "Musik an" : ""
+    ].filter(Boolean).join(" · ");
     const raceOpts = () => ({ hide, beamer, detail, bonus: !!st.bonus, anticheat: !!st.anticheat, closed: st.status === "closed" });
     const raceSig = (ps, n) => QuizRace.sig(ps, n, raceOpts());
     function raceHtml(ps, n) { return QuizRace.html(ps, n, raceOpts()); }
@@ -1388,14 +1403,35 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
         <h3 class="section-head">Warteraum · ${ps.length} dabei</h3>
         ${ps.length ? `<div class="chips">${ps.map((p) => `<span class="chip">${esc(hide ? `SuS ${p.i + 1}` : p.nick)}${beamer ? "" : `<button data-rn="${esc(p.id)}" data-nick="${esc(p.nick)}" aria-label="Umbenennen" title="Umbenennen">✎</button><button data-rm="${esc(p.id)}" aria-label="Entfernen" title="Entfernen">×</button>`}</span>`).join("")}</div>` : `<p class="empty">Noch niemand im Raum. Zeige den Code oder den QR-Code.</p>`}
         ${board(ps)}
-        <div class="row no-beamer" style="margin-top:16px"><button class="btn sm ${hide ? "on" : "ghost"}" id="bHide">Namen ${hide ? "zeigen" : "ausblenden"}</button>${musicBtn()}<button class="btn sm ghost" id="bBeam">Beamer-Ansicht</button><button class="btn sm ghost" id="bGame">Spiel ausprobieren</button><button class="btn sm ghost" id="bDel">Raum löschen</button></div>
-        <div class="row no-beamer" style="margin-top:10px"><button class="btn sm ${st.anticheat ? "on" : "ghost"} grow" id="bAc">🛡 Anti-Cheat: ${st.anticheat ? "an" : "aus"}</button><button class="btn sm ${st.bonus ? "on" : "ghost"} grow" id="bBonus">Aufholbonus: ${st.bonus ? "an" : "aus"}</button><button class="btn sm ghost grow" id="bRush" ${Date.now() < rushUntil ? "disabled" : ""}>${Date.now() < rushUntil ? "💰 Goldrausch läuft …" : "💰 Goldrausch für alle"}</button></div>
-        <div class="row no-beamer timebox" style="margin-top:10px"><label for="tlSel" class="grow"><b>Quiz auf Zeit</b></label><select class="input" id="tlSel" aria-label="Zeitlimit">${(TL_OPTS.includes(st.tl || 0) ? TL_OPTS : [...TL_OPTS, st.tl].sort((a, b) => a - b)).map((v) => `<option value="${v}" ${v === (st.tl || 0) ? "selected" : ""}>${v ? `${Math.round(v / 60)} Minuten` : "Kein Zeitlimit"}</option>`).join("")}</select></div>
-        <p class="hint no-beamer" style="margin-top:8px">Anti-Cheat: Wer während des laufenden Quiz länger als 3 Sekunden Fenster, Tab oder App verlässt, bekommt 1 Punkt abgezogen. Benachrichtigungen, kurzes Kontrollzentrum oder versehentliches Neuladen zählen nicht, und der Bildschirm bleibt während der Fragen an.</p>
-        <p class="hint no-beamer" style="margin-top:8px">Zeitlimit: Die Uhr startet mit „Quiz starten“ und läuft für alle gleich. Danach sind keine Antworten mehr möglich. Bei Gleichstand gewinnt, wer schneller war.</p>
-        <p class="hint no-beamer" style="margin-top:8px">Goldrausch: Im Warte-Spiel regnet es bei allen sieben Sekunden lang Münzen. Danach 30 Sekunden Pause.</p>
-        <p class="hint no-beamer" style="margin-top:8px">Aufholbonus: Wer im letzten Drittel liegt (ab 4 Personen), bekommt für eine richtige Antwort doppelte Punkte und springt zwei Schritte.</p>
-        <button class="btn pink block startbtn" id="bStart" style="margin-top:18px" ${ps.length ? "" : "disabled"}>Quiz starten (${ps.length})</button>` : `
+        <button class="btn pink block startbtn" id="bStart" type="button" style="margin-top:18px" ${ps.length ? "" : "disabled"}>Quiz starten (${ps.length})</button>
+        <div class="opt-grid no-beamer" style="margin-top:12px">
+          <button class="btn sm ghost" id="bBeam" type="button">Beamer-Ansicht</button>
+          <button class="btn sm ghost" id="bRush" type="button" title="7 Sekunden Münzregen im Warte-Spiel für alle (danach 30 Sekunden Pause)" ${Date.now() < rushUntil ? "disabled" : ""}>${Date.now() < rushUntil ? "💰 Goldrausch läuft …" : "💰 Goldrausch"}</button>
+        </div>
+        <details class="add opts no-beamer" id="dLobbyOpts"${optsOpen ? " open" : ""}>
+          <summary><span class="opt-sum"><span>Einstellungen</span><span class="opt-meta">${esc(lobbySummary())}</span></span></summary>
+          <div class="in">
+            <div class="opt-sec">
+              <div class="row timebox"><label for="tlSel" class="grow"><b>Quiz auf Zeit</b></label><select class="input" id="tlSel" aria-label="Zeitlimit">${(TL_OPTS.includes(st.tl || 0) ? TL_OPTS : [...TL_OPTS, st.tl].sort((a, b) => a - b)).map((v) => `<option value="${v}" ${v === (st.tl || 0) ? "selected" : ""}>${v ? `${Math.round(v / 60)} Minuten` : "Kein Zeitlimit"}</option>`).join("")}</select></div>
+              <div class="opt-grid">
+                <button class="btn sm ${st.anticheat ? "on" : "ghost"}" id="bAc" type="button">🛡 Anti-Cheat: ${st.anticheat ? "an" : "aus"}</button>
+                <button class="btn sm ${st.bonus ? "on" : "ghost"}" id="bBonus" type="button">Aufholbonus: ${st.bonus ? "an" : "aus"}</button>
+              </div>
+              <p class="hint opt-hint"><b>🛡 Anti-Cheat:</b> Über 3 s Fenster/App verlassen = −1 Punkt (Benachrichtigungen &amp; kurzes Neuladen zählen nicht).<br><b>Aufholbonus:</b> Letztes Drittel (ab 4 Personen) bekommt 2 Punkte pro richtiger Antwort.<br><b>Zeitlimit:</b> Läuft ab „Quiz starten“; bei Gleichstand gewinnt Tempo.</p>
+            </div>
+            <div class="opt-sec">
+              <p class="sub-lbl" style="margin:0;padding:0;border:0">Anzeige &amp; Ton</p>
+              <div class="opt-grid">
+                <button class="btn sm ${hide ? "on" : "ghost"}" id="bHide" type="button">Namen ${hide ? "zeigen" : "ausblenden"}</button>
+                ${musicBtn()}
+              </div>
+            </div>
+          </div>
+        </details>
+        <div class="quiet-foot no-beamer">
+          <button class="txt-btn" id="bGame" type="button">🐴 Spiel ausprobieren</button>
+          <button class="txt-btn danger" id="bDel" type="button">Raum löschen</button>
+        </div>` : `
         <div class="stats" style="margin-top:16px"><div><div class="v">${ps.length}</div><div class="k">Dabei</div></div><div><div class="v">${finished}</div><div class="k">Fertig</div></div><div><div class="v">${answered}<small>/${n * ps.length}</small></div><div class="k">Beantwortet</div></div><div><div class="v">${right}<small> · ${avg}%</small></div><div class="k">Richtig</div></div></div>
         <div class="row no-beamer" style="margin-top:16px">
           <button class="btn sm ${hide ? "on" : "ghost"}" id="bHide">Namen ${hide ? "zeigen" : "ausblenden"}</button>
@@ -1423,6 +1459,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       }
       document.scrollingElement.scrollTop = keep;
       const $ = (id) => root.querySelector(id);
+      if ($("#dLobbyOpts")) $("#dLobbyOpts").addEventListener("toggle", (e) => { optsOpen = e.target.open; });
       if ($("#bView")) $("#bView").onclick = () => { view = view === "race" ? "tiles" : "race"; store.set("quiz.view", view); paint(); };
       if ($("#bAc")) $("#bAc").onclick = async () => { await rpc("quiz_set_anticheat", { p_code: code, p_secret: secret, p_anticheat: !st.anticheat }); pull(); };
       if ($("#bBonus")) $("#bBonus").onclick = async () => { await rpc("quiz_set_bonus", { p_code: code, p_secret: secret, p_bonus: !st.bonus }); pull(); };

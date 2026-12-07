@@ -7,11 +7,11 @@ const OUT='/tmp/shots/';require('fs').mkdirSync(OUT,{recursive:true});
 await ctx.route('**/config.js*',r=>r.fulfill({contentType:'text/javascript',body:'window.QUIZ_CONFIG={}'}));
 const t=await ctx.newPage();t.on('dialog',d=>d.accept());
 const shot=async(p,n,opt={})=>{await p.screenshot({path:OUT+n+'.png',...opt});};
-await t.goto('http://localhost:8081/#/lehrer');await t.click('#demoQ');await t.waitForTimeout(400);
+await t.goto('http://localhost:8081/#/lehrer');await t.click('#dReady summary');await t.click('#demoQ');await t.waitForTimeout(400);
 await shot(t,'01-neues-quiz');
 await t.click('#gameDemo');await t.waitForSelector('#qzOv #gCanvas');await t.waitForTimeout(600);await t.tap('#qzOv #gCanvas');await t.waitForTimeout(1500);await shot(t,'02-spiel-demo');await t.click('#ovX');
 await t.click('#go');await t.waitForURL(/raum/);const code=t.url().match(/raum\/(\d+)/)[1];await t.waitForTimeout(800);
-await t.selectOption('#tlSel','300');await t.waitForTimeout(2300);
+await t.click('#dLobbyOpts summary');await t.selectOption('#tlSel','300');await t.click('#dLobbyOpts summary');await t.waitForTimeout(2300);
 const names=['Anna','Ben','Cleo','Dino','Emma','Farid'];const ss=[];
 for(const n of names){const s=await ctx.newPage();await s.goto('http://localhost:8081/');await s.evaluate(c=>localStorage.removeItem('quiz.player.'+c),code);await s.goto('http://localhost:8081/#/'+code);await s.reload();await s.fill('#nick',n);if(n==='Anna')await shot(s,'03-beitreten');await s.click('#join button');await s.waitForSelector('#tlInfo');ss.push(s);}
 await ss[0].waitForTimeout(800);await shot(ss[0],'04-schueler-warteraum');

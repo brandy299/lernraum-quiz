@@ -12,7 +12,7 @@ const GAME = fs.readFileSync(path.join(__dirname, '../../game.js'), 'utf8').repl
   await ctx.route('**/game.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: GAME }));
   const errs = []; const fail = (m) => { console.error('FEHLER: ' + m); process.exitCode = 1; };
   const t = await ctx.newPage(); t.on('dialog', (d) => d.accept()); t.on('pageerror', (e) => errs.push(e.message));
-  await t.goto('http://localhost:8081/#/lehrer'); await t.click('#demoQ'); await t.waitForTimeout(300);
+  await t.goto('http://localhost:8081/#/lehrer'); await t.click('#dReady summary'); await t.click('#demoQ'); await t.waitForTimeout(300);
   await t.click('#go'); await t.waitForURL(/raum/); const code = t.url().match(/raum\/(\d+)/)[1];
   const s = await ctx.newPage(); s.on('pageerror', (e) => errs.push(e.message));
   await s.goto('http://localhost:8081/'); await s.evaluate((c) => localStorage.removeItem('quiz.player.' + c), code);
