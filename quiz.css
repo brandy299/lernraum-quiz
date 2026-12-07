@@ -1,5 +1,5 @@
 /* Live-Quiz – ergänzt app/styles.css (Typesafe-Stil) */
-:root { --quiz-css: 25; }
+:root { --quiz-css: 26; }
 .qz { max-width: 560px; margin: 0 auto; padding: calc(var(--safe-t) + 14px) var(--gutter) calc(var(--safe-b) + 60px); animation: enter .35s var(--ease) both; }
 .qz.still { animation: none; }
 .qz .row > .btn.sm { flex: 1 1 calc(50% - 10px); }
@@ -389,13 +389,6 @@ body.ov-open { overflow: hidden; }
 .qz .wait-tabs .btn { min-height: 48px; padding: 0 8px; justify-content: center; text-align: center; white-space: nowrap; }
 @media (max-width: 360px) { .qz .wait-tabs { gap: 6px; } .qz .wait-tabs .btn { font-size: 12.5px; padding: 0 4px; } }
 
-/* Algorithmische Code-Animationen (fx.js) */
-.qz .fx-card { position: relative; height: 82px; margin: 12px 0 6px; border: 2px solid var(--ink); background: #14141D; box-shadow: 3px 3px 0 var(--ink); overflow: hidden; }
-.qz .fx-card.fx-tall { height: 108px; }
-.qz .fx-canvas { display: block; width: 100%; height: 100%; }
-.qz .fx-badge { position: absolute; left: 8px; top: 6px; padding: 2px 6px; background: rgba(20,20,29,.84); border: 1px solid rgba(255,255,255,.22); color: #5CE0E6; font: 700 10px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
-.qz .tag.fx-tag { background: #14141D; color: #5CE0E6; }
-
 /* Schätzfragen (Slider – Nächster gewinnt) */
 .qz .est-box { border: 2px solid var(--ink); background: var(--paper); box-shadow: 3px 3px 0 var(--ink); padding: 14px; display: grid; gap: 10px; }
 .qz .est-read { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -447,3 +440,80 @@ body.ov-open { overflow: hidden; }
 .qz .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .qz .opt-hint { margin: 0; line-height: 1.45; }
 @media (max-width: 360px) { .qz .opt-grid { grid-template-columns: 1fr; } }
+
+/* ── Typesafe-Polish: Login-Hero mit Pixelwolke ──────────────────── */
+.qz .qz-hero { position: relative; overflow: hidden; margin: 0 calc(var(--gutter) * -1); padding: 14px var(--gutter) 24px; }
+.qz .qz-cloud { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; z-index: 0; pointer-events: none; }
+.qz .qz-hero::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(254,254,254,0) 32%, rgba(254,254,254,.78) 78%, var(--paper) 100%); }
+.qz .qz-hero > *:not(.qz-cloud):not(.qz-corner) { position: relative; z-index: 1; }
+.qz .qz-hero .display { margin-top: 8px; }
+.qz .qz-corner { position: absolute; width: 14px; height: 14px; border: 0 solid var(--ink); opacity: .45; z-index: 1; pointer-events: none; }
+.qz .qz-corner.tl { top: 4px; left: 6px; border-top-width: 1.5px; border-left-width: 1.5px; }
+.qz .qz-corner.tr { top: 4px; right: 6px; border-top-width: 1.5px; border-right-width: 1.5px; }
+.qz .qz-join { animation: enter .32s .06s var(--ease) both; }
+.qz .qz-join-hint { animation: enter .32s .12s var(--ease) both; }
+.qz .code-input { transition: background .15s, border-color .15s, box-shadow .15s; }
+.qz .win .input:focus { background: var(--paper); box-shadow: 3px 3px 0 var(--pink-fill); }
+.qz .code-input:focus { background: var(--paper); box-shadow: 4px 4px 0 var(--pink-fill); }
+.qz .code-input.is-ready { border-color: var(--good); box-shadow: 3px 3px 0 var(--good); }
+
+/* ── Typesafe-Polish: Quiz-Übergänge, taktile Optionen & Feedback ── */
+.qz .q-stage.q-enter { animation: qIn .24s var(--ease) both; }
+.qz .q-stage.q-enter .option { animation: qOptIn .22s var(--ease) both; }
+.qz .q-stage.q-enter .option:nth-child(2) { animation-delay: 35ms; }
+.qz .q-stage.q-enter .option:nth-child(3) { animation-delay: 70ms; }
+.qz .q-stage.q-enter .option:nth-child(4) { animation-delay: 105ms; }
+.qz .option { box-shadow: 3px 3px 0 var(--ink); transition: transform .1s var(--ease), box-shadow .1s var(--ease), background .15s, border-color .15s; }
+@media (hover: hover) {
+  .qz .option:hover { background: var(--pink-soft); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+}
+.qz .option:active, .qz .option.is-pick { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.qz .option.is-pick { background: var(--pink-soft); }
+.qz .option.right.just { animation: qzPop .28s var(--ease); }
+.qz .option.wrong.just, .qz .qz-shake { animation: qzShake .28s ease-out; }
+.qz .term { box-shadow: 4px 4px 0 rgba(30, 30, 30, .2); animation: termIn .22s var(--ease) both; }
+.qz .term.is-ok { border-left: 6px solid var(--term-ok); }
+.qz .term.is-no { border-left: 6px solid var(--pink); }
+.qz .term.is-est { border-left: 6px solid #FFD84D; }
+
+/* ── Rankbar, Fortschritt, Skala & Countdown ─────────────────────── */
+.qz .rankbar { border-bottom: 2px solid var(--pink-fill); }
+.qz .rk-bump { display: inline-block; animation: rkBump .34s var(--ease); }
+.qz .seg i { transition: background .22s, border-color .22s, transform .22s var(--ease); }
+.qz .seg i.cur { animation: segPulse 1.8s ease-in-out infinite; }
+.qz .seg i.seg-pop { animation: segPop .3s var(--ease); }
+.qz .est-ticks { display: flex; justify-content: space-between; align-items: flex-start; padding: 0 15px; margin: -6px 0 -4px; height: 10px; pointer-events: none; }
+.qz .est-ticks i { width: 1.5px; height: 5px; background: var(--ink-3); }
+.qz .est-ticks i.maj { height: 9px; background: var(--ink); }
+.qz .est-val.est-tick { animation: estTick .14s var(--ease); }
+.qz .est-box.est-fresh .est-pin { animation: estPinIn .36s cubic-bezier(.2, 1.4, .4, 1) both; }
+.qz .est-box.est-fresh .est-pin.est-sol { animation-delay: 80ms; }
+.qz .countdown { align-content: center; gap: 14px; text-align: center; }
+.qz .countdown .cd-num { font: 800 clamp(96px, 34vw, 220px)/1 var(--grot); letter-spacing: -.06em; animation: cd .75s var(--ease) both; }
+.qz .countdown .cd-num.go { background: var(--pink-fill); padding: 12px 28px; border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+.qz .countdown .cd-sub { font: 600 13px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+
+/* ── Micro-FX Overlay (fixed, verursacht nie horizontales Scrollen) ── */
+.qz-fx-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 60; }
+.qz-fx-sq { position: absolute; border: 1.5px solid var(--ink); will-change: transform, opacity; }
+.qz-float-pts { position: absolute; padding: 3px 8px; background: var(--term-ok); color: var(--ink); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); font: 800 13px/1 var(--mono); white-space: nowrap; }
+.qz-float-pts.bonus { background: #FFD84D; }
+
+@keyframes qIn { from { opacity: 0; transform: translateY(10px); } }
+@keyframes qOptIn { from { opacity: 0; transform: translateY(6px); } }
+@keyframes qzPop { 0% { transform: scale(.985); } 45% { transform: scale(1.018); } 100% { transform: none; } }
+@keyframes qzShake { 0%, 100% { transform: translateX(0); } 22% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+@keyframes termIn { from { opacity: 0; transform: translateY(6px); } }
+@keyframes rkBump { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes segPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@keyframes segPop { 0% { transform: scaleY(.75); } 50% { transform: scaleY(1.35); } 100% { transform: none; } }
+@keyframes estTick { 0% { transform: scale(1); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes estPinIn { from { opacity: 0; transform: translateX(-50%) scaleY(.3); } to { opacity: 1; transform: translateX(-50%) scaleY(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .qz .qz-join, .qz .qz-join-hint, .qz .q-stage.q-enter, .qz .q-stage.q-enter .option,
+  .qz .option.right.just, .qz .option.wrong.just, .qz .qz-shake, .qz .term,
+  .qz .rk-bump, .qz .seg i.cur, .qz .seg i.seg-pop, .qz .est-val.est-tick,
+  .qz .est-box.est-fresh .est-pin, .qz .countdown .cd-num { animation: none !important; }
+  .qz .option, .qz .seg i, .qz .code-input { transition: none !important; }
+}
