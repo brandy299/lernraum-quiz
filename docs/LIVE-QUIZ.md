@@ -12,7 +12,7 @@ Quiz am Stundenende, ähnlich wie Socrative, im Lernraum-Design. Adresse: **http
 Technik: reine statische Seite (`index.html`, `quiz.js`, `quiz.css`), Echtzeit über Supabase-Funktionen (Abfrage alle 2 s). Keine Zusatzbibliothek außer dem vorhandenen QR-Code. Bewertung der Antworten läuft **auf dem Server**: die Lösungen verlassen den Server erst nach der Antwort.
 
 ## Quiz mit KI erstellen (Anleitung im Quiz)
-Im Quiz-Editor gibt es „Anleitung: Quiz mit KI erstellen“: ein fertiger **Prompt zum Kopieren** (Thema/Material, Niveau und Anzahl eintragen), der eine CSV-Tabelle im richtigen Format erzeugt, plus ein Feld zum Einfügen der KI-Antwort. Der Prompt steht als `KI_PROMPT` in `quiz/quiz.js`; bei Formatänderungen der Datei-Import dort mitpflegen. Die Lehrkraft muss die Fragen vor dem Einsatz prüfen.
+Im Quiz-Editor gibt es „Quiz mit KI erstellen“: ein fertiger **Prompt zum Kopieren** (Thema/Material, Niveau und Anzahl eintragen), der eine CSV-Tabelle im richtigen Format erzeugt, plus ein Feld zum Einfügen der KI-Antwort. Der Prompt steht als `KI_PROMPT` in `quiz/quiz.js`; bei Formatänderungen der Datei-Import dort mitpflegen. Die Lehrkraft muss die Fragen vor dem Einsatz prüfen.
 
 ## Subdomain?
 Das Quiz hat ein **eigenes Repository** (`lernraum-quiz`) mit eigener Adresse `quiz.yannikbrand.eu`, damit Mitwirkende keinen Zugriff auf das Lernraum-Repo brauchen. Design (`assets/styles.css`, Schriften) ist eine Kopie aus dem Lernraum; Kursfragen werden zur Laufzeit lesend von `lernen.yannikbrand.eu/app/` geladen.
@@ -31,7 +31,7 @@ Das Quiz hat ein **eigenes Repository** (`lernraum-quiz`) mit eigener Adresse `q
 
 Solange `config.js` leer ist, läuft das Quiz im **Demo-Modus** (nur im eigenen Browser, zum Ausprobieren mit zwei Tabs, kein Server nötig).
 
-5. **Aufholbonus** (Knopf im Warteraum und während des Rennens, standardmäßig aus): Ab 4 Personen bekommen alle im hinteren Drittel für eine richtige Antwort **doppelte Punkte** (zwei Schritte, „TURBO +2“, Meldung „holt auf“). Berechnung serverseitig in `quiz_answer`; schaltbar mit `quiz_set_bonus`. Bei Neuanlage der Tabellen/Funktionen `supabase/quiz.sql` erneut ausführen (idempotent).
+5. **Aufholbonus** (Knopf im Warteraum unter „Einstellungen“ und während des Rennens, standardmäßig aus): Ab 4 Personen bekommen alle im hinteren Drittel für eine richtige Antwort **doppelte Punkte** (zwei Schritte, „TURBO +2“, Meldung „holt auf“). Berechnung serverseitig in `quiz_answer`; schaltbar mit `quiz_set_bonus`. Bei Neuanlage der Tabellen/Funktionen `supabase/quiz.sql` erneut ausführen (idempotent).
 
 6. **Zuschauer-Ansicht**: Wer fertig ist, sieht auf dem eigenen Handy das Rennen live mit (eigene Bahn gelb umrandet). Dafür gibt es `quiz_watch_state`: liefert nur Spitzname, Anzahl beantworteter Fragen und Bonus, keine Antworten und keine Raum-Geheimnisse; Zugriff nur mit eigenem Token. Bei Updates `supabase/quiz.sql` erneut ausführen.
 
@@ -69,9 +69,9 @@ Im Warteraum und im Rennen hat jede Person zwei Knöpfe: **✎ Umbenennen** (neu
 - **Siegerehrung:** `ceremony.js`, Knopf in der Lehrkraft-Ansicht, auf den Handys automatisch am Ende.
 
 ## Lehrkraft-Hilfen (Neues Quiz, großer QR-Code, Spiel-Demo)
-- **Alle Fragen löschen:** Auf der „Neues Quiz“-Seite räumt der Knopf die ganze Fragenliste und den Titel auf einmal ab (mit Rückfrage). Der Link „← Neues Quiz“ in der Raumansicht beginnt außerdem mit einem leeren Entwurf.
+- **Alle löschen:** Auf der „Neues Quiz“-Seite räumt der Text-Knopf rechts neben der Fragenzahl die ganze Fragenliste und den Titel auf einmal ab (mit Rückfrage). Der Link „← Neues Quiz“ in der Raumansicht beginnt außerdem mit einem leeren Entwurf.
 - **QR-Code vergrößern:** In der Raumansicht auf den QR-Code tippen: Vollbild mit großem Code und Raumcode (Tippen oder Esc schließt). Gedacht für Beamer und hintere Reihen.
-- **Spiel ausprobieren:** „Spiel ausprobieren“ (auf der Entwurfsseite und im Warteraum) öffnet das Hürdenritt-Spiel im Vollbild. Reine Demo: kein Raum, keine Bestenliste, es wird nichts gesendet. Alles clientseitig in `quiz.js`, kein SQL.
+- **Spiel ausprobieren:** „🐴 Warte-Spiel ausprobieren (Demo)“ (unten auf der Entwurfsseite) bzw. „🐴 Spiel ausprobieren“ (unten im Warteraum) öffnet das Hürdenritt-Spiel im Vollbild. Reine Demo: kein Raum, keine Bestenliste, es wird nichts gesendet. Alles clientseitig in `quiz.js`, kein SQL.
 
 ## Warteraum-Spiel „Hürdenritt“
 Im Warteraum sehen Schüler/innen unter dem Wartetext ein kleines Pixel-Spiel (`game.js`): Das Pferd galoppiert von selbst, Tippen aufs Bild (oder Leertaste) lässt es springen, **Halten springt höher**. Über Hürden, Büsche und Kisten springen, Münzen (+10) und Herzen sammeln, 3 Herzen. Das **Tempo steigt mit der Zeit** (wie bei Unicorn Dash). Alle 26 Sekunden wechselt die Welt: **Steppe → Stadt → Cyberpunk-Stadt → Weltraum**, danach wieder von vorn (je eigener Himmel, Hintergrund, Boden und Hindernis-Look). Punkte = Münzen × 10 + Meter. Pferdefarbe wählbar (5 Farben, wird auf dem Gerät gemerkt). **Keine Töne** (Beschluss yb 20.11.2026), nur kurze Vibration bei einem Treffer.
@@ -84,7 +84,7 @@ Im Warteraum sehen Schüler/innen unter dem Wartetext ein kleines Pixel-Spiel (`
 - **Neu:** hängender Balken (nur drunter durchrutschen), Sprungfeder (sehr hoher Sprung), bewegte Plattformen (ab L2), rollendes Fass (ab L2, nur drüberspringen), Frosch und Sturzvogel (ab L3, beide kann man anspringen).
 - **Power-ups** in Blasen: Magnet (9 s, zieht Münzen an), Schild (fängt einen Treffer oder Absturz ab), Stern (6 s unverwundbar, Gegner fliegen weg), Doppelsprung (12 s). Aktive Power-ups oben rechts mit Restzeit.
 - **Missionen:** drei zufällige Aufgaben pro Runde (z. B. „3× unter Balken rutschen“), jede +100. Der Fortschritt steht unter dem Spiel.
-- **Goldrausch:** 7 Sekunden Münzregen, zufällig etwa jede Minute. Die Lehrkraft kann ihn im Warteraum mit **„💰 Goldrausch für alle“** für alle Handys auslösen (danach 30 Sekunden Pause). Datenbank: Spalte `quiz_rooms.game_event` (Zähler), Funktion `quiz_game_rush(code, secret)` (nur im Warteraum), `quiz_player_state` liefert `ge`. Das Handy reagiert nur, wenn der Zähler steigt. Keine personenbezogenen Daten.
+- **Goldrausch:** 7 Sekunden Münzregen, zufällig etwa jede Minute. Die Lehrkraft kann ihn im Warteraum mit **„💰 Goldrausch“** für alle Handys auslösen (danach 30 Sekunden Pause). Datenbank: Spalte `quiz_rooms.game_event` (Zähler), Funktion `quiz_game_rush(code, secret)` (nur im Warteraum), `quiz_player_state` liefert `ge`. Das Handy reagiert nur, wenn der Zähler steigt. Keine personenbezogenen Daten.
 - Test und Screenshots: `node docs/tools/spiel-screenshots.js` (prüft Rutschen, Balken, Feder, Zielflagge, Schild, Doppelsprung und den Goldrausch von der Lehrkraft zum Handy).
 
 **Hürdenritt 2.0 (01.12.2026): Direkte Steuerung, Boost-Modus (2× Punkte), 6 Welten & Skins (kein SQL nötig).**

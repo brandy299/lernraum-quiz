@@ -1,6 +1,6 @@
 # Beipackzettel: Live-Quiz
 
-Stand: 05.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte und Schüler/innen
+Stand: 07.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte und Schüler/innen
 (Die Bilder zeigen den Demo-Modus mit erfundenen Spitznamen. Im echten Betrieb sieht es genauso aus.)
 
 **Kurz gesagt:** Du legst einen Raum an, die Klasse tritt mit einem Code oder QR-Code bei, alle beantworten Fragen am Handy, und alle sehen live, wer vorne liegt. Am Ende gibt es eine Siegerehrung. Es werden nur Spitznamen gespeichert, keine echten Namen. Nach 24 Stunden ist alles gelöscht.
@@ -10,13 +10,13 @@ Stand: 05.12.2026 · Adresse: https://quiz.yannikbrand.eu · Für Lehrkräfte un
 ## Für die Lehrkraft
 
 ### 1. Quiz zusammenstellen
-Auf der Seite „Neues Quiz“ gibst du einen Titel ein und wählst Fragen aus: über **Fertige Quizze laden** (per 1-Klick-Knopf, inkl. Lösungsfeedback), aus einem Lernraum-Kurs, eigene Fragen, Datei (CSV/JSON), KI-Anleitung oder ein fertiges Demo-Quiz.
+Auf der Seite „Neues Quiz“ gibst du einen Titel ein und wählst eine Quelle aus dem Bereich **Fragen hinzufügen**: **Fertige Quizze laden** (inkl. Demo-Quiz und Rechenbeispiel), aus einem Lernraum-Kurs, eigene Fragen, Datei (CSV/JSON) oder KI-Erstellung.
 
 ![Neues Quiz](img/01-neues-quiz.jpg) ![Fertige Quizze laden](img/33-fertige-quizze.jpg)
 
-- **Fertige Quizze laden:** Enthält sofort einsatzbereite Unterrichts-Quizze (u. a. **Simple Past – Englisch A2–B1** mit 15 gemischten MC- und Eintipp-Fragen inkl. deutschem Lösungsfeedback und Lernraum-Link im Lernzettel sowie **Sechseck und Sozialpolitik** mit 36 Fragen).
-- **Alle Fragen löschen** leert die ganze Liste und den Titel (mit Rückfrage).
-- **Spiel ausprobieren (Demo)** zeigt dir das Warte-Spiel, ohne dass ein Raum nötig ist. Es wird nichts gespeichert oder gesendet.
+- **Fertige Quizze laden:** Enthält sofort einsatzbereite Unterrichts-Quizze (u. a. **Allgemeinwissen ab 17**, **Allgemeinwissen für Gen Z**, **Simple Past – Englisch A2–B1** und **Sechseck und Sozialpolitik**) sowie darunter unter **Beispiele zum Ausprobieren** das Demo-Quiz **Deutsche Geschichte (10 Fragen)** und **Rechenaufgaben (6 Zahlenfragen)**.
+- **Alle löschen** (rechts neben der Fragenzahl, sobald Fragen in der Liste stehen) leert die ganze Liste und den Titel (mit Rückfrage).
+- **🐴 Warte-Spiel ausprobieren (Demo)** (ruhig ganz unten unter „Raum öffnen“) zeigt dir das Warte-Spiel, ohne dass ein Raum nötig ist. Es wird nichts gespeichert oder gesendet.
 - **Antworten mischen** sorgt dafür, dass die richtige Antwort nicht immer an derselben Stelle steht.
 
 ![Spiel-Demo](img/02-spiel-demo.jpg) ![Simple Past mit sofortigem Lösungsfeedback](img/34-simple-past-feedback.jpg)
@@ -29,13 +29,13 @@ Für Kaufmännisches Rechnen, Lagerkennzahlen oder Ladungssicherung: Unter „Ei
 - **Richtige Zahl:** z. B. `1.250,49` oder `1250.49`.
 - **Einheit** (optional): z. B. €, daN, %, kg. Sie steht auf dem Handy neben dem Eingabefeld.
 - **Erlaubte Abweichung:** damit Rundungsunterschiede als richtig zählen. Entweder **± absolut** (z. B. 0,01 €) oder **± Prozent** (z. B. 1 % der Lösung). 0 heißt: genau diese Zahl. Unter den Feldern steht sofort, welcher Bereich als richtig zählt.
-- **Beispiel laden: Rechenaufgaben (6 Zahlenfragen)** lädt ein fertiges Beispiel zum Ausprobieren (Bruttopreis, Rabatt, Skonto, Prozent, Lagerumschlag, Reibungskraft).
+- **Rechenaufgaben (6 Zahlenfragen · Beispiel)** unter **Fertige Quizze laden → Beispiele zum Ausprobieren** lädt ein fertiges Beispiel zum Ausprobieren (Bruttopreis, Rabatt, Skonto, Prozent, Lagerumschlag, Reibungskraft).
 - **Per Datei oder KI:** In der CSV-Tabelle in der Spalte „Richtig“ `ZAHL` eintragen, Spalte B = richtige Zahl, C = Einheit, D = Abweichung (`0,01` oder `1 %`). Die Vorlage und der KI-Prompt enthalten ein Beispiel.
 - In der Fragenliste steht bei jeder Zahlenfrage die Lösung und die Abweichung (z. B. „= 95,20 € · ± 0,01 €“), damit du sie vor dem Start prüfen kannst.
 - Im Rennen zählt eine richtige Zahl genau wie jede andere richtige Antwort.
 
 ### 2. Raum öffnen und Warteraum
-Mit „Raum öffnen“ bekommst du einen 5-stelligen Code und einen QR-Code. Die Klasse tritt bei, spielt im Warteraum das Hürdenritt-Spiel und du siehst, wer da ist.
+Mit „Raum öffnen“ bekommst du einen 5-stelligen Code und einen QR-Code. Die Klasse tritt bei, spielt im Warteraum das Hürdenritt-Spiel und du siehst, wer da ist. Direkt unter den Teilnehmenden stehen nur der große Knopf **Quiz starten**, **Beamer-Ansicht** und **💰 Goldrausch**. Alle Regeln und Anzeige-Optionen stecken geordnet im aufklappbaren Bereich **Einstellungen** (mit kompakter Statuszeile in der Überschrift); **🐴 Spiel ausprobieren** und **Raum löschen** liegen ruhig ganz unten.
 
 ![Warteraum der Lehrkraft](img/05-lehrer-warteraum.jpg)
 
@@ -43,15 +43,14 @@ Mit „Raum öffnen“ bekommst du einen 5-stelligen Code und einen QR-Code. Die
 
 ![QR-Code groß](img/06-qr-gross.jpg)
 
-- **🛡 Anti-Cheat (neu, Standard an):** Wer während des laufenden Quiz das Fenster, den Tab oder die App verlässt (z. B. schnell zu Google oder ChatGPT wechselt), bekommt **1 Punkt abgezogen**. **Neu:** Es zählt erst, wenn jemand **länger als 3 Sekunden** weg ist. Benachrichtigungen, kurz heruntergezogenes Kontrollzentrum oder versehentliches Neuladen zählen nicht, und der Bildschirm bleibt während der Fragen an (keine automatische Sperre). Über den Knopf **🛡 Anti-Cheat: an/aus** kannst du es im Warteraum und während des Quiz jederzeit umschalten (z. B. ausschalten, wenn Hilfsmittel erlaubt sind). Im Warteraum, nach der letzten Frage (Zuschauer-Ansicht) und nach Quiz-Ende gibt es keinen Abzug.
+- **Einstellungen → 🛡 Anti-Cheat (Standard an):** Wer während des laufenden Quiz das Fenster, den Tab oder die App verlässt (z. B. schnell zu Google oder ChatGPT wechselt), bekommt **1 Punkt abgezogen**. Es zählt erst, wenn jemand **länger als 3 Sekunden** weg ist. Benachrichtigungen, kurz heruntergezogenes Kontrollzentrum oder versehentliches Neuladen zählen nicht, und der Bildschirm bleibt während der Fragen an (keine automatische Sperre). Über den Knopf **🛡 Anti-Cheat: an/aus** kannst du es im Warteraum (unter „Einstellungen“) und während des Quiz jederzeit umschalten (z. B. ausschalten, wenn Hilfsmittel erlaubt sind). Im Warteraum, nach der letzten Frage (Zuschauer-Ansicht) und nach Quiz-Ende gibt es keinen Abzug.
 
 ![Anti-Cheat im Warteraum](img/24-anticheat-warteraum.jpg)
 
-- **Quiz auf Zeit:** Wähle ein Zeitlimit (3, 5, 10, 15, 20 oder 30 Minuten). Die Uhr startet mit „Quiz starten“ und läuft für alle gleich. Danach können keine Antworten mehr abgegeben werden.
-- **Aufholbonus:** Wer weit hinten liegt, bekommt für richtige Antworten doppelte Punkte (ab 4 Personen). Siehe „Wie wird gewertet?“ unten.
-- **Namen ausblenden** zeigt „SuS 1, 2 …“ statt der Spitznamen (für den Beamer).
-- **Musik:** Ruhige Hintergrundmusik, nur auf deinem Gerät, Standard aus.
-- **💰 Goldrausch für alle:** Im Warte-Spiel regnet es bei allen sieben Sekunden lang Münzen. Gut, wenn die Klasse noch auf Nachzügler wartet. Danach hat der Knopf 30 Sekunden Pause.
+- **Einstellungen → Quiz auf Zeit:** Wähle ein Zeitlimit (3, 5, 10, 15, 20 oder 30 Minuten). Die Uhr startet mit „Quiz starten“ und läuft für alle gleich. Danach können keine Antworten mehr abgegeben werden.
+- **Einstellungen → Aufholbonus:** Wer weit hinten liegt, bekommt für richtige Antworten doppelte Punkte (ab 4 Personen). Siehe „Wie wird gewertet?“ unten.
+- **Einstellungen → Anzeige & Ton:** **Namen ausblenden** zeigt „SuS 1, 2 …“ statt der Spitznamen (für den Beamer); **Musik** schaltet ruhige Hintergrundmusik nur auf deinem Gerät zu (Standard aus).
+- **💰 Goldrausch:** Im Warte-Spiel regnet es bei allen sieben Sekunden lang Münzen. Gut, wenn die Klasse noch auf Nachzügler wartet. Danach hat der Knopf 30 Sekunden Pause.
 
 ![Goldrausch-Knopf im Warteraum](img/22-lehrer-goldrausch.jpg)
 
@@ -175,6 +174,10 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ## Für die Technik (Wartung)
 
+- **Lehrkraft-Hauptseite & Warteraum aufgeräumt (07.12.2026, kein SQL nötig):**
+  - **Hauptseite (`#/lehrer`, `viewSetup` in `quiz.js`):** Die 5 Fragen-Quellen sind als zusammenhängende Box `.add-group` unter „Fragen hinzufügen“ gebündelt. `#demoQ` und `#demoN` liegen unter **Fertige Quizze laden → Beispiele zum Ausprobieren** (IDs unverändert), `#clearQ` steht kompakt als Text-Knopf in `.sec-bar` rechts neben der Fragenzahl (nur sichtbar bei vorhandenen Fragen), und `#gameDemo` („🐴 Warte-Spiel ausprobieren (Demo)“) liegt ruhig unten in `.quiet-foot` unter „Raum öffnen“.
+  - **Warteraum (`#/raum/<code>`, Lobby in `viewRoom`):** Direkt sichtbar bleiben **Quiz starten**, **Beamer-Ansicht** und **💰 Goldrausch**; Zeitlimit (`#tlSel`), **🛡 Anti-Cheat**, **Aufholbonus**, **Namen ausblenden** und **♪ Musik** sowie die Kurz-Erklärungen stecken im klappbaren Bereich **Einstellungen** (`#dLobbyOpts`, Zustand `optsOpen` bleibt beim 2-s-Polling und Umschalten erhalten, Live-Statuszeile `.opt-meta` im Kopf). **🐴 Spiel ausprobieren** und **Raum löschen** liegen getrennt in `.quiet-foot`.
+  - **Cache-Version:** `--quiz-css: 25` (`quiz.css`), `CSS_NEED = "25"` (`quiz.js`), `?v=20261207a` (`index.html`). Playwright-Skripte in `docs/tools/` (`anticheat-test.js`, `beipackzettel-screenshots.js`, `spiel-screenshots.js`) entsprechend aktualisiert.
 - **Bosskampf knackiger (06.12.2026, kein SQL):** `startBoss`/`updateBoss` in `game.js`. Leben des Bosses je nach Level (Level 2: 3, Level 4: 4, ab Level 6: 5), Feuerbälle schneller (`v` wächst mit dem Level), die Höhe wechselt nicht mehr nur abwechselnd, sondern zufällig. In der zweiten Phase (Boss hat noch die Hälfte der Leben oder weniger) wirft er schneller, jeder zweite Wurf ist ein Doppelwurf (unten und oben kurz hintereinander), die Sprungfeder erscheint schon nach zwei Würfen und der Boss bleibt kürzer unten.
 - **Boss-Kopf (06.12.2026):** `drawBoss()` zeichnet über dem Körperbild einen rund ausgeschnittenen, 2,3-fach vergrößerten Kopf (Ausschnitt x 88, y 0, 62 × 66 im Quellbild). Die Trefferflächen sind unverändert.
 - **Neu (06.12.2026): Startbild als Duell (kein SQL).** `drawSplash()` zeichnet die zwei KI-Bilder `assets/duell-a.jpg` (Fäuste) und `assets/duell-b.jpg` (Feuerball, Pixel-Art-Stil) im 3,6-Sekunden-Takt mit Überblenden, Zoom, Einschlag-Blitz und Funken; sind die Bilder nicht geladen, zeichnet `drawSplashPixel()` das alte Pixel-Startbild. Der Boss wirft jetzt Feuerbälle statt Hefte (gleiche Trefferfläche, nur anderes Aussehen). Bilder mit Erlaubnis von Herrn Brand aus seinem Foto erzeugt.
