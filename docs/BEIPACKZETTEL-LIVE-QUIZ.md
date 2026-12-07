@@ -156,24 +156,25 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 - **Kein Ton?** Stimmt. Das Spiel und die Siegerehrung sind absichtlich stumm. Nur die Lehrkraft kann Hintergrundmusik zuschalten.
 - **Datenschutz:** Nur Spitznamen, keine Konten, nach 24 Stunden gelöscht.
 
-## Schätzfragen am Slider, Code-Animationen & Gen-Z-Allgemeinwissen (04.12.2026)
+## Schätzfragen am Slider, Typesafe-Animationen & Gen-Z-Allgemeinwissen (aktualisiert 07.12.2026)
 
-- **Neues fertiges Quiz „Allgemeinwissen für Gen Z (25 Fragen · Schätzfragen & FX)“:** Unter **„Fertige Quizze laden“** direkt per 1-Klick-Knopf verfügbar (`quizzes/allgemeinwissen-gen-z.json`). Enthält 25 abwechslungsreiche Fragen aus Digitales & KI, Popkultur, Gesellschaft, Wirtschaft, Wissenschaft, Geografie und Gaming – inklusive **5 Schätzfragen** am Slider und algorithmischen Code-Animationen.
-- **Neuer Fragetyp „Schätzfrage (Slider – Nächster gewinnt)“:** Schüler/innen stellen ihre Schätzung am **Slider** (oder über die `−`/`+`-Feinjustier-Knöpfe) ein. Nach der Abgabe zeigt eine Skala den eigenen Tipp direkt neben der echten Lösung. **Nur wer am Ende am nächsten an der Lösung dran ist, bekommt den Punkt** (bei exaktem Gleichstand alle Nächsten). Die Wertung aktualisiert sich automatisch live, sobald weitere Personen schätzen. Auch im Editor („Eigene Frage schreiben“ → „Schätzfrage“), per JSON (`"t": "est"`) und per CSV (`SCHAETZEN`) nutzbar.
-- **Algorithmische Code-Animationen (`fx.js`):** 7 reine Canvas-2D-Animationen (`radar`, `matrix`, `waves`, `network`, `orbit`, `lissajous`, `particles`) ohne Fremdbibliotheken. Bei Schätzfragen reagiert das **Sonar-Radar** live auf den Slider; bei reduzierter Bewegung (`prefers-reduced-motion`) erscheint ein statisches Bild.
+- **Fertiges Quiz „Allgemeinwissen für Gen Z (25 Fragen · inkl. Schätzfragen)“:** Unter **„Fertige Quizze laden“** direkt per 1-Klick-Knopf verfügbar (`quizzes/allgemeinwissen-gen-z.json`). Enthält 25 abwechslungsreiche Fragen aus Digitales & KI, Popkultur, Gesellschaft, Wirtschaft, Wissenschaft, Geografie und Gaming – inklusive **5 Schätzfragen** am Slider.
+- **Fragetyp „Schätzfrage (Slider – Nächster gewinnt)“:** Schüler/innen stellen ihre Schätzung am **Slider** mit integrierter Skalenleiste (oder über die `−`/`+`-Feinjustier-Knöpfe) ein. Nach der Abgabe zeigt eine Skala den eigenen Tipp direkt neben der echten Lösung. **Nur wer am Ende am nächsten an der Lösung dran ist, bekommt den Punkt** (bei exaktem Gleichstand alle Nächsten). Die Wertung aktualisiert sich automatisch live, sobald weitere Personen schätzen. Auch im Editor („Eigene Frage schreiben“ → „Schätzfrage“), per JSON (`"t": "est"`) und per CSV (`SCHAETZEN`) nutzbar.
+- **Stimmige Typesafe-Animationen (`fx.js` & `quiz.css`):** Statt dunkler Cyber-Banner läuft im Login-Screen eine sanft animierte rosa **Bayer-8×8-Pixelwolke** im Lernraum-Stil. Im Quiz bleiben Kopf- und Punkteleiste beim Beantworten ruhig stehen, nur die neue Frage gleitet weich ein; richtige Antworten lösen kurzes **Pixel-Konfetti**, einen grünen `✓`-Marker und schwebende **`+1`/`+2 ★`-Punkte** an der Punkteleiste aus. Bei `prefers-reduced-motion: reduce` bleibt alles statisch.
 
-![Allgemeinwissen für Gen Z mit Schätzen- und FX-Tags in der Fragenliste](img/35-genz-fertig-liste.jpg)
+![Aufgeräumte Quizfrage im Typesafe-Stil ohne Cyber-Banner](img/36-fx-code-animation.jpg)
 
-![Algorithmische Code-Animation (CODE // MATRIX) über einer Quizfrage am Handy](img/36-fx-code-animation.jpg)
-
-![Schätzfrage mit Slider, Feinjustier-Knöpfen und live reagierendem Radar](img/37-schaetzfrage-slider.jpg)
+![Schätzfrage mit Slider, Feinjustier-Knöpfen und integrierter Skala](img/37-schaetzfrage-slider.jpg)
 
 ![Rückmeldung zur Schätzfrage mit Vergleichsskala (Dein Tipp vs. Lösung)](img/38-schaetzfrage-feedback.jpg)
 
-![Fertiges Quiz Allgemeinwissen ab 17 (20 Fragen) mit Schätzen- und FX-Tags](img/39-allgemeinwissen-17.jpg)
-
 ## Für die Technik (Wartung)
 
+- **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**
+  - Die deplatzierten dunklen `#14141D`-`.fx-card`-Banner sowie das `#ofx`-Dropdown im Editor und die `.fx-tag`-Badges wurden entfernt (`importFile` ignoriert Legacy-`"anim"`-Felder stillschweigend; `QuizFx.NAMES`/`html`/`mount` bleiben als leere Rückwärts-Stubs erhalten).
+  - **`fx.js` neu aufgebaut:** `QuizFx.cloud(canvas)` (rosa Bayer-8×8-Pixelwolke im `.qz-hero` des Login-Screens `viewStart`), `QuizFx.burst(el, opts)` (14 gerahmte Pixelquadrate in `position: fixed; overflow: hidden`) und `QuizFx.floatPts(el, text, opts)` (schwebendes `+1`/`+2 ★`-Badge unter der Rankbar). Alle drei respektieren `prefers-reduced-motion` und pausieren bei `document.hidden`.
+  - **Quiz-Choreografie (`quiz.js`, `quiz.css`):** `viewPlay → render()` nutzt `show(..., false, true)` (`still = true`), sodass Rankbar und Fortschrittsbalken nicht flackern; nur die neue Frage (`.q-stage.q-enter`) und Optionen gleiten sauber ein. Taktile Antwortkarten mit `is-pick`/`✓`/`✗`, `.term.is-ok`/`is-no`/`is-est`, integrierte `.est-ticks` unter dem Slider, `.is-ready` + `.qz-shake` beim Beitreten sowie gerahmter `Los!`-Countdown.
+  - **Cache-Version:** `--quiz-css: 26` (`quiz.css`), `CSS_NEED = "26"` (`quiz.js`), `?v=20261207b` (`index.html`).
 - **Lehrkraft-Hauptseite & Warteraum aufgeräumt (07.12.2026, kein SQL nötig):**
   - **Hauptseite (`#/lehrer`, `viewSetup` in `quiz.js`):** Die 5 Fragen-Quellen sind als zusammenhängende Box `.add-group` unter „Fragen hinzufügen“ gebündelt. `#demoQ` und `#demoN` liegen unter **Fertige Quizze laden → Beispiele zum Ausprobieren** (IDs unverändert), `#clearQ` steht kompakt als Text-Knopf in `.sec-bar` rechts neben der Fragenzahl (nur sichtbar bei vorhandenen Fragen), und `#gameDemo` („🐴 Warte-Spiel ausprobieren (Demo)“) liegt ruhig unten in `.quiet-foot` unter „Raum öffnen“.
   - **Warteraum (`#/raum/<code>`, Lobby in `viewRoom`):** Direkt sichtbar bleiben **Quiz starten**, **Beamer-Ansicht** und **💰 Goldrausch**; Zeitlimit (`#tlSel`), **🛡 Anti-Cheat**, **Aufholbonus**, **Namen ausblenden** und **♪ Musik** sowie die Kurz-Erklärungen stecken im klappbaren Bereich **Einstellungen** (`#dLobbyOpts`, Zustand `optsOpen` bleibt beim 2-s-Polling und Umschalten erhalten, Live-Statuszeile `.opt-meta` im Kopf). **🐴 Spiel ausprobieren** und **Raum löschen** liegen getrennt in `.quiet-foot`.
@@ -183,7 +184,7 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 - **Neu (06.12.2026): Startbild als Duell (kein SQL).** `drawSplash()` zeichnet die zwei KI-Bilder `assets/duell-a.jpg` (Fäuste) und `assets/duell-b.jpg` (Feuerball, Pixel-Art-Stil) im 3,6-Sekunden-Takt mit Überblenden, Zoom, Einschlag-Blitz und Funken; sind die Bilder nicht geladen, zeichnet `drawSplashPixel()` das alte Pixel-Startbild. Der Boss wirft jetzt Feuerbälle statt Hefte (gleiche Trefferfläche, nur anderes Aussehen). Bilder mit Erlaubnis von Herrn Brand aus seinem Foto erzeugt.
 - **Neu (05.12.2026): Startbild (Splash) im Spiel (kein SQL).** `drawSplash()` in `game.js` zeichnet im Zustand „ready“ auf 480 × 270 Pixeln (statt 240 × 135). Eigene 5×7-Pixelschrift `F57`, der Spielname steht in `GAME_NAME` und lässt sich dort ändern. Das Porträt ist ein Pixel-Raster in `FACE` (32 Spalten) mit Farben in `FACE_PAL`. Zwischenboss: `startBoss`/`updateBoss`/`hitBoss`/`drawBoss`, Gesichter über `FACE_FX`. Die Boss-Bilder liegen in `assets/brand-<happy|angry|surprised|sad>.png` (240 × 365, KI-Bild aus einem Foto von Herrn Brand, mit seiner Erlaubnis erstellt), das Porträt fürs Startbild in `assets/brand-portrait.jpg`. Fehlen die Bilder, zeichnet das Spiel ein Pixel-Porträt. Die Spiel-Canvas ist jetzt 960 × 540 (`S = 4`).
 
-- **Neu (04.12.2026): Zweites fertiges Allgemeinwissen-Quiz „Allgemeinwissen ab 17 (20 Fragen · Schätzfragen & FX)“ (kein SQL nötig).** Neue Quiz-Datei `quizzes/allgemeinwissen-17.json` (12 Mehrfachauswahl-, 2 Richtig/Falsch-, 2 Kurzantwort- und 4 asymmetrische Schätzfragen zu Alltag/Recht, Führerschein, Finanzen/Wohnen, Digitales/KI, Politik, Sport, Gaming und Wissenschaft – alle mit passenden `fx.js`-Animationen, ohne Überschneidung mit dem Gen-Z-Quiz); in `quiz.js` über `READY_QUIZZES` direkt unter **„Fertige Quizze laden“** per 1-Klick-Knopf verfügbar (`?v=20261204d`).
+- **Neu (04.12.2026): Zweites fertiges Allgemeinwissen-Quiz „Allgemeinwissen ab 17 (20 Fragen · inkl. Schätzfragen)“ (kein SQL nötig).** Neue Quiz-Datei `quizzes/allgemeinwissen-17.json` (12 Mehrfachauswahl-, 2 Richtig/Falsch-, 2 Kurzantwort- und 4 asymmetrische Schätzfragen zu Alltag/Recht, Führerschein, Finanzen/Wohnen, Digitales/KI, Politik, Sport, Gaming und Wissenschaft); in `quiz.js` über `READY_QUIZZES` direkt unter **„Fertige Quizze laden“** per 1-Klick-Knopf verfügbar (`?v=20261204d`).
 - **Neu (05.12.2026): Anti-Cheat ohne Fehlauslöser (kein SQL nötig).**
   - Abzug erst ab **3 s** Abwesenheit (vorher 1,2 s), Desktop-`blur` ebenfalls 3 s.
   - **Wake Lock:** Solange Fragen offen sind, hält `navigator.wakeLock` den Bildschirm an. Vorher sperrte sich das Handy beim Nachdenken von selbst, das zählte als Verlassen (häufigster Fehlauslöser).
@@ -203,7 +204,7 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 ![Rennen mit Rechenaufgaben am Beamer](img/18-zahl-lehrer-rennen.jpg)
 
 - **Neu in dieser Version: SQL muss einmal ausgeführt werden.** Die ganze Datei `supabase/quiz.sql` im Supabase-SQL-Editor ausführen (sie ist wiederholbar). Sie ergänzt Zeitlimit (`time_limit`, `started_at`, `quiz_set_time`) und die Schnelligkeit (`lt`) in den Abfragen. Ohne dieses SQL laufen Quiz und Spiel weiter, nur das Zeitlimit und die Schnelligkeit bei Gleichstand fehlen.
-- Dateien: `quiz.js` (Ansichten, Demo-Backend), `fx.js` (algorithmische Code-Animationen), `race.js` (Rennbahn), `ceremony.js` (Siegerehrung), `game.js` (Spiel), `quiz.css`.
+- Dateien: `quiz.js` (Ansichten, Demo-Backend), `fx.js` (Typesafe-Micro-FX: Pixelwolke, Konfetti, Punkte), `race.js` (Rennbahn), `ceremony.js` (Siegerehrung), `game.js` (Spiel), `quiz.css`.
 - Neue Screenshots für dieses Dokument entstehen mit Playwright im Demo-Modus (siehe `docs/LIVE-QUIZ.md`).
 
 > **Projektregel:** Zu jeder Änderung am Live-Quiz gehört, dass dieser Beipackzettel mit aktuellen Screenshots mitgepflegt wird.

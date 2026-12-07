@@ -9,7 +9,7 @@
   "use strict";
   const root = document.getElementById("qz");
   /* Selbstheilung bei altem Stylesheet aus dem Browser-Cache (GitHub Pages cached bis ~10 Min.) */
-  const CSS_NEED = "25";
+  const CSS_NEED = "26";
   if (getComputedStyle(document.documentElement).getPropertyValue("--quiz-css").trim() !== CSS_NEED) {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `quiz.css?fresh=${Date.now()}`; document.head.appendChild(l);
   }
@@ -325,10 +325,14 @@
   /* ── Start: beitreten ────────────────────────────────────────── */
   function viewStart(code) {
     const el = show(`
-      <header class="top"><span class="tag-box"><i class="sq"></i>Live-Quiz</span><a class="tag-box ink no-beamer" href="#/lehrer">Lehrkraft →</a></header>
-      ${window.QuizFx ? QuizFx.html("network", { label: "LIVE-QUIZ // NEURAL" }) : ""}
-      <h1 class="display">Quiz<br>starten.<small>Gib den Code von der Tafel ein und wähle einen Spitznamen.</small></h1>
-      <form class="win stack" id="join" style="margin-top:28px" autocomplete="off">
+      <div class="qz-hero">
+        <canvas class="qz-cloud" id="qzCloud" aria-hidden="true"></canvas>
+        <span class="qz-corner tl" aria-hidden="true"></span>
+        <span class="qz-corner tr" aria-hidden="true"></span>
+        <header class="top"><span class="tag-box"><i class="sq"></i>Live-Quiz</span><a class="tag-box ink no-beamer" href="#/lehrer">Lehrkraft →</a></header>
+        <h1 class="display">Quiz<br>starten.<small>Gib den Code von der Tafel ein und wähle einen Spitznamen.</small></h1>
+      </div>
+      <form class="win stack qz-join" id="join" style="margin-top:10px" autocomplete="off">
         <div class="bar"><span class="d"></span><span class="id">BEITRETEN</span></div>
         <div class="body" style="display:grid;gap:14px">
           <label class="field"><span>Raumcode (5 Ziffern)</span>
@@ -339,21 +343,28 @@
           <div id="err"></div>
         </div>
       </form>
-      <p class="hint">Es werden keine Namen und keine Konten gespeichert. Der Raum wird nach 24 Stunden gelöscht.</p>`);
-    if (window.QuizFx) stopFx = QuizFx.mount(el, { seed: 42 });
-    const f = el.querySelector("#join"), c = el.querySelector("#code"), n = el.querySelector("#nick");
-    c.addEventListener("input", () => { c.value = c.value.replace(/\D/g, "").slice(0, 5); });
+      <p class="hint qz-join-hint">Es werden keine Namen und keine Konten gespeichert. Der Raum wird nach 24 Stunden gelöscht.</p>`);
+    if (window.QuizFx && QuizFx.cloud) {
+      const stop = QuizFx.cloud(el.querySelector("#qzCloud"));
+      stopFx = { stop };
+    }
+    const f = el.querySelector("#join"), c = el.querySelector("#code"), n = el.querySelector("#nick"), err = el.querySelector("#err");
+    const syncCode = () => c.classList.toggle("is-ready", /^\d{5}$/.test(c.value));
+    const shakeForm = () => { f.classList.remove("qz-shake"); void f.offsetWidth; f.classList.add("qz-shake"); };
+    c.addEventListener("input", () => { c.value = c.value.replace(/\D/g, "").slice(0, 5); syncCode(); err.innerHTML = ""; });
+    n.addEventListener("input", () => { err.innerHTML = ""; });
+    syncCode();
     (code ? n : c).focus();
     f.addEventListener("submit", async (ev) => {
       ev.preventDefault();
-      const err = el.querySelector("#err"), btn = f.querySelector("button");
-      if (!/^\d{5}$/.test(c.value)) { err.innerHTML = `<p class="msg">Der Code hat 5 Ziffern.</p>`; return; }
+      const btn = f.querySelector("button");
+      if (!/^\d{5}$/.test(c.value)) { err.innerHTML = `<p class="msg">Der Code hat 5 Ziffern.</p>`; shakeForm(); return; }
       btn.disabled = true; err.innerHTML = "";
       try {
         const r = await rpc("quiz_join", { p_code: c.value, p_nick: n.value });
         store.set(`quiz.player.${c.value}`, { pid: r.pid, token: r.token, nick: r.nick, title: r.title, questions: r.questions, answers: {} });
         location.hash = `#/spiel/${c.value}`;
-      } catch (e) { err.innerHTML = `<p class="msg">${esc(errText(e))}</p>`; btn.disabled = false; }
+      } catch (e) { err.innerHTML = `<p class="msg">${esc(errText(e))}</p>`; shakeForm(); btn.disabled = false; }
     });
   }
 
@@ -364,6 +375,7 @@
     let state = { status: "open", questions: me.questions, answers: me.answers || {}, title: me.title, anticheat: true, pen: 0 };
     let cur = null;   // Frage, deren Rückmeldung gerade sichtbar ist
     let busy = false, note = "", pulseN = 0, cerShown = false, inCountdown = false, penAlert = false, lastPenAt = 0, blurT = 0, hideT = 0, hiddenAt = 0, hiddenPen = false;
+    let lastQIdx = -1, freshAns = false, lastPts = null, lastPos = null;
 
     const apply = (s) => {
       state.status = s.status; state.questions = s.questions; state.title = s.title; state.count = s.count;
@@ -381,8 +393,8 @@
     const total = () => state.questions.length;
     const answeredN = () => Object.keys(state.answers).length;
     const nextIdx = () => { for (let i = 0; i < total(); i++) if (!state.answers[i]) return i; return -1; };
-    const segs = (active) => `<div class="seg" aria-label="Fortschritt">${state.questions.map((_, i) => {
-      const x = state.answers[i]; return `<i class="${x ? (x.ok ? "ok" : "no") : (i === active ? "cur" : "")}"></i>`; }).join("")}</div>`;
+    const segs = (active, justIdx = -1) => `<div class="seg" aria-label="Fortschritt">${state.questions.map((_, i) => {
+      const x = state.answers[i]; return `<i class="${x ? (x.ok ? "ok" : "no") : (i === active ? "cur" : "")}${i === justIdx ? " seg-pop" : ""}"></i>`; }).join("")}</div>`;
     const head = `<header class="top"><span class="tag-box"><i class="sq"></i>${esc(me.nick)}</span><span class="q-count">Raum ${esc(code)}</span></header>`;
 
     /* Zeit, Platz und Punkte */
@@ -398,9 +410,20 @@
       const r = state.rank, tl = timeLeft();
       const pos = r && r.any ? `Platz <b>${r.pos}</b> von ${r.n}` : r ? `<span class="rk-none">Noch keine Punkte</span>` : `<span class="rk-none">Platz wird geladen …</span>`;
       const penTag = state.pen > 0 ? ` <span class="rk-pen" title="Abzug durch Anti-Cheat">−${state.pen}</span>` : "";
-      return `<div class="rankbar${penAlert ? " pen-hit" : ""}" id="rk"><span class="rk-pos">${pos}</span><span><b>${livePts()}</b> Punkte${penTag}</span>${tl == null ? "" : `<span class="rk-time${tl <= 30 ? " low" : ""}" id="rkT">⏱ ${fmtT(tl)}</span>`}</div>`;
+      return `<div class="rankbar${penAlert ? " pen-hit" : ""}" id="rk"><span class="rk-pos">${pos}</span><span class="rk-pts"><b>${livePts()}</b> Punkte${penTag}</span>${tl == null ? "" : `<span class="rk-time${tl <= 30 ? " low" : ""}" id="rkT">⏱ ${fmtT(tl)}</span>`}</div>`;
     }
-    const paintRank = () => { const el = root.querySelector("#rk"); if (el) el.outerHTML = rankHtml(); };
+    const paintRank = () => {
+      const el = root.querySelector("#rk");
+      if (!el) return;
+      const curPts = livePts(), curPos = state.rank && state.rank.any ? state.rank.pos : null;
+      el.outerHTML = rankHtml();
+      const rk = root.querySelector("#rk");
+      if (rk) {
+        if (lastPts != null && curPts > lastPts) { const b = rk.querySelector(".rk-pts b"); if (b) b.classList.add("rk-bump"); }
+        if (lastPos != null && curPos != null && curPos < lastPos) { const b = rk.querySelector(".rk-pos b"); if (b) b.classList.add("rk-bump"); }
+      }
+      lastPts = curPts; lastPos = curPos;
+    };
 
     /* Anti-Cheat: Verlassen von Tab/App im laufenden Quiz zieht 1 Punkt ab.
        Fehlauslöser auf Handys vermeiden:
@@ -524,23 +547,24 @@
       const idx = cur != null ? cur : nextIdx();
       if (idx === -1) return renderWait();
       const q = state.questions[idx], ans = state.answers[idx];
-      let body, estInit = 0.5;
+      const isNewQ = idx !== lastQIdx; lastQIdx = idx;
+      const justAns = freshAns && !!ans; freshAns = false;
+      let body;
       if (q.t === "text") {
-        body = `<form id="tf" autocomplete="off"><input class="input" id="tv" maxlength="120" placeholder="Deine Antwort" ${ans ? "disabled" : ""} value="${esc(ans ? ans.given : "")}">
+        body = `<form id="tf"${justAns && !ans.ok ? ` class="qz-shake"` : ""} autocomplete="off"><input class="input" id="tv" maxlength="120" placeholder="Deine Antwort" ${ans ? "disabled" : ""} value="${esc(ans ? ans.given : "")}">
           ${ans ? "" : `<button class="btn pink block" style="margin-top:12px" type="submit">Prüfen</button>`}</form>`;
       } else if (q.t === "num") {
-        body = `<form id="tf" class="numform" autocomplete="off"><div class="num-in"><input class="input" id="tv" inputmode="decimal" enterkeyhint="done" maxlength="30" placeholder="Zahl eingeben" aria-label="Deine Zahl${q.unit ? " in " + esc(q.unit) : ""}" ${ans ? "disabled" : ""} value="${esc(ans ? ans.given : "")}">${q.unit ? `<span class="num-unit">${esc(q.unit)}</span>` : ""}</div>
+        body = `<form id="tf" class="numform${justAns && !ans.ok ? " qz-shake" : ""}" autocomplete="off"><div class="num-in"><input class="input" id="tv" inputmode="decimal" enterkeyhint="done" maxlength="30" placeholder="Zahl eingeben" aria-label="Deine Zahl${q.unit ? " in " + esc(q.unit) : ""}" ${ans ? "disabled" : ""} value="${esc(ans ? ans.given : "")}">${q.unit ? `<span class="num-unit">${esc(q.unit)}</span>` : ""}</div>
           ${ans ? "" : `<p class="hint num-hint">Komma oder Punkt, z. B. 1.250,50</p><button class="btn pink block" style="margin-top:12px" type="submit">Prüfen</button>`}</form>`;
       } else if (q.t === "est") {
         const mn = Number(q.min), mx = Number(q.max), stp = estStep(mn, mx, q.step);
         const val = ans ? Number(ans.given) : mn;
-        estInit = ans && mx > mn ? Math.max(0, Math.min(1, (val - mn) / (mx - mn))) : 0;
         if (ans) {
           const sol = Number(ans.a);
           const pG = mx > mn ? Math.max(0, Math.min(100, ((val - mn) / (mx - mn)) * 100)) : 50;
           const pA = mx > mn ? Math.max(0, Math.min(100, ((sol - mn) / (mx - mn)) * 100)) : 50;
           const lo = Math.min(pG, pA), hi = Math.max(pG, pA);
-          body = `<div class="est-box est-done">
+          body = `<div class="est-box est-done${justAns ? " est-fresh" : ""}">
             <div class="est-res-nums">
               <div><span class="est-lbl">Dein Tipp</span><b class="est-v">${esc(estVal(val, q.unit))}</b></div>
               <div><span class="est-lbl">Lösung</span><b class="est-v ok">${esc(estVal(sol, q.unit))}</b></div>
@@ -560,6 +584,7 @@
               <button class="btn ghost est-nud" id="ePlus" type="button" aria-label="Größer">+</button>
             </div>
             <input class="est-range" id="eRange" type="range" min="${mn}" max="${mx}" step="${stp}" value="${mn}" style="--pct:0%" aria-label="Deine Schätzung">
+            <div class="est-ticks" aria-hidden="true">${Array.from({ length: 11 }, (_, k) => `<i${k % 5 === 0 ? ` class="maj"` : ""}></i>`).join("")}</div>
             <div class="est-scale"><span>${esc(estVal(mn, q.unit))}</span><span>${esc(estVal(mx, q.unit))}</span></div>
             <p class="hint est-rule">🎯 Erst Slider bewegen – wer am Ende am nächsten dran ist, bekommt den Punkt!</p>
             <button class="btn pink block" id="eSub" style="margin-top:10px" type="submit" disabled>Erst Slider bewegen</button>
@@ -567,9 +592,12 @@
         }
       } else {
         body = `<div class="options ${ans ? "locked" : ""}">${q.o.map((o, i) => {
-          let c = "";
-          if (ans) { if (i === Number(ans.a)) c = "right"; else if (i === Number(ans.given)) c = "wrong"; }
-          return `<button class="option ${c}" data-i="${i}"><span class="key">${"ABCD"[i]}</span><span>${esc(o)}</span></button>`;
+          let c = "", mark = "ABCD"[i];
+          if (ans) {
+            if (i === Number(ans.a)) { c = "right" + (justAns && ans.ok ? " just" : ""); mark = "✓"; }
+            else if (i === Number(ans.given)) { c = "wrong" + (justAns ? " just" : ""); mark = "✗"; }
+          }
+          return `<button class="option ${c}" data-i="${i}"><span class="key">${mark}</span><span>${esc(o)}</span></button>`;
         }).join("")}</div>`;
       }
       let fb = "";
@@ -577,31 +605,40 @@
         if (q.t === "est") {
           const diff = Math.abs(Number(ans.given) - Number(ans.a));
           const diffStr = diff === 0 ? "Volltreffer (0 Abweichung)!" : `Abweichung: ${estVal(+diff.toFixed(6), q.unit)}`;
-          fb = `<div class="term"><span class="ln ${ans.ok ? "ok" : "no"}">${ans.ok ? "🏆 Aktuell am nächsten dran!" : "🎯 Tipp gespeichert – jemand war schon näher dran."}</span>` +
+          fb = `<div class="term is-est"><span class="ln ${ans.ok ? "ok" : "no"}">${ans.ok ? "🏆 Aktuell am nächsten dran!" : "🎯 Tipp gespeichert – jemand war schon näher dran."}</span>` +
             `<span class="ln">${esc(diffStr)} · Nur wer am Ende am nächsten dran ist, behält den Punkt.</span>` +
             (ans.bonus ? `<span class="ln ok">★ Aufholbonus: doppelte Punkte!</span>` : "") +
             (ans.e ? `<span class="ln mut">${esc(ans.e)}</span>` : "") + `</div>
             <button class="btn block" id="next" style="margin-top:14px">${nextIdx() === -1 ? "Fertig" : "Weiter"}</button>`;
         } else {
-          fb = `<div class="term"><span class="ln ${ans.ok ? "ok" : "no"}">${ans.ok ? "✓ Richtig." : "✗ Leider falsch."}</span>` +
+          fb = `<div class="term ${ans.ok ? "is-ok" : "is-no"}"><span class="ln ${ans.ok ? "ok" : "no"}">${ans.ok ? "✓ Richtig." : "✗ Leider falsch."}</span>` +
             (ans.bonus ? `<span class="ln ok">★ Aufholbonus: doppelte Punkte!</span>` : "") +
             ((q.t === "text" || q.t === "num") && !ans.ok ? `<span class="ln">Richtig wäre: ${esc(solText(q, ans.a))}</span>` : "") +
             (ans.e ? `<span class="ln mut">${esc(ans.e)}</span>` : "") + `</div>
             <button class="btn block" id="next" style="margin-top:14px">${nextIdx() === -1 ? "Fertig" : "Weiter"}</button>`;
         }
       }
-      const fxMode = q.anim || (q.t === "est" ? "radar" : "");
-      const fxHtml = fxMode && window.QuizFx ? QuizFx.html(fxMode) : "";
-      const el = show(`${head}${rankHtml()}${segs(idx)}<div id="acSlot">${penBannerHtml()}</div>
-        ${fxHtml}
-        <div class="q-count" style="margin-top:14px">Frage ${idx + 1} von ${total()}${q.s ? ` · ${esc(q.s)}` : ""}</div>
-        <h2 class="q-text">${esc(q.q)}</h2>${body}${fb}${note ? `<p class="msg">${esc(note)}</p>` : ""}`);
+      const el = show(`${head}${rankHtml()}${segs(idx, justAns ? idx : -1)}<div id="acSlot">${penBannerHtml()}</div>
+        <div class="q-stage${isNewQ ? " q-enter" : ""}">
+          <div class="q-count" style="margin-top:14px">Frage ${idx + 1} von ${total()}${q.s ? ` · ${esc(q.s)}` : ""}</div>
+          <h2 class="q-text">${esc(q.q)}</h2>${body}${fb}${note ? `<p class="msg">${esc(note)}</p>` : ""}
+        </div>`, false, true);
       note = "";
-      if (fxHtml && window.QuizFx) {
-        stopFx = QuizFx.mount(el, { seed: idx * 37 + 11, val: estInit });
-        if (ans) stopFx.pulse(ans.ok);
+      if (justAns) {
+        if (ans.ok && window.QuizFx) {
+          const target = el.querySelector(".option.right, .est-box, #tf, .term");
+          if (target && QuizFx.burst) QuizFx.burst(target, { bonus: !!ans.bonus });
+          const ptsEl = el.querySelector("#rk .rk-pts");
+          if (ptsEl && QuizFx.floatPts) QuizFx.floatPts(ptsEl, ans.bonus ? "+2 ★" : "+1", { bonus: !!ans.bonus });
+        }
+        if (ans.ok) {
+          const b = el.querySelector("#rk .rk-pts b");
+          if (b) b.classList.add("rk-bump");
+        }
       }
-      el.querySelectorAll(".option").forEach((b) => { b.onclick = () => send(idx, Number(b.dataset.i)); });
+      lastPts = livePts();
+      if (state.rank && state.rank.any) lastPos = state.rank.pos;
+      el.querySelectorAll(".option").forEach((b) => { b.onclick = () => { if (busy) return; b.classList.add("is-pick"); send(idx, Number(b.dataset.i)); }; });
       const ef = el.querySelector("#ef");
       if (ef && !ans) {
         const rng = ef.querySelector("#eRange"), out = ef.querySelector("#eOut"), sub = ef.querySelector("#eSub");
@@ -617,8 +654,8 @@
           }
           const v = Number(rng.value), pct = mx > mn ? Math.max(0, Math.min(1, (v - mn) / (mx - mn))) : 0.5;
           out.textContent = estVal(v, q.unit);
+          out.classList.remove("est-tick"); void out.offsetWidth; out.classList.add("est-tick");
           rng.style.setProperty("--pct", `${(pct * 100).toFixed(2)}%`);
-          if (stopFx) stopFx.setValue(pct);
         };
         rng.oninput = sync;
         rng.onchange = sync;
@@ -630,7 +667,7 @@
       if (tf && !ans) {
         tf.onsubmit = (ev) => {
           ev.preventDefault(); const v = el.querySelector("#tv").value.trim(); if (!v) return;
-          if (q.t === "num" && !numCands(v).length) { const h = el.querySelector(".num-hint"); h.textContent = "Bitte nur eine Zahl eingeben, z. B. 12,5 oder 1.250,50."; h.classList.add("bad"); return; }
+          if (q.t === "num" && !numCands(v).length) { const h = el.querySelector(".num-hint"); h.textContent = "Bitte nur eine Zahl eingeben, z. B. 12,5 oder 1.250,50."; h.classList.add("bad"); tf.classList.remove("qz-shake"); void tf.offsetWidth; tf.classList.add("qz-shake"); return; }
           send(idx, v);
         };
         el.querySelector("#tv").focus();
@@ -643,7 +680,7 @@
       try {
         const r = await rpc("quiz_answer", { p_code: code, p_pid: me.pid, p_token: me.token, p_q: idx, p_given: given });
         state.answers[idx] = { q: idx, ok: r.ok, given, a: r.a, e: r.e, bonus: !!r.bonus };
-        cur = idx;
+        cur = idx; freshAns = true;
       } catch (e) {
         if (isGone(e)) { busy = false; gone(); return; }
         if (String(e.message) === "CLOSED") state.status = "closed";
@@ -684,7 +721,7 @@
       inCountdown = true;
       let k = 3;
       const tick = () => {
-        show(`<div class="countdown" aria-live="assertive"><span>${k > 0 ? k : "Los!"}</span></div>`);
+        show(`<div class="countdown" aria-live="assertive"><span class="cd-num${k === 0 ? " go" : ""}">${k > 0 ? k : "Los!"}</span><p class="cd-sub">${k > 0 ? "Mach dich bereit …" : "Viel Erfolg!"}</p></div>`);
         if (k-- < 0) { inCountdown = false; render(); return; }
         setTimeout(tick, k < 0 ? 600 : 800);
       };
@@ -1084,8 +1121,8 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
   }
 
   const READY_QUIZZES = [
-    { id: "ready17", file: "quizzes/allgemeinwissen-17.json", label: "Allgemeinwissen ab 17 (20 Fragen · Schätzfragen & FX)" },
-    { id: "readyGenZ", file: "quizzes/allgemeinwissen-gen-z.json", label: "Allgemeinwissen für Gen Z (25 Fragen · Schätzfragen & FX)" },
+    { id: "ready17", file: "quizzes/allgemeinwissen-17.json", label: "Allgemeinwissen ab 17 (20 Fragen · inkl. Schätzfragen)" },
+    { id: "readyGenZ", file: "quizzes/allgemeinwissen-gen-z.json", label: "Allgemeinwissen für Gen Z (25 Fragen · inkl. Schätzfragen)" },
     { id: "readySimplePast", file: "quizzes/simple-past.json", label: "Simple Past – Englisch A2–B1 (15 Fragen)" },
     { id: "ready", file: "quizzes/sechseck-sozialpolitik.json", label: "Sechseck und Sozialpolitik (36 Fragen)" }
   ];
@@ -1123,7 +1160,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     const chosen = el.querySelector("#chosen");
     function paint() {
       el.querySelector("#cnt").textContent = `${draft.qs.length} von max. ${MAX_Q}`;
-      chosen.innerHTML = draft.qs.length ? draft.qs.map((q, i) => `<li><span class="n">${i + 1}</span><span class="t"><span class="tag">${q.t === "text" ? "Text" : q.t === "num" ? "Zahl" : q.t === "est" ? "Schätzen" : q.o.length === 2 ? "R/F" : "MC"}</span>${q.anim ? `<span class="tag fx-tag">FX</span>` : ""}${esc(q.q)}${q.t === "num" ? ` <span class="hint">= ${esc(numText(q.a, q.unit))} · ${esc(tolText(q))}</span>` : q.t === "est" ? ` <span class="hint">${esc(estVal(q.min, q.unit))}–${esc(estVal(q.max, q.unit))} · Lösung: ${esc(estVal(q.a, q.unit))}</span>` : ""}</span><button data-x="${i}" aria-label="Frage entfernen">×</button></li>`).join("")
+      chosen.innerHTML = draft.qs.length ? draft.qs.map((q, i) => `<li><span class="n">${i + 1}</span><span class="t"><span class="tag">${q.t === "text" ? "Text" : q.t === "num" ? "Zahl" : q.t === "est" ? "Schätzen" : q.o.length === 2 ? "R/F" : "MC"}</span>${esc(q.q)}${q.t === "num" ? ` <span class="hint">= ${esc(numText(q.a, q.unit))} · ${esc(tolText(q))}</span>` : q.t === "est" ? ` <span class="hint">${esc(estVal(q.min, q.unit))}–${esc(estVal(q.max, q.unit))} · Lösung: ${esc(estVal(q.a, q.unit))}</span>` : ""}</span><button data-x="${i}" aria-label="Frage entfernen">×</button></li>`).join("")
         : `<li class="empty" style="display:block">Noch keine Fragen. Wähle unten eine Quelle aus.</li>`;
       const cq = el.querySelector("#clearQ"); if (cq) cq.style.display = draft.qs.length ? "" : "none";
       chosen.querySelectorAll("[data-x]").forEach((b) => { b.onclick = () => { draft.qs.splice(Number(b.dataset.x), 1); save(); paint(); }; });
@@ -1240,11 +1277,9 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
 
     /* Eigene Frage */
     const own = el.querySelector("#ownBox");
-    const fxOpts = window.QuizFx ? `<option value="">Keine (bei Schätzfrage: Radar)</option>` + Object.entries(QuizFx.NAMES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("") : `<option value="">Keine</option>`;
     own.innerHTML = `<label class="field"><span>Art</span><select class="input" id="ot"><option value="mc">Mehrfachauswahl (4 Antworten)</option><option value="tf">Richtig oder falsch</option><option value="text">Kurzantwort</option><option value="num">Zahl (Rechenaufgabe)</option><option value="est">Schätzfrage (Slider – Nächster gewinnt)</option></select></label>
       <label class="field"><span>Frage</span><textarea class="input" id="oq" maxlength="250"></textarea></label>
       <div id="oo"></div>
-      <label class="field"><span>Algorithmische Animation (optional)</span><select class="input" id="ofx">${fxOpts}</select></label>
       <label class="field"><span>Erklärung (optional, sieht man nach der Antwort)</span><input class="input" id="oe" maxlength="200" style="font:500 15px/1 var(--grot)"></label>
       <div id="oerr"></div><button class="btn pink block" id="oadd" type="button">Hinzufügen</button>`;
     const ot = own.querySelector("#ot"), oo = own.querySelector("#oo");
@@ -1279,13 +1314,11 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     own.querySelector("#oadd").onclick = () => {
       const err = own.querySelector("#oerr"); err.innerHTML = "";
       const q = own.querySelector("#oq").value.trim(), e = own.querySelector("#oe").value.trim(), t = ot.value;
-      const anim = own.querySelector("#ofx").value;
-      const meta = anim ? { anim } : {};
       const fail = (m) => { err.innerHTML = `<p class="msg">${m}</p>`; };
       if (q.length < 3) return fail("Schreibe eine Frage.");
       let item;
       if (t === "est") {
-        const it = mkEst(q, own.querySelector("#ea").value, own.querySelector("#emin").value, own.querySelector("#emax").value, own.querySelector("#estp").value.trim(), own.querySelector("#eu").value, e, meta);
+        const it = mkEst(q, own.querySelector("#ea").value, own.querySelector("#emin").value, own.querySelector("#emax").value, own.querySelector("#estp").value.trim(), own.querySelector("#eu").value, e);
         if (!Number.isFinite(it.a)) return fail("Trage die richtige Zahl (Lösung) ein.");
         if (!Number.isFinite(it.min) || !Number.isFinite(it.max) || it.max <= it.min) return fail("Trage Minimum und Maximum ein (Maximum muss größer als Minimum sein).");
         item = it;
@@ -1293,20 +1326,20 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
         const it = numItem();
         if (!Number.isFinite(it.a)) return fail("Trage die richtige Zahl ein, z. B. 1250,50.");
         if (!Number.isFinite(it.d)) return fail("Die Abweichung muss eine Zahl sein, z. B. 0,01.");
-        item = { ...it, q, e, ...meta };
+        item = { ...it, q, e };
       } else if (t === "text") {
         const a = own.querySelector("#ta").value.split("|").map((x) => x.trim()).filter(Boolean);
         if (!a.length) return fail("Trage die richtige Antwort ein.");
-        item = { t: "text", q, a, e, ...meta };
+        item = { t: "text", q, a, e };
       } else if (t === "tf") {
-        item = { t: "mc", q, o: ["Richtig", "Falsch"], a: Number(own.querySelector("input[name=ok]:checked").value), e, ...meta };
+        item = { t: "mc", q, o: ["Richtig", "Falsch"], a: Number(own.querySelector("input[name=ok]:checked").value), e };
       } else {
         const o = [...own.querySelectorAll("[data-o]")].map((i) => i.value.trim());
         if (o.some((x) => !x)) return fail("Fülle alle vier Antworten aus.");
-        item = { t: "mc", q, o, a: Number(own.querySelector("input[name=ok]:checked").value), e, ...meta };
+        item = { t: "mc", q, o, a: Number(own.querySelector("input[name=ok]:checked").value), e };
       }
       add([item]);
-      own.querySelector("#oq").value = ""; own.querySelector("#oe").value = ""; own.querySelector("#ofx").value = ""; ownOpts();
+      own.querySelector("#oq").value = ""; own.querySelector("#oe").value = ""; ownOpts();
     };
 
     el.querySelector("#go").onclick = async function () {
