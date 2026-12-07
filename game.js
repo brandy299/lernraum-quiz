@@ -480,7 +480,7 @@
        stürzt dann herab: 3× auf den Kopf springen. Gesichter: happy, angry, surprised, sad. ── */
     const BW = 48, BH = 72;   /* Boss-Größe in Spielpixeln (Bild 2:3) */
     const startBoss = () => {
-      const hpMax = 3 + Math.min(1, Math.floor((lvl - 2) / 4));      /* Level 2 und 4: 3 Leben, ab Level 6: 4 */
+      const hpMax = 3 + Math.min(2, Math.floor((lvl - 2) / 2));      /* Level 2: 3 Leben, Level 4: 4, ab Level 6: 5 */
       boss = { x: W + 30, y: 18, hp: hpMax, hpMax, sc: 1, dir: -1, legs: 0, st: "enter", tt: 0, face: "happy", faceT: 0, inv: 0, throwT: 1.3, throws: 0, low: true };
       things = things.filter((o) => o.k === "coin" || o.k === "heart" || o.k === "pu" || o.x > W + 4);
       showBanner("ZWISCHENBOSS: HERR BRAND", 2.4, "#FF6EC7");
@@ -489,7 +489,7 @@
     function updateBoss(dt) {
       const b = boss; b.tt += dt; b.inv = Math.max(0, b.inv - dt);
       if (b.faceT > 0) { b.faceT -= dt; if (b.faceT <= 0 && b.st !== "dead") b.face = "happy"; }
-      const rage = b.hp <= Math.ceil(b.hpMax / 2);                              /* zweite Phase: etwas schneller */
+      const rage = b.hp <= Math.ceil(b.hpMax / 2), dif = Math.max(0, lvl / 2 - 1);   /* Schwierigkeit steigt mit dem Level: Level 2 = 0, 4 = 1, 6 = 2 … */
       const small = b.st === "land" || b.st === "walk" || b.st === "flee";
       b.sc += ((small ? .5 : 1) - b.sc) * Math.min(1, dt * 5);                 /* am Boden läuft er klein herum: leicht draufzuspringen */
       const floorY = () => GROUND + 2 - BH * b.sc;
@@ -501,16 +501,19 @@
         if (b.throwT <= 0) {
           b.throws++; bossFace("angry", .7);
           b.low = Math.random() < .5 ? !b.low : b.low;                            /* nicht immer abwechselnd: mitdenken! */
-          things.push({ k: "heft", x: b.x + 2, y: b.low ? GROUND - 9 : GROUND - 31, w: 11, h: 8, v: 50 + lvl * 3 });
-          b.throwT = Math.max(.95, 1.5 - lvl * .07) * (rage ? .85 : 1);
-          if (b.throws >= 2) { b.st = "land"; b.tt = 0; b.throwT = 1; }
+          const fire = (low, d) => things.push({ k: "heft", x: b.x + 2 + (d || 0) * 70, y: low ? GROUND - 9 : GROUND - 31, w: 11, h: 8, v: 50 + lvl * 3 + (rage ? 10 : 0) });
+          fire(b.low);
+          if (dif >= 2 && b.throws % 2 === 0) fire(!b.low, 1);                    /* ab Level 6: Doppelwurf unten + oben */
+          b.throwT = Math.max(.65, 1.5 - lvl * .09) * (rage ? .85 : 1);
+          if (b.throws >= 2 + Math.min(3, Math.floor(dif))) { b.st = "land"; b.tt = 0; b.throwT = 1.2; }
         }
       } else if (b.st === "land") {                                              /* Phase 2: Boss springt hinunter auf den Boden */
         to(W - 58, floorY(), 5);
         if (b.tt > .8) { b.st = "walk"; b.tt = 0; b.dir = -1; b.legs = 0; bossFace("happy", 1.2); }
       } else if (b.st === "walk") {                                              /* läuft zum Pferd und zurück: einfach draufspringen! */
         b.y = floorY() - Math.abs(Math.sin(t * 9)) * 2;
-        b.x += b.dir * (rage ? 40 : 30) * dt;
+        b.x += b.dir * Math.min(70, 30 + dif * 6 + (rage ? 10 : 0)) * dt;
+        if (dif >= 2 && b.dir < 0) { b.throwT -= dt; if (b.throwT <= 0 && b.x > HORSE_X + 60) { things.push({ k: "heft", x: b.x + 2, y: GROUND - 9, w: 11, h: 8, v: 50 + lvl * 3 }); b.throwT = Math.max(1.3, 2.6 - dif * .2); } }   /* ab Level 6: wirft beim Laufen noch flache Feuerbälle */
         if (b.dir < 0 && b.x <= HORSE_X + 4) { b.dir = 1; b.legs++; }
         if (b.dir > 0 && b.x >= W - 58) { b.x = W - 58; b.dir = -1; b.legs++; }
         if (b.legs >= 3) { b.st = "rise"; b.tt = 0; }
