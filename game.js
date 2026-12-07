@@ -480,8 +480,8 @@
        stürzt dann herab: 3× auf den Kopf springen. Gesichter: happy, angry, surprised, sad. ── */
     const BW = 48, BH = 72;   /* Boss-Größe in Spielpixeln (Bild 2:3) */
     const startBoss = () => {
-      const hpMax = 3 + Math.min(2, Math.floor((lvl - 2) / 2));      /* Level 2: 3 Leben, Level 4: 4, ab Level 6: 5 */
-      boss = { x: W + 30, y: 18, hp: hpMax, hpMax, volley: 0, st: "enter", tt: 0, face: "happy", faceT: 0, inv: 0, throwT: 1.3, throws: 0, low: true };
+      const hpMax = 3 + Math.min(1, Math.floor((lvl - 2) / 4));      /* Level 2 und 4: 3 Leben, ab Level 6: 4 */
+      boss = { x: W + 30, y: 18, hp: hpMax, hpMax, sc: 1, dir: -1, legs: 0, st: "enter", tt: 0, face: "happy", faceT: 0, inv: 0, throwT: 1.3, throws: 0, low: true };
       things = things.filter((o) => o.k === "coin" || o.k === "heart" || o.k === "pu" || o.x > W + 4);
       showBanner("ZWISCHENBOSS: HERR BRAND", 2.4, "#FF6EC7");
     };
@@ -489,27 +489,35 @@
     function updateBoss(dt) {
       const b = boss; b.tt += dt; b.inv = Math.max(0, b.inv - dt);
       if (b.faceT > 0) { b.faceT -= dt; if (b.faceT <= 0 && b.st !== "dead") b.face = "happy"; }
+      const rage = b.hp <= Math.ceil(b.hpMax / 2);                              /* zweite Phase: etwas schneller */
+      const small = b.st === "land" || b.st === "walk" || b.st === "flee";
+      b.sc += ((small ? .5 : 1) - b.sc) * Math.min(1, dt * 5);                 /* am Boden läuft er klein herum: leicht draufzuspringen */
+      const floorY = () => GROUND + 2 - BH * b.sc;
       const to = (tx, ty, k) => { b.x += (tx - b.x) * Math.min(1, dt * k); b.y += (ty - b.y) * Math.min(1, dt * k); };
       if (b.st === "enter") { to(W - 58, 6, 2.4); if (b.tt > 1.6) { b.st = "hover"; b.tt = 0; } }
       else if (b.st === "hover") {
         to(W - 58, 4 + Math.sin(t * 2.2) * 5, 4);
         b.throwT -= dt;
         if (b.throwT <= 0) {
-          const rage = b.hp <= Math.ceil(b.hpMax / 2);                       /* zweite Phase: schneller, Doppelwürfe */
-          const fire = (low, delay) => things.push({ k: "heft", x: b.x + 2 + (delay || 0) * 70, y: low ? GROUND - 9 : GROUND - 31, w: 11, h: 8, v: 62 + lvl * 5 + (rage ? 18 : 0) });
           b.throws++; bossFace("angry", .7);
-          b.low = Math.random() < .5 ? !b.low : b.low;                       /* nicht immer abwechselnd: mitdenken! */
-          fire(b.low);
-          if (rage && b.throws % 2 === 0) fire(!b.low, 1);                   /* Doppelwurf: unten + oben kurz hintereinander */
-          b.throwT = Math.max(.7, 1.35 - lvl * .08) * (rage ? .78 : 1);
-          if (b.throws % (rage ? 2 : 3) === 0) { b.st = "swoop"; b.tt = 0; }
+          b.low = Math.random() < .5 ? !b.low : b.low;                            /* nicht immer abwechselnd: mitdenken! */
+          things.push({ k: "heft", x: b.x + 2, y: b.low ? GROUND - 9 : GROUND - 31, w: 11, h: 8, v: 50 + lvl * 3 });
+          b.throwT = Math.max(.95, 1.5 - lvl * .07) * (rage ? .85 : 1);
+          if (b.throws >= 2) { b.st = "land"; b.tt = 0; b.throwT = 1; }
         }
-      } else if (b.st === "swoop") {
-        to(HORSE_X - 4, GROUND - 30 - BH, 2.6);
-        if (b.tt > .9) { b.st = "low"; b.tt = 0; bossFace("surprised", .4); things.push({ k: "spring", x: HORSE_X + 26 + speed * .45, w: 12, boss: true }); }
-      }
-      else if (b.st === "low") { to(HORSE_X - 4, GROUND - 30 - BH + Math.sin(t * 6) * 2, 6); if (b.tt > (b.hp <= Math.ceil(b.hpMax / 2) ? 1.7 : 2.1)) { b.st = "rise"; b.tt = 0; } }
-      else if (b.st === "rise") { to(W - 58, 6, 3); if (b.tt > 1.1) { b.st = "hover"; b.tt = 0; b.throwT = .8; } }
+      } else if (b.st === "land") {                                              /* Phase 2: Boss springt hinunter auf den Boden */
+        to(W - 58, floorY(), 5);
+        if (b.tt > .8) { b.st = "walk"; b.tt = 0; b.dir = -1; b.legs = 0; bossFace("happy", 1.2); }
+      } else if (b.st === "walk") {                                              /* läuft zum Pferd und zurück: einfach draufspringen! */
+        b.y = floorY() - Math.abs(Math.sin(t * 9)) * 2;
+        b.x += b.dir * (rage ? 40 : 30) * dt;
+        if (b.dir < 0 && b.x <= HORSE_X + 4) { b.dir = 1; b.legs++; }
+        if (b.dir > 0 && b.x >= W - 58) { b.x = W - 58; b.dir = -1; b.legs++; }
+        if (b.legs >= 3) { b.st = "rise"; b.tt = 0; }
+      } else if (b.st === "flee") {                                              /* getroffen: rennt weg und kommt wieder hoch */
+        b.y = floorY(); b.x += 95 * dt;
+        if (b.x >= W - 58) { b.x = W - 58; b.st = "rise"; b.tt = 0; }
+      } else if (b.st === "rise") { to(W - 58, 6, 3); if (b.tt > 1.1) { b.st = "hover"; b.tt = 0; b.throwT = 1; b.throws = 0; } }
       else if (b.st === "dead") { b.y += 90 * dt * Math.min(3, b.tt * 2); b.x += 30 * dt; if (b.tt > 1.6) { boss = null; nextAt = 40; } }
     }
     function hitBoss(gainMult) {
@@ -523,7 +531,7 @@
         for (let i = 0; i < 40; i++) conf.push({ x: rnd(20, W - 20), y: rnd(-20, 10), vx: rnd(-22, 22), vy: rnd(20, 62), c: ["#FFD84D", "#F386A1", "#5CE0A8", "#8EC5FF"][i % 4], l: 1.8 });
         things = things.filter((o) => o.k !== "heft");
       } else {
-        bossFace("surprised", .9); b.st = "rise"; b.tt = 0;
+        bossFace("surprised", .9); b.st = b.st === "walk" ? "flee" : "rise"; b.tt = 0;
         const gain = 50 * gainMult; bonusPts += gain; pops.push({ x: b.x, y: b.y - 6, l: .9, s: `+${gain}`, c: "#FFD84D" });
       }
     }
@@ -974,10 +982,10 @@
         }
         if (boss) {
           /* Kopf = Trefferzone von oben (Sprungfeder nutzen!), Körper = Schaden, von unten durchfliegen ist erlaubt */
-          const b = boss, yt = b.y + 3, yb = b.y + BH - 6;
-          if (b.st !== "dead" && b.x + BW / 2 + 12 > hx0 && b.x + BW / 2 - 12 < hx1 && b.inv <= 0 && vy > 0 && prevBot <= yt + 10 && hyBot > yt) {
+          const b = boss, bw = BW * b.sc, bh = BH * b.sc, yt = b.y + 3 * b.sc, yb = b.y + bh - 6 * b.sc, hz = b.sc < 1 ? 17 : 12, sl = b.sc < 1 ? 26 : 10;
+          if (b.st !== "dead" && b.x + bw / 2 + hz > hx0 && b.x + bw / 2 - hz < hx1 && b.inv <= 0 && vy > 0 && prevBot <= yt + sl && hyBot > yt) {
             hitBoss(ptMult); vy = isJumpDown() ? -250 : -200; holding = isJumpDown(); holdT = 0; onGround = false; riding = null; slamming = false; airJumped = false;
-          } else if (b.st !== "dead" && b.x + BW - 8 > hx0 && b.x + 8 < hx1 && hyBot > yt + 12 && hyTop < yb) {
+          } else if (b.st !== "dead" && b.x + bw - 8 * b.sc > hx0 && b.x + 8 * b.sc < hx1 && hyBot > yt + 12 * b.sc && hyTop < yb) {
             if (fx.star > 0 && b.inv <= 0) hitBoss(ptMult);
             else if (vy >= 0 && b.inv <= 0 && invuln <= 0) { const tmp = {}; hurt(tmp); bossFace("happy", 1); }
           }
@@ -1283,14 +1291,14 @@
       const b = boss, blink = b.inv > 0 && Math.floor(t * 16) % 2 === 0;
       const x = Math.round(b.x), y = Math.round(b.y);
       /* Schwebe-Plattform (Pult) unter dem Kopf */
-      if (b.st !== "dead") px(`rgba(0,229,255,${(.25 + .2 * Math.sin(t * 9)).toFixed(2)})`, x + 10, y + BH + 1, BW - 20, 2);
+      if (b.st !== "dead") px(`rgba(0,229,255,${(.25 + .2 * Math.sin(t * 9)).toFixed(2)})`, x + 10 * b.sc, y + BH * b.sc + 1, (BW - 20) * b.sc, 2);
       if (!blink) {
         const img = BOSS_HI[b.face];
         ctx.save(); ctx.imageSmoothingEnabled = true;
         if (img && img.complete && img.naturalWidth) {
-          ctx.drawImage(img, b.x, b.y, BW, BH);
+          ctx.drawImage(img, b.x, b.y, BW * b.sc, BH * b.sc);
           /* Kopf größer (Comic-Proportionen), damit man Herrn Brand erkennt: Kopf rund ausgeschnitten und vergrößert */
-          const k = BW / img.naturalWidth, Z = 2.3, cw = 62, ch = 66, ew = cw * k * Z, eh = ch * k * Z, ecx = b.x + 119 * k, ecy = b.y + 8;
+          const k = BW * b.sc / img.naturalWidth, Z = 2.3, cw = 62, ch = 66, ew = cw * k * Z, eh = ch * k * Z, ecx = b.x + 119 * k, ecy = b.y + 8 * b.sc;
           ctx.beginPath(); ctx.ellipse(ecx, ecy, ew * .5, eh * .5, 0, 0, Math.PI * 2); ctx.clip();
           ctx.drawImage(img, 88, 0, cw, ch, ecx - ew / 2, ecy - eh / 2, ew, eh);
         }

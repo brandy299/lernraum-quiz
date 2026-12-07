@@ -105,11 +105,17 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
 
 ![Startbild HYPERHUF: Feuerball](img/44-spiel-splash-feuerball.jpg)
 
-**Neu: Zwischenboss „Herr Brand“ als Cyber-Herkules.** In jedem zweiten Level (2, 4, 6 …) kommt vor der Zielflagge der Zwischenboss: Herr Brand in Cyber-Rüstung auf einer Schwebescheibe. Er wirft Feuerbälle: Liegt einer unten, springst du drüber, fliegt er in Kopfhöhe, rutschst du drunter durch. Nach ein paar Würfen schwebt er tief über die Strecke und vor dir taucht eine **Sprungfeder** auf: Damit fliegst du hoch und landest **auf seinem Kopf**. Je nach Level braucht es drei bis fünf Treffer (in der zweiten Phase wird er schneller und wirft Doppelwürfe), dann ist er besiegt (+200 Punkte, Konfetti), dann kommt die Zielflagge. Sein Kopf ist bewusst groß (Comic-Proportionen), damit man ihn sofort erkennt. Er hat vier Gesichter: freundlich, streng (beim Werfen), überrascht (bei einem Treffer) und besiegt. Oben zeigt eine kleine Leiste seine drei Leben.
+**Neu: Zwischenboss „Herr Brand“ als Cyber-Herkules, in zwei Kampfphasen.** In jedem zweiten Level (2, 4, 6 …) kommt vor der Zielflagge der Zwischenboss. Sein Kopf ist bewusst groß, damit man ihn sofort erkennt.
 
-![Die vier Gesichter des Bosses](img/43-boss-gesichter.jpg)
+**Phase 1: Feuerbälle.** Er schwebt oben und wirft zwei Feuerbälle (unten oder in Kopfhöhe, zufällig). Liegt einer unten, springst du drüber, fliegt er in Kopfhöhe, rutschst du drunter durch.
 
-![Zwischenboss Herr Brand](img/42-spiel-zwischenboss.jpg)
+**Phase 2: Herr Brand am Boden.** Danach springt er hinunter, wird klein und **läuft zu deinem Pferd und wieder zurück**. Jetzt kannst du ihn mit einem ganz normalen Sprung **von oben auf den Kopf springen**. Ein Treffer genügt pro Runde, dann rennt er weg und schwebt wieder nach oben. Nicht draufspringen und ihn berühren kostet ein Herz.
+
+Der Boss hat 3 Leben (ab Level 6: 4). Hat er nur noch die Hälfte, läuft er etwas schneller. Pro Treffer +50 Punkte, beim Sieg +200 und Konfetti, dann kommt die Zielflagge. Er hat vier Gesichter: freundlich, streng (beim Werfen), überrascht (bei einem Treffer) und besiegt. Oben zeigt eine kleine Leiste seine Leben.
+
+![Zwischenboss Herr Brand: Phase 1](img/42-spiel-zwischenboss.jpg)
+
+![Zwischenboss Herr Brand: Phase 2, läuft am Boden](img/45-spiel-boss-laeuft.jpg)
 
 ![Hürdenritt 2.0 mit Arcade-Steuerung](img/27-spiel-v2-steuerung.jpg) ![Aktiver ⚡ Boost 2× Punkte](img/28-spiel-v2-boost.jpg)
 
@@ -179,6 +185,7 @@ Der Knopf **🏆 Siegerehrung** (wird rosa, sobald alle fertig sind, die Zeit ab
   - **Hauptseite (`#/lehrer`, `viewSetup` in `quiz.js`):** Die 5 Fragen-Quellen sind als zusammenhängende Box `.add-group` unter „Fragen hinzufügen“ gebündelt. `#demoQ` und `#demoN` liegen unter **Fertige Quizze laden → Beispiele zum Ausprobieren** (IDs unverändert), `#clearQ` steht kompakt als Text-Knopf in `.sec-bar` rechts neben der Fragenzahl (nur sichtbar bei vorhandenen Fragen), und `#gameDemo` („🐴 Warte-Spiel ausprobieren (Demo)“) liegt ruhig unten in `.quiet-foot` unter „Raum öffnen“.
   - **Warteraum (`#/raum/<code>`, Lobby in `viewRoom`):** Direkt sichtbar bleiben **Quiz starten**, **Beamer-Ansicht** und **💰 Goldrausch**; Zeitlimit (`#tlSel`), **🛡 Anti-Cheat**, **Aufholbonus**, **Namen ausblenden** und **♪ Musik** sowie die Kurz-Erklärungen stecken im klappbaren Bereich **Einstellungen** (`#dLobbyOpts`, Zustand `optsOpen` bleibt beim 2-s-Polling und Umschalten erhalten, Live-Statuszeile `.opt-meta` im Kopf). **🐴 Spiel ausprobieren** und **Raum löschen** liegen getrennt in `.quiet-foot`.
   - **Cache-Version:** `--quiz-css: 25` (`quiz.css`), `CSS_NEED = "25"` (`quiz.js`), `?v=20261207a` (`index.html`). Playwright-Skripte in `docs/tools/` (`anticheat-test.js`, `beipackzettel-screenshots.js`, `spiel-screenshots.js`) entsprechend aktualisiert.
+- **Bosskampf in Phasen (07.12.2026, kein SQL):** Zustände in `updateBoss`: enter → hover (2 Feuerbälle, `v = 50 + 3·Level`) → land → walk (Boss auf Skalierung `b.sc` 0,5, läuft zum Pferd und zurück, 3 Strecken) → bei Treffer flee, sonst rise → wieder hover. Der Stampf-Treffer am Boden ist großzügig (`sl = 26`, Kopfzone ±17), damit schon ein kurzer Hüpfer reicht. Leben: 3, ab Level 6: 4. Sprungfeder und Doppelwürfe aus dem vorherigen Stand entfallen. Test: Playwright-Bot springt ihn mit drei Hüpfern aus.
 - **Bosskampf knackiger (06.12.2026, kein SQL):** `startBoss`/`updateBoss` in `game.js`. Leben des Bosses je nach Level (Level 2: 3, Level 4: 4, ab Level 6: 5), Feuerbälle schneller (`v` wächst mit dem Level), die Höhe wechselt nicht mehr nur abwechselnd, sondern zufällig. In der zweiten Phase (Boss hat noch die Hälfte der Leben oder weniger) wirft er schneller, jeder zweite Wurf ist ein Doppelwurf (unten und oben kurz hintereinander), die Sprungfeder erscheint schon nach zwei Würfen und der Boss bleibt kürzer unten.
 - **Boss-Kopf (06.12.2026):** `drawBoss()` zeichnet über dem Körperbild einen rund ausgeschnittenen, 2,3-fach vergrößerten Kopf (Ausschnitt x 88, y 0, 62 × 66 im Quellbild). Die Trefferflächen sind unverändert.
 - **Neu (06.12.2026): Startbild als Duell (kein SQL).** `drawSplash()` zeichnet die zwei KI-Bilder `assets/duell-a.jpg` (Fäuste) und `assets/duell-b.jpg` (Feuerball, Pixel-Art-Stil) im 3,6-Sekunden-Takt mit Überblenden, Zoom, Einschlag-Blitz und Funken; sind die Bilder nicht geladen, zeichnet `drawSplashPixel()` das alte Pixel-Startbild. Der Boss wirft jetzt Feuerbälle statt Hefte (gleiche Trefferfläche, nur anderes Aussehen). Bilder mit Erlaubnis von Herrn Brand aus seinem Foto erzeugt.
