@@ -140,7 +140,7 @@
     switch (name) {
       case "quiz_create": {
         if (!a.p_questions.length || a.p_questions.length > MAX_Q) throw new Error("BAD_QUESTIONS");
-        let code; do { code = String(10000 + Math.floor(Math.random() * 90000)); } while (db.rooms[code]);
+        let code; do { code = a.p_probe ? "0" + String(1000 + Math.floor(Math.random() * 9000)) : String(10000 + Math.floor(Math.random() * 90000)); } while (db.rooms[code]);
         db.rooms[code] = { code, secret: a.p_secret, title: (a.p_title || "Quiz").slice(0, 80), questions: a.p_questions, status: "open", bonus: false, anticheat: true, tl: null, started: null, created: new Date().toISOString() };
         save(); return code;
       }
@@ -254,7 +254,9 @@
     }
     throw new Error("OFFLINE");
   }
-  const rpc = (name, args, opts) => (LIVE ? rpcLive(name, args, opts) : Promise.resolve().then(() => rpcDemo(name, args)));
+  /* Probelauf: Räume mit Code 0xxxx laufen immer lokal (wie Demo), auch wenn der Server verbunden ist. Echte Codes beginnen nie mit 0. */
+  const isProbe = (code) => /^0\d{4}$/.test(String(code || ""));
+  const rpc = (name, args, opts) => (LIVE && !(args && (args.p_probe || isProbe(args.p_code))) ? rpcLive(name, args, opts) : Promise.resolve().then(() => rpcDemo(name, args)));
 
   /* ── Router ──────────────────────────────────────────────────── */
   let stopTimer = null, onLeave = null, stopFx = null;
@@ -1155,6 +1157,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
         <button class="btn pink block" id="go">Raum öffnen</button>
         <div class="quiet-foot">
           <button class="txt-btn" id="gameDemo" type="button">🐴 Warte-Spiel ausprobieren (Demo)</button>
+          <button class="txt-btn" id="probe" type="button" title="Testraum nur auf diesem Gerät: 8 Test-Pferde treten bei und antworten von selbst. Nichts wird an den Server gesendet.">🏇 Probelauf mit Test-Pferden</button>
         </div>
       </div>`);
     const chosen = el.querySelector("#chosen");
@@ -1168,6 +1171,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     paint();
     el.querySelector("#clearQ").onclick = () => { if (draft.qs.length && confirm(`Alle ${draft.qs.length} Fragen löschen und neu anfangen?`)) { draft.qs = []; draft.title = ""; el.querySelector("#title").value = ""; save(); paint(); } };
     el.querySelector("#gameDemo").onclick = openGameDemo;
+    el.querySelector("#probe").onclick = () => startProbe(draft.qs.length ? draft.qs : DEMO_QS, draft.qs.length ? draft.title.trim() || "Quiz" : DEMO_TITLE);
     el.querySelector("#title").oninput = (e) => { draft.title = e.target.value; save(); };
     const add = (qs) => { const room = MAX_Q - draft.qs.length; draft.qs.push(...qs.slice(0, room)); save(); paint(); };
 
@@ -1363,7 +1367,8 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
   async function viewRoom(code) {
     const secret = store.get(`quiz.teacher.${code}`);
     if (!secret) { show(`<header class="top"><a class="tag-box" href="#/lehrer">← Neues Quiz</a></header><p class="msg">Dieser Raum wurde auf einem anderen Gerät angelegt. Öffne ihn dort, oder lege ein neues Quiz an.</p>`); return; }
-    let st = null, stAt = 0, timeUpSeen = false, hide = store.get("quiz.hideNames", false), view = store.get("quiz.view", "race"), detail = store.get("quiz.detail", false), sortBy = store.get("quiz.sort", "join"), beamer = false, rushUntil = 0, optsOpen = false;
+    let st = null, stAt = 0, timeUpSeen = false, hide = store.get("quiz.hideNames", false), view = store.get("quiz.view", "race"), detail = store.get("quiz.detail", false), sortBy = store.get("quiz.sort", "join"), beamer = false, rushUntil = 0, optsOpen = false, qsOff = store.get("quiz.beamerQs", false);
+    const probe = isProbe(code);
     const qrSvg = () => {
       if (typeof qrcode !== "function") return "";
       const q = qrcode(0, "M"); q.addData(joinUrl(code)); q.make(); return q.createSvgTag({ cellSize: 8, margin: 1, scalable: true });
@@ -1427,8 +1432,9 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       const keep = document.scrollingElement.scrollTop;
       const oldRace = root.querySelector("#race");
       show(`
+        ${probe ? `<p class="demo no-beamer">PROBELAUF · Nur auf diesem Gerät mit Test-Pferden. Handys können hier nicht beitreten, nichts wird gespeichert.</p>` : ""}
         <header class="top no-beamer"><a class="tag-box" href="#/lehrer">← Neues Quiz</a><span class="tag-box ink">${closed ? "Beendet" : lobby ? "Warteraum" : leftNow() === 0 ? "Zeit abgelaufen" : "Läuft"}${!lobby && !closed && leftNow() ? ` · <span class="tag-time" id="tcount">⏱ ${fmtT(leftNow())}</span>` : ""}</span></header>
-        <div class="win"><div class="bar"><span class="d"></span><span class="id">${esc(st.title)}</span><span class="r beamer-only" ><button id="bOff" style="color:var(--paper)">✕ Beamer aus</button></span></div>
+        <div class="win"><div class="bar"><span class="d"></span><span class="id">${esc(st.title)}</span><span class="r beamer-only" >${lobby ? "" : `<button id="bQs" style="color:var(--paper);margin-right:14px">${qsOff ? "Fragen zeigen" : "Fragen ausblenden"}</button>`}<button id="bOff" style="color:var(--paper)">✕ Beamer aus</button></span></div>
           <div class="body join-grid"><div><p class="kick">Raumcode · ${esc(baseUrl().replace(/^https?:\/\//, ""))}</p><p class="code-big">${code}</p>
           ${closed ? `<p class="sub">Quiz beendet. Neue Teilnehmer können nicht mehr beitreten.</p>` : lobby ? `<p class="sub">Warteraum: Das Quiz beginnt erst, wenn du auf „Quiz starten“ tippst.</p>` : `<p class="sub">Schüler/innen scannen den QR-Code oder geben den Code auf der Quiz-Seite ein.</p>`}</div>
           <button type="button" class="qr qr-btn" id="bQr" aria-label="QR-Code vergrößern" title="Tippen zum Vergrößern">${qrSvg()}<span class="qr-zoom no-beamer">⤢ vergrößern</span></button></div></div>
@@ -1482,8 +1488,8 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
           <div class="bd"><div class="seg">${p.r.map((x) => `<i class="${x === true ? "ok" : x === false ? "no" : ""}"></i>`).join("")}</div>
           <div class="sc"><span>${p.ok} richtig${p.pen ? ` · <b class="pen-num">−${p.pen}</b>` : ""}</span><span>${p.done}/${n}</span></div></div></div>`).join("")}</div>`
           : `<p class="empty">Noch niemand im Raum. Zeige den Code oder den QR-Code.</p>`}
-        <h3 class="section-head">Fragen im Überblick</h3>
-        <ol class="qbars" style="list-style:none">${qstat.map((s, i) => `<li><b class="q-count">${i + 1}</b><div>${esc(s.q.q)}<div class="bar2"><i style="width:${s.pc ?? 0}%"></i></div></div><span class="pc">${s.pc === null ? "–" : s.pc + "%"}</span></li>`).join("")}</ol>`}`, true, true);
+        ${beamer && qsOff ? "" : `<h3 class="section-head">Fragen im Überblick</h3>
+        <ol class="qbars" style="list-style:none">${qstat.map((s, i) => `<li><b class="q-count">${i + 1}</b><div>${esc(s.q.q)}<div class="bar2"><i style="width:${s.pc ?? 0}%"></i></div></div><span class="pc">${s.pc === null ? "–" : s.pc + "%"}</span></li>`).join("")}</ol>`}`}`, true, true);
       if (view === "race") root.firstElementChild.classList.add("is-race");
       const slot = root.querySelector("#raceSlot");
       if (slot) {
@@ -1510,6 +1516,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       root.querySelectorAll('a[href="#/lehrer"]').forEach((a) => { a.onclick = () => { store.del("quiz.draft"); }; });
       if ($("#bCsv")) $("#bCsv").onclick = () => exportCsv(st, ps, code);
       if ($("#bOff")) $("#bOff").onclick = () => setBeamer(false);
+      if ($("#bQs")) $("#bQs").onclick = () => { qsOff = !qsOff; store.set("quiz.beamerQs", qsOff); paint(); };
       if ($("#bEnd")) $("#bEnd").onclick = async () => { if (confirm("Quiz für alle beenden? Danach kann niemand mehr antworten.")) { await rpc("quiz_set_status", { p_code: code, p_secret: secret, p_status: "closed" }); pull(); } };
       if ($("#bOpen")) $("#bOpen").onclick = async () => { await rpc("quiz_set_status", { p_code: code, p_secret: secret, p_status: "open" }); pull(); };
       if ($("#bDel")) $("#bDel").onclick = async () => { if (confirm("Raum und alle Antworten löschen?")) { await rpc("quiz_delete_room", { p_code: code, p_secret: secret }); store.del(`quiz.teacher.${code}`); location.hash = "#/lehrer"; } };
@@ -1524,12 +1531,54 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     try { await pull(); }
     catch (e) { show(`<header class="top"><a class="tag-box" href="#/lehrer">← Neues Quiz</a></header><p class="msg">${esc(errText(e))}</p>`); return; }
     every(POLL_T, pull);
+    const stopBots = probe ? runBots(code) : () => {};
     const tt = setInterval(() => {
       const l = leftNow(), t = root.querySelector("#tcount");
       if (t && l != null) t.textContent = `⏱ ${fmtT(l)}`;
       if (l === 0 && !timeUpSeen) { timeUpSeen = true; repaint(); }
     }, 1000);
-    const sp = stopTimer; stopTimer = () => { sp(); clearInterval(tt); };
+    const sp = stopTimer; stopTimer = () => { sp(); clearInterval(tt); stopBots(); };
+  }
+
+  /* ── Probelauf: Testraum mit Test-Pferden, nur in diesem Browser ── */
+  const BOT_NAMES = ["Blitz", "Komet", "Luna", "Tiger", "Pixel", "Sturm", "Keks", "Nova"];
+  async function startProbe(qs, title) {
+    const db = demoDB();
+    Object.keys(db.rooms).filter(isProbe).forEach((c) => { delete db.rooms[c]; });
+    const keep = new Set(db.players.filter((p) => !isProbe(p.code)).map((p) => p.id));
+    db.answers = db.answers.filter((x) => keep.has(x.pid)); db.players = db.players.filter((p) => keep.has(p.id));
+    store.set(DEMO_KEY, db);
+    const secret = rid(16);
+    const code = await rpc("quiz_create", { p_probe: true, p_pin: "demo", p_title: `Probelauf: ${title}`.slice(0, 80), p_questions: structuredClone(qs), p_secret: secret });
+    await rpc("quiz_set_status", { p_code: code, p_secret: secret, p_status: "lobby" });
+    for (const nick of BOT_NAMES) await rpc("quiz_join", { p_code: code, p_nick: nick });
+    store.set(`quiz.teacher.${code}`, secret);
+    location.hash = `#/raum/${code}`;
+  }
+  /* Test-Pferde antworten von selbst: jedes mit eigenem Tempo (alle 4–14 s) und eigener Trefferquote (50–90 %) */
+  function runBots(code) {
+    const plan = {};
+    const answerFor = (q, ok) => {
+      if (q.t === "est") return ok ? q.a : Number(q.min) + Math.random() * (Number(q.max) - Number(q.min));
+      if (q.t === "num") return ok ? String(q.a) : String(Number(q.a) * 2 + 7);
+      if (q.t === "text") return ok ? q.a[0] : "–";
+      return ok ? q.a : (Number(q.a) + 1 + Math.floor(Math.random() * (q.o.length - 1))) % q.o.length;
+    };
+    const t = setInterval(() => {
+      const db = demoDB(), r = db.rooms[code];
+      if (!r || r.status !== "open") return;
+      const now = Date.now();
+      db.players.filter((p) => p.code === code).forEach((p, k) => {
+        const b = plan[p.id] || (plan[p.id] = { gap: 4000 + ((k * 1300) % 10000), hit: 0.5 + ((k * 0.13) % 0.4), next: now + 1500 + Math.random() * 4000 });
+        if (now < b.next) return;
+        b.next = now + b.gap * (0.6 + Math.random() * 0.8);
+        const done = db.answers.filter((x) => x.pid === p.id).length;
+        if (done >= r.questions.length) return;
+        const q = r.questions[done];
+        try { rpcDemo("quiz_answer", { p_code: code, p_pid: p.id, p_token: p.token, p_q: done, p_given: answerFor(q, Math.random() < b.hit) }); } catch { /* Zeit um o. Ä. */ }
+      });
+    }, 500);
+    return () => clearInterval(t);
   }
 
   route();
