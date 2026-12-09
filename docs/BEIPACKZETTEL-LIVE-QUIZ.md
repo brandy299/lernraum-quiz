@@ -237,7 +237,7 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 
 ## Langsamere Siegerehrung, Abgeschlagene bleiben im Rennen (neu, 09.12.2026)
 
-- **Siegerehrung mit mehr Spannung:** Platz 3, Platz 2, der Trommelwirbel und der Sieger kommen jetzt mit langen Pausen. Bis zum Sieger dauert es etwa 17 Sekunden statt 6, und die Plätze schweben langsamer ein. Ein Tipp auf die Ehrung zeigt sofort alles.
+- **Siegerehrung mit mehr Spannung:** Platz 3 und Platz 2 stehen jeweils 5 Sekunden allein auf dem Podest. Danach kommen wie vorher der kurze Trommelwirbel und der Sieger, insgesamt nach etwa 13 Sekunden. Die Plätze schweben langsamer ein. Ein Tipp auf die Ehrung zeigt sofort alles.
 - **Abgeschlagene bleiben dran, auch ohne richtige Antworten:** Wer weit hinten liegt, wird mit der Zeit von selbst schneller und läuft bis auf etwa ein Fünftel seines Abstands an die Spitze heran. Vorher war es die Hälfte. Je weiter zurück, desto schneller geht das. Wer mehr echte Punkte hat, bleibt trotzdem vorn. Die Wertung bleibt echt.
 
 ## Für die Technik (Wartung)

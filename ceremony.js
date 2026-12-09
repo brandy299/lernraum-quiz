@@ -95,9 +95,9 @@
       timers.splice(0).forEach(clearTimeout); reset();
       let t = 1500;   /* bewusst langsam: Spannung aufbauen (Platz 3 → 2 → Trommelwirbel → Sieger) */
       if (frames[2]) { at(t, () => { drum.textContent = "Platz 3 …"; show(2); }); t += 5000; }
-      if (frames[1]) { at(t, () => { drum.textContent = "Platz 2 …"; show(1); }); t += 5500; }
+      if (frames[1]) { at(t, () => { drum.textContent = "Platz 2 …"; show(1); }); t += 5000; }
       at(t, () => { drum.textContent = "Und der Sieger ist …"; cer.classList.add("drum"); });
-      t += 4500;
+      t += 1900;
       at(t, () => {
         cer.classList.remove("drum"); cer.classList.add("final");
         show(0); if (frames[0]) frames[0].classList.add("champ");
