@@ -204,6 +204,14 @@ Die Pferde gleiten weich an und laufen aus, statt zu rucken. Die Beine galoppier
 
 ![Probelauf in der Beamer-Ansicht](img/47-probelauf-beamer.jpg)
 
+## Heimliches Aufholen auf der Rennbahn (neu, 09.12.2026)
+
+Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
+- Auf der Bahn bekommt jedes Pferd hinter der Spitze 30 % seines Abstands zur Spitze als Punkte dazu, gerundet. Beispiel: Spitze 10 Punkte, ein Pferd mit 4 Punkten zeigt 6 Pkt.
+- Hintere Pferde traben zwischen zwei Antworten etwas weiter und bekommen bei einer richtigen Antwort einen kräftigeren Schub.
+- Die Reihenfolge bleibt fair: Wer mehr echte Punkte hat, zeigt nie weniger Punkte. Niemand erreicht die Spitze, ohne wirklich gleichauf zu sein.
+- Nur Anzeige: Plätze, Siegerehrung, Export und Einzelantworten zeigen weiter die echten Werte.
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**
