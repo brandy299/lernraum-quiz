@@ -235,6 +235,11 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 - **Automatische Siegerehrung:** Sobald 5 Pferde im Ziel sind, also alle Fragen beantwortet haben, öffnet sich nach ein paar Sekunden die Siegerehrung. Sind weniger als 5 im Raum, startet sie, wenn alle fertig sind. Das passiert nur einmal je Raum. Schließt du sie, öffnet sie sich nicht erneut. Über den Knopf **Siegerehrung** kannst du sie jederzeit wieder aufrufen. Das Quiz läuft im Hintergrund weiter.
 - **Zieleinlauf:** Kommt ein Pferd ins Ziel, steigt es auf. Ein Goldstreifen läuft über seine Bahn, dazu gibt es Feuerwerk und Konfetti, und die Tribüne jubelt. Ein Stempel zeigt „🏁 1. im Ziel“, „2. im Ziel“ usw. Platz 1 bis 3 sind gold, silber und bronze. Der Stempel bleibt stehen.
 
+## Langsamere Siegerehrung, Abgeschlagene bleiben im Rennen (neu, 09.12.2026)
+
+- **Siegerehrung mit mehr Spannung:** Platz 3, Platz 2, der Trommelwirbel und der Sieger kommen jetzt mit langen Pausen. Bis zum Sieger dauert es etwa 17 Sekunden statt 6, und die Plätze schweben langsamer ein. Ein Tipp auf die Ehrung zeigt sofort alles.
+- **Abgeschlagene bleiben dran, auch ohne richtige Antworten:** Wer weit hinten liegt, wird mit der Zeit von selbst schneller und läuft bis auf etwa ein Fünftel seines Abstands an die Spitze heran. Vorher war es die Hälfte. Je weiter zurück, desto schneller geht das. Wer mehr echte Punkte hat, bleibt trotzdem vorn. Die Wertung bleibt echt.
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**

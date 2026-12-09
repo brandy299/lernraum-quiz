@@ -133,11 +133,12 @@
 
   /* Fließende Bewegung mit Bahnpunkten (nur Anzeige, Wertung und Plätze bleiben echt: Punkte + Zeit).
      Jedes Pferd hat einen Bahnwert vis (in Fragen-Schritten), der NIE kleiner wird, also läuft kein Pferd zurück.
-     - Stetig: vis nähert sich mit der Zeit s + CREEP + CATCH · (Abstand zur Spitze); je weiter hinten, desto mehr Zug.
+     - Stetig, auch ohne richtige Antworten: vis nähert sich mit der Zeit s + CREEP + f · (Abstand zur Spitze).
+       f wächst mit dem Abstand von CATCH bis CATCH_MAX, und weit hinten ist der Zug auch schneller (kürzeres τ).
      - Schub: eine richtige Antwort gibt 1 Schritt, hinten bis zu 1 + BOOST Schritte (je nach Abstand), aber nie über die obige Grenze.
      - Fair: wer mehr echte Punkte hat, liegt immer mindestens GAP vor allen mit weniger Punkten.
      Die Feder in tick() macht daraus weiche Bewegung. Der Zustand liegt außerhalb der Bahn (M), weil die Bahn neu gebaut wird. */
-  const SPRING = 1.4, LAG_SPRING = 2.2, CATCH = 0.5, CREEP = 0.6, BOOST = 2, DRIFT_TAU = 15000, GAP = 0.3;
+  const SPRING = 1.4, LAG_SPRING = 2.2, CATCH = 0.5, CATCH_MAX = 0.82, CREEP = 0.6, BOOST = 2, DRIFT_TAU = 15000, GAP = 0.3;
   const M = {};
   const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null, calm = () => !!(RM && RM.matches);
   function goalOf(m) {
@@ -153,9 +154,10 @@
       const m = M[p.id] || (M[p.id] = { vis: Math.max(0, s), r: s, n, x: n ? Math.max(0, Math.min(1, s / n)) : 0, dAt: now });
       if (!o.closed) {
         const dS = s - m.r;
-        const ceil = s + CREEP + CATCH * Math.max(0, lead - s);   /* höchstens so weit, sonst läge am Ende das ganze Feld im Ziel */
+        const gap = Math.max(0, lead - s), far = Math.min(1, gap / Math.max(3, lead * 0.4));   /* 0 = dicht dran, 1 = weit abgeschlagen */
+        const ceil = s + CREEP + (CATCH + (CATCH_MAX - CATCH) * far) * gap;   /* höchstens so weit, sonst läge am Ende das ganze Feld im Ziel */
         if (dS > 0) m.vis = Math.max(m.vis, Math.min(m.vis + dS * (1 + BOOST * Math.min(1, Math.max(0, (lead - s) / Math.max(4, lead)))), ceil));
-        if (m.vis < ceil) m.vis += (ceil - m.vis) * (1 - Math.exp(-Math.min(15000, now - m.dAt) / DRIFT_TAU));
+        if (m.vis < ceil) m.vis += (ceil - m.vis) * (1 - Math.exp(-Math.min(15000, now - m.dAt) / (DRIFT_TAU * (1 - 0.55 * far))));
         m.vis = Math.max(m.vis, s);
       }
       m.dAt = now; m.r = s; m.n = n; m.still = !!o.closed; m.lag = s < lead; m.done = n > 0 && p.done === n;   /* alle Fragen beantwortet = im Ziel */
