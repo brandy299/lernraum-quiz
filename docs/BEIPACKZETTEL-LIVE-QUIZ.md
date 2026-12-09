@@ -212,6 +212,18 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 - Die Reihenfolge bleibt fair: Wer mehr echte Punkte hat, zeigt nie weniger Punkte. Niemand erreicht die Spitze, ohne wirklich gleichauf zu sein.
 - Nur Anzeige: Plätze, Siegerehrung, Export und Einzelantworten zeigen weiter die echten Werte.
 
+## Rennbahn-Show: Kommentator, Schlussspurt, Fotofinish (neu, 09.12.2026)
+
+- **Kommentator:** Unter der Tribüne läuft eine Zeile wie bei einem Sportreporter, z. B. „Kopf-an-Kopf-Rennen um die Spitze!“ oder „Das Feld rückt eng zusammen!“. Die Sätze entstehen nur aus Plätzen und Abständen, nie aus richtig/falsch einzelner Personen. Sie wechseln alle 7 Sekunden.
+- **Schlussspurt:** Hat die Spitze 80 % der Fragen geschafft oder läuft die letzte Minute, wird die Zeile rot, das Publikum jubelt durchgehend und die Zielflagge weht. Mit Musik kommt ein leiser Herzschlag dazu.
+- **Fotofinish:** Liegen Platz 1 und 2 beim ersten Pferd im Ziel oder bei „Quiz beenden“ höchstens einen Punkt auseinander, gibt es einen Blitz, kurze Zeitlupe und eine Karte „📸 FOTOFINISH“.
+- **Windschatten:** Läuft ein Pferd dicht hinter einem anderen, zeigen Windlinien, dass es mitzieht (höchstens zwei zugleich).
+- **Platz gewonnen:** Die Bahn leuchtet kurz gelb auf und die Platzzahl hüpft.
+- **Mehr Tiefe:** Wimpelkette über der Tribüne, die Zuschauer wandern leicht mit dem Feld mit, eine Markierung „½“ zeigt die Hälfte der Strecke.
+- **Pferde mit Charakter:** Startnummer auf der Satteldecke, Satteldecken in verschiedenen Farben. Im Ziel schüttelt das Pferd die Mähne.
+
+![Schlussspurt in der Beamer-Ansicht](img/48-rennbahn-schlussspurt.jpg)
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**

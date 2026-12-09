@@ -9,7 +9,7 @@
   "use strict";
   const root = document.getElementById("qz");
   /* Selbstheilung bei altem Stylesheet aus dem Browser-Cache (GitHub Pages cached bis ~10 Min.) */
-  const CSS_NEED = "28";
+  const CSS_NEED = "29";
   if (getComputedStyle(document.documentElement).getPropertyValue("--quiz-css").trim() !== CSS_NEED) {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `quiz.css?fresh=${Date.now()}`; document.head.appendChild(l);
   }
@@ -1404,7 +1404,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       hide ? "Anonym" : "",
       window.QuizMusic && window.QuizMusic.on ? "Musik an" : ""
     ].filter(Boolean).join(" · ");
-    const raceOpts = () => ({ hide, beamer, detail, bonus: !!st.bonus, anticheat: !!st.anticheat, closed: st.status === "closed" });
+    const raceOpts = () => ({ hide, beamer, detail, bonus: !!st.bonus, anticheat: !!st.anticheat, closed: st.status === "closed", left: leftNow() });
     const raceSig = (ps, n) => QuizRace.sig(ps, n, raceOpts());
     function raceHtml(ps, n) { return QuizRace.html(ps, n, raceOpts()); }
     function raceUpdate(ps, n) { QuizRace.update(root.querySelector("#race"), ps, n, raceOpts()); }

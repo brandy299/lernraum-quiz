@@ -75,9 +75,25 @@
     return true;
   }
 
+  /* Schlussspurt: leiser, gleichmäßiger Herzschlag unter der Musik */
+  let pulseT = null;
+  function thump() {
+    const t0 = ctx.currentTime + .02, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(90, t0); o.frequency.exponentialRampToValueAtTime(42, t0 + .16);
+    g.gain.setValueAtTime(.0005, t0); g.gain.linearRampToValueAtTime(.32, t0 + .012); g.gain.exponentialRampToValueAtTime(.0005, t0 + .3);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + .32);
+  }
+  function finale(on) {
+    if (on && running && !pulseT) {
+      let k = 0;
+      const beat = () => { if (!running) { pulseT = null; return; } thump(); pulseT = setTimeout(beat, k++ % 2 ? 560 : 240); };
+      beat();
+    } else if (!on && pulseT) { clearTimeout(pulseT); pulseT = null; }
+  }
+
   function stop() {
     if (!running) return;
-    running = false;
+    running = false; finale(false);
     timers.forEach(clearTimeout); timers = [];
     try {
       master.gain.cancelScheduledValues(ctx.currentTime);
@@ -88,5 +104,5 @@
     setTimeout(() => { vs.forEach((o) => { try { o.stop(); } catch { /* schon beendet */ } }); try { ctx.suspend(); } catch { /* ignorieren */ } }, 1800);
   }
 
-  window.QuizMusic = { start, stop, toggle() { return running ? (stop(), false) : start(); }, get on() { return running; } };
+  window.QuizMusic = { start, stop, finale, toggle() { return running ? (stop(), false) : start(); }, get on() { return running; } };
 })();

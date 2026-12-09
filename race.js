@@ -22,7 +22,7 @@
   const PAL = {
     B: ["currentColor"], S: ["currentColor", MIX("currentColor", 72, "#000")], F: ["currentColor", MIX("currentColor", 50, "#000")],
     L: ["currentColor", MIX("currentColor", 78, "#fff")], D: ["#2e1b0e"], M: ["#e0bf94"], W: ["#fff"], E: ["#111"],
-    K: ["#f2c9a0"], G: ["#fff"], T: ["#222"], J: ["var(--jc)"], H: ["var(--jc)", MIX("var(--jc)", 70, "#000")]
+    K: ["#f2c9a0"], G: ["var(--sc, #fff)"], T: ["#222"], J: ["var(--jc)"], H: ["var(--jc)", MIX("var(--jc)", 70, "#000")]
   };
   function rects(rows) {
     let out = "";
@@ -63,6 +63,7 @@
   </defs></svg>`;
 
   const HORSE = ["#8B5A2B", "#F386A1", "#E9E9E6", "#555555", "#D9A21B", "#C1354F", "#3B82C4", "#0A8F57", "#9B5DE5", "#FF8C42"];
+  const SADDLE = ["#fff", "#FFD84D", "#C1354F", "#3B82C4", "#5CE0A8", "#9B5DE5", "#FF8C42", "#F386A1"];
   const JOCKEY = ["#C1354F", "#3B82C4", "#FFD84D", "#0A8F57", "#9B5DE5", "#FF8C42", "#F386A1", "#1E1E1E", "#E9E9E6", "#4DD0E1"];
 
   const stp = (p) => (p.ok || 0) + (p.bn || 0) - (p.pen || 0);   /* Schritte = richtige Antworten + Aufholbonus − Anti-Cheat-Abzüge */
@@ -73,20 +74,22 @@
     const fan = (i, back) => `<span class="fan${back ? " back" : ""}" style="--c:${SHIRT[(i * 5 + (back ? 3 : 0)) % SHIRT.length]};--hr:${HAIR[(i * 7 + 2) % HAIR.length]};--sk:${SKIN[(i * 3 + (back ? 1 : 0)) % SKIN.length]};--d:${((i * 37) % 10) / 10}s"><svg viewBox="0 0 11 9"><use class="fa" href="#fan-a"/><use class="fb" href="#fan-b"/></svg></span>`;
     const crowd = `<div class="row back">${Array.from({ length: 12 }, (_, i) => fan(i + 20, true)).join("")}</div><div class="row">${Array.from({ length: 12 }, (_, i) => fan(i, false)).join("")}</div>`;
     const lanes = ps.map((p) => `
-      <div class="lane${o.me && String(o.me) === String(p.id) ? " me" : ""}" data-id="${esc(p.id)}" style="--c:${HORSE[p.i % HORSE.length]};--jc:${JOCKEY[(p.i + 3) % JOCKEY.length]}">
+      <div class="lane${o.me && String(o.me) === String(p.id) ? " me" : ""}" data-id="${esc(p.id)}" style="--c:${HORSE[p.i % HORSE.length]};--jc:${JOCKEY[(p.i + 3) % JOCKEY.length]};--sc:${SADDLE[(p.i * 3 + 1) % SADDLE.length]}">
         <div class="plate"><b>${p.i + 1}</b><span>${esc(o.hide ? `SuS ${p.i + 1}` : p.nick)}</span><em class="streak"></em></div>
         <div class="dirt"><div class="gate"></div>
-          <div class="goal"></div><div class="dots">${Array.from({ length: n }, () => "<i></i>").join("")}</div>
+          <div class="mid" aria-hidden="true"></div><div class="goal"></div><div class="dots">${Array.from({ length: n }, () => "<i></i>").join("")}</div>
           <div class="runner" style="--p:0">
             <svg class="crown" width="21" height="14"><use href="#rh-crown"/></svg>
-            <svg class="horse" viewBox="0 0 72 56" width="59" height="46"><use class="fa" href="#rh-a"/><use class="fb" href="#rh-b"/></svg>
+            <svg class="horse" viewBox="0 0 72 56" width="59" height="46"><use class="fa" href="#rh-a"/><use class="fb" href="#rh-b"/><text class="bib" x="30" y="23.5" text-anchor="middle">${p.i + 1}</text></svg>
           </div></div>
         <div class="lsc"><span class="num">0</span><small> Pkt</small><span class="place"></span><span class="okc"></span></div>
       </div>`).join("");
     return `<div class="race${ps.length > 10 ? " many" : ""}${o.watch ? " watch" : ""}" id="race" data-sig="${esc(sig(ps, n, o))}">${SYMBOLS}
       <div class="win"><div class="bar"><span class="d"></span><span class="id">RENNBAHN</span><span class="r r-class">Jede richtige Antwort bringt ein Stück näher ans Ziel</span></div>
-        <div class="stand"><div class="crowd">${crowd}</div></div>
+        <div class="stand"><div class="crowd">${crowd}</div><div class="bunt" aria-hidden="true"></div></div>
+        <div class="r-ticker" aria-live="polite"><span>Die Pferde scharren mit den Hufen …</span></div>
         <div class="r-toasts" aria-live="polite"></div>
+        <div class="r-photo" aria-live="polite"></div>
         <div class="course">${lanes}</div>
         <div class="grass"></div>
       </div>
@@ -135,12 +138,13 @@
     const trot = m.still ? m.frz : trotOf(m, t);
     return Math.max(0, Math.min(1, (m.s + trot) / m.n));
   }
-  let loopOn = false, lastT = 0;
+  let loopOn = false, lastT = 0, slowUntil = 0, frame = 0;
   function tick(t) {
     const lanes = document.querySelectorAll(".race .lane[data-id]");
     if (!lanes.length) { loopOn = false; return; }
-    const dt = lastT ? Math.min(100, t - lastT) : 16; lastT = t;
-    const still = calm(), now = Date.now(), h = dt / 1000;
+    const now = Date.now(), slow = now < slowUntil;   /* Fotofinish: alles läuft kurz in Zeitlupe */
+    const dt = (lastT ? Math.min(100, t - lastT) : 16) * (slow ? 0.25 : 1); lastT = t;
+    const still = calm(), h = dt / 1000;
     lanes.forEach((lane) => {
       const m = M[lane.dataset.id], r = lane.querySelector(".runner"); if (!m || !r) return;
       const g = goalOf(m, now), x0 = m.x;
@@ -160,9 +164,58 @@
       hs.a.style.opacity = up ? 1 : 0; hs.b.style.opacity = up ? 0 : 1;
       hs.horse.style.transform = `translateY(calc(${(-Math.abs(w) * amp).toFixed(2)}px * var(--s))) rotate(${(w * amp * 0.9).toFixed(2)}deg)`;
     });
+    /* Tiefe: die Tribüne wandert mit dem Feld leicht mit; Windschatten: dicht hinter einem anderen Pferd (alle 6 Bilder) */
+    if (++frame % 6 === 0) {
+      const xs = [];
+      lanes.forEach((lane) => { const m = M[lane.dataset.id]; if (m) xs.push(m.x); });
+      const race = lanes[0].closest(".race");
+      if (race && xs.length) race.style.setProperty("--pan", (xs.reduce((a, x) => a + x, 0) / xs.length).toFixed(3));
+      const sorted = [...xs].sort((a, b) => a - b), gaps = [];
+      lanes.forEach((lane) => {
+        const m = M[lane.dataset.id]; if (!m) return;
+        const i = sorted.findIndex((x) => x > m.x + 0.004);
+        if (!still && !m.still && m.x > 0.08 && m.s < m.n && i >= 0 && sorted[i] - m.x < 0.035) gaps.push([sorted[i] - m.x, lane]);
+      });
+      const on = new Set(gaps.sort((a, b) => a[0] - b[0]).slice(0, 2).map((g) => g[1]));   /* höchstens zwei zugleich, sonst wird es unruhig */
+      lanes.forEach((lane) => { const r = lane.querySelector(".runner"); if (r) r.classList.toggle("draft", on.has(lane)); });
+    }
     requestAnimationFrame(tick);
   }
   function loop() { if (!loopOn) { loopOn = true; lastT = 0; requestAnimationFrame(tick); } }
+
+  /* Kommentator: ein Satz aus Plätzen und Abständen, nie aus richtig/falsch einzelner Personen; wechselt alle 7 s */
+  function comment(box, S, rk, ps, n, o, fin, nm) {
+    const t = box.querySelector(".r-ticker span"); if (!t) return;
+    const top = rk.length ? stp(rk[0]) : 0, c = [];
+    if (o.closed) c.push("Das Rennen ist entschieden. Applaus für alle Reiterinnen und Reiter!");
+    else if (top <= 0) c.push("Die Pferde scharren mit den Hufen …", "Wer holt sich die erste richtige Antwort?");
+    else {
+      if (fin) c.push("Schlussspurt! Jetzt zählt jede Antwort!");
+      const g01 = rk[1] ? top - stp(rk[1]) : 9;
+      if (rk[1] && g01 === 0) c.push("Kopf-an-Kopf-Rennen um die Spitze!");
+      else if (g01 >= 3) c.push(`${nm(rk[0])} setzt sich ab. Kann das Feld noch folgen?`);
+      else c.push(`${nm(rk[0])} führt knapp, das Feld bleibt dran!`);
+      if (rk[2] && stp(rk[1]) === stp(rk[2]) && stp(rk[1]) > 0) c.push("Spannender Kampf um Platz 2!");
+      const vis = ps.map((p) => shown(stp(p), top));
+      if (ps.length >= 4 && Math.max(...vis) - Math.min(...vis) <= 2) c.push("Das Feld rückt eng zusammen!");
+      if (top < n / 2) c.push("Noch ist alles offen!");
+      c.push("Die Tribüne tobt!");
+    }
+    const now = Date.now(), k = S.tk ? c.indexOf(S.tk.txt) : -1;
+    let txt;
+    if (!S.tk || k < 0 || S.tk.fin !== fin || S.tk.cl !== !!o.closed) txt = c[0];   /* Lage hat sich geändert: wichtigster Satz sofort */
+    else if (now - S.tk.at >= 7000) txt = c[(k + 1) % c.length];                   /* sonst alle 7 s der nächste */
+    else return;
+    if (!S.tk || S.tk.txt !== txt) { t.textContent = txt; t.style.animation = "none"; void t.offsetWidth; t.style.animation = ""; }
+    S.tk = { txt, at: now, fin, cl: !!o.closed };
+  }
+  /* Fotofinish: Blitz, kurze Zeitlupe, Karte mit dem knappen Ausgang */
+  function photo(box, a, b, text) {
+    const ph = box.querySelector(".r-photo"); if (!ph) return;
+    ph.innerHTML = `<div class="ph-flash"></div><div class="ph-card"><b>📸 FOTOFINISH</b><span>${esc(text)}</span></div>`;
+    ph.classList.add("on"); box.classList.add("slowmo"); slowUntil = Date.now() + 2600;
+    clearTimeout(box._ph); box._ph = setTimeout(() => { ph.classList.remove("on"); ph.innerHTML = ""; box.classList.remove("slowmo"); }, 5200);
+  }
 
   function update(box, ps, n, o) {
     if (!box) return;
@@ -211,7 +264,7 @@
       S.ok[p.id] = steps; S.pen[p.id] = pen;
       if (steps >= n && n > 0 && !S.fin.includes(p.id)) {
         S.fin.push(p.id); lane.classList.add("win");
-        if (!S.first) { confetti(dirt); toast(box, `${o.hide ? `SuS ${p.i + 1}` : p.nick} ist im Ziel!`); }
+        if (!S.first) { runner.classList.add("shake"); setTimeout(() => runner.classList.remove("shake"), 1600); confetti(dirt); toast(box, `${o.hide ? `SuS ${p.i + 1}` : p.nick} ist im Ziel!`); }
       }
       let streak = 0; for (let k = p.r.length - 1; k >= 0; k--) { if (p.r[k] === true) streak++; else if (p.r[k] === false) break; }
       const st = lane.querySelector(".streak"); st.textContent = det && streak >= 3 ? `Serie ${streak}` : "";
@@ -225,6 +278,31 @@
       const pl = lane.querySelector(".place"), k = pos[p.id];
       pl.textContent = stp(p) > 0 && k < 3 ? PLACE[k] : ""; pl.dataset.k = k;
     });
+    const nm = (x) => (o.hide ? `SuS ${x.i + 1}` : x.nick);
+    /* Platz gewonnen: Bahn leuchtet kurz, Platzzahl hüpft */
+    if (!S.first) ps.forEach((p) => {
+      const a = S.rank[p.id]; if (a === undefined || pos[p.id] >= a || stp(p) <= 0) return;
+      const lane = box.querySelector(`.lane[data-id="${CSS.escape(p.id)}"]`); if (!lane) return;
+      lane.classList.remove("rise"); void lane.offsetWidth; lane.classList.add("rise");
+      clearTimeout(lane._rise); lane._rise = setTimeout(() => lane.classList.remove("rise"), 1000);
+    });
+    /* Fotofinish: beim ersten Pferd im Ziel oder bei „Quiz beenden“, wenn Platz 1 und 2 höchstens einen Punkt auseinander liegen */
+    const close = rk[1] && stp(rk[1]) > 0 && stp(rk[0]) - stp(rk[1]) <= 1;
+    if (!S.first && !S.photo && close && ((o.closed && !S.closed) || (S.fin.length && !S.fin0))) {
+      S.photo = true;
+      photo(box, rk[0], rk[1], stp(rk[0]) === stp(rk[1]) ? `Gleich viele Punkte: ${nm(rk[0])} war schneller als ${nm(rk[1])}!` : o.closed ? `${nm(rk[0])} gewinnt knapp vor ${nm(rk[1])}!` : `${nm(rk[0])} ist zuerst im Ziel, knapp vor ${nm(rk[1])}!`);
+    }
+    S.closed = !!o.closed; S.fin0 = S.fin.length > 0;
+    /* Schlussspurt: Spitze bei 80 % der Fragen oder letzte Minute */
+    const lead1 = rk.length ? stp(rk[0]) : 0;
+    const fin = !o.closed && n > 0 && lead1 > 0 && (lead1 >= 0.8 * n || (o.left != null && o.left > 0 && o.left <= 60));
+    if (fin !== !!S.fin1) {
+      box.classList.toggle("finale", fin);
+      if (fin && !S.first) toast(box, "Schlussspurt!");
+      if (!o.watch && window.QuizMusic && window.QuizMusic.finale) window.QuizMusic.finale(fin);
+      S.fin1 = fin;
+    }
+    comment(box, S, rk, ps, n, o, fin, nm);
     /* Überholt? */
     if (!S.first) {
       let said = false;
@@ -233,7 +311,6 @@
         const a = S.rank[p.id]; if (a === undefined || pos[p.id] >= a) continue;
         const passed = rk.find((q) => q.id !== p.id && S.rank[q.id] !== undefined && S.rank[q.id] < a && pos[q.id] > pos[p.id] && stp(q) > 0);
         if (passed) {
-          const nm = (x) => (o.hide ? `SuS ${x.i + 1}` : x.nick);
           toast(box, pos[p.id] === 0 ? `${nm(p)} übernimmt die Spitze!` : `${nm(p)} überholt ${nm(passed)}!`); said = true;
         }
       }
