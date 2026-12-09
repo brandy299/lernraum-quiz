@@ -117,6 +117,19 @@
     }
   }
   const PLACE = ["1.", "2.", "3."];
+  /* Zieleinlauf: Stempel „1. im Ziel“, Pferd steigt, Goldstreifen über die Bahn, Feuerwerk und Konfetti, Tribüne jubelt */
+  function finish(box, lane, runner, dirt, k, show) {
+    const old = dirt.querySelector(".fin-badge"); if (old) old.remove();
+    const b = el(`fin-badge k${Math.min(k, 4)}${show ? "" : " static"}`, dirt, `🏁 ${k}. im Ziel`);
+    if (!show) return;
+    b.style.animationDelay = ".5s";
+    runner.classList.add("finish"); setTimeout(() => runner.classList.remove("finish"), 2000);
+    lane.classList.remove("goldsweep"); void lane.offsetWidth; lane.classList.add("goldsweep"); setTimeout(() => lane.classList.remove("goldsweep"), 2600);
+    const cols = ["#FFD84D", "#F386A1", "#5CE0A8", "#8EC5FF", "#FF8C42"];
+    for (let j = 0; j < 4; j++) { const f = el("fw", dirt); f.style.cssText = `--fc:${cols[(k + j) % cols.length]};animation-delay:${(j * .22).toFixed(2)}s;margin-top:${(j % 2 ? -1 : 1) * 6 - 5}px`; setTimeout(() => f.remove(), 1600); }
+    confetti(dirt); setTimeout(() => dirt.isConnected && confetti(dirt), 450);
+    box.classList.add("cheer"); clearTimeout(box._cheer); box._cheer = setTimeout(() => box.classList.remove("cheer"), 2600);
+  }
 
   /* Fließende Bewegung mit Bahnpunkten (nur Anzeige, Wertung und Plätze bleiben echt: Punkte + Zeit).
      Jedes Pferd hat einen Bahnwert vis (in Fragen-Schritten), der NIE kleiner wird, also läuft kein Pferd zurück.
@@ -129,7 +142,7 @@
   const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null, calm = () => !!(RM && RM.matches);
   function goalOf(m) {
     if (!m.n) return 0;
-    const g = m.r >= m.n ? 1 : Math.max(0, Math.min(1, m.vis / m.n));
+    const g = m.r >= m.n || m.done ? 1 : Math.max(0, Math.min(1, m.vis / m.n));
     m.hi = Math.max(m.hi || 0, g);   /* nie rückwärts */
     return m.hi;
   }
@@ -145,7 +158,7 @@
         if (m.vis < ceil) m.vis += (ceil - m.vis) * (1 - Math.exp(-Math.min(15000, now - m.dAt) / DRIFT_TAU));
         m.vis = Math.max(m.vis, s);
       }
-      m.dAt = now; m.r = s; m.n = n; m.still = !!o.closed; m.lag = s < lead;
+      m.dAt = now; m.r = s; m.n = n; m.still = !!o.closed; m.lag = s < lead; m.done = n > 0 && p.done === n;   /* alle Fragen beantwortet = im Ziel */
     });
     if (!o.closed) {
       const up = [...ps].sort((a, b) => stp(a) - stp(b));
@@ -179,7 +192,7 @@
       r.style.setProperty("--p", m.x.toFixed(4));
       /* Galopp im Takt der Geschwindigkeit: Beine und Wippen laufen per Phase, nicht in festen CSS-Schritten */
       const hs = r._h || (r._h = { horse: r.querySelector(".horse"), a: r.querySelector(".horse .fa"), b: r.querySelector(".horse .fb") });
-      const sp = Math.abs(m.x - x0) / h, moving = !still && !m.still && m.r < m.n && hs.horse;
+      const sp = Math.abs(m.x - x0) / h, moving = !still && !m.still && !m.done && m.r < m.n && hs.horse;
       r.classList.toggle("js", !!moving);
       if (!moving) { if (r._on) { hs.horse.style.transform = ""; hs.a.style.opacity = ""; hs.b.style.opacity = ""; r._on = false; } return; }
       r._on = true;
@@ -199,7 +212,7 @@
       lanes.forEach((lane) => {
         const m = M[lane.dataset.id]; if (!m) return;
         const i = sorted.findIndex((x) => x > m.x + 0.004);
-        if (!still && !m.still && m.x > 0.08 && m.r < m.n && i >= 0 && sorted[i] - m.x < 0.035) gaps.push([sorted[i] - m.x, lane]);
+        if (!still && !m.still && m.x > 0.08 && !m.done && m.r < m.n && i >= 0 && sorted[i] - m.x < 0.035) gaps.push([sorted[i] - m.x, lane]);
       });
       const on = new Set(gaps.sort((a, b) => a[0] - b[0]).slice(0, 2).map((g) => g[1]));   /* höchstens zwei zugleich, sonst wird es unruhig */
       lanes.forEach((lane) => { const r = lane.querySelector(".runner"); if (r) r.classList.toggle("draft", on.has(lane)); });
@@ -281,9 +294,10 @@
         box.classList.add("cheer"); clearTimeout(box._cheer); box._cheer = setTimeout(() => box.classList.remove("cheer"), 1400);
       }
       S.ok[p.id] = steps; S.pen[p.id] = pen;
-      if (steps >= n && n > 0 && !S.fin.includes(p.id)) {
+      if (n > 0 && (steps >= n || p.done === n) && !S.fin.includes(p.id)) {
         S.fin.push(p.id); lane.classList.add("win");
-        if (!S.first) { runner.classList.add("shake"); setTimeout(() => runner.classList.remove("shake"), 1600); confetti(dirt); toast(box, `${o.hide ? `SuS ${p.i + 1}` : p.nick} ist im Ziel!`); }
+        finish(box, lane, runner, dirt, S.fin.length, !S.first);
+        if (!S.first) toast(box, `${o.hide ? `SuS ${p.i + 1}` : p.nick} ist als ${S.fin.length}. im Ziel!`);
       }
       let streak = 0; for (let k = p.r.length - 1; k >= 0; k--) { if (p.r[k] === true) streak++; else if (p.r[k] === false) break; }
       const st = lane.querySelector(".streak"); st.textContent = det && streak >= 3 ? `Serie ${streak}` : "";

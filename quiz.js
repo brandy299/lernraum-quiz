@@ -9,7 +9,7 @@
   "use strict";
   const root = document.getElementById("qz");
   /* Selbstheilung bei altem Stylesheet aus dem Browser-Cache (GitHub Pages cached bis ~10 Min.) */
-  const CSS_NEED = "29";
+  const CSS_NEED = "30";
   if (getComputedStyle(document.documentElement).getPropertyValue("--quiz-css").trim() !== CSS_NEED) {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `quiz.css?fresh=${Date.now()}`; document.head.appendChild(l);
   }
@@ -1391,6 +1391,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     /* Rennbahn: Darstellung und Animationen in race.js */
     const musicBtn = () => window.QuizMusic ? `<button class="btn sm ${window.QuizMusic.on ? "on" : "ghost"}" id="bMusic" type="button" title="Fröhliche Renn-Musik, nur auf diesem Gerät (z. B. am Beamer)">♪ Musik: ${window.QuizMusic.on ? "an" : "aus"}</button>` : "";
     const leftNow = () => (st && st.left != null && st.status === "open" ? Math.max(0, Math.ceil(st.left - (Date.now() - stAt) / 1000)) : null);
+    let lastPs = [];
     function openCeremony(ps) {
       const list = ranked(ps).map((p) => ({ ...p, pts: pts(p) }));
       const o = { n: st.questions.length, hide };
@@ -1495,6 +1496,13 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       if (slot) {
         if (oldRace && oldRace.dataset.sig === raceSig(ps, n)) { slot.replaceWith(oldRace); raceUpdate(ps, n); }
         else { slot.outerHTML = raceHtml(ps, n); raceUpdate(ps, n); }
+      }
+      /* Automatische Siegerehrung: sobald 5 im Ziel sind (alle Fragen beantwortet; bei weniger Teilnehmenden alle), einmal je Raum */
+      lastPs = ps;
+      const inZiel = ps.filter((p) => p.done === n).length;
+      if (st.status !== "lobby" && n && ps.length && inZiel >= Math.min(5, ps.length) && !store.get(`quiz.cerAuto.${code}`)) {
+        store.set(`quiz.cerAuto.${code}`, true);
+        setTimeout(() => { if (root.isConnected && location.hash === `#/raum/${code}` && !document.getElementById("qzOv")) openCeremony(lastPs); }, 3500);
       }
       document.scrollingElement.scrollTop = keep;
       const $ = (id) => root.querySelector(id);

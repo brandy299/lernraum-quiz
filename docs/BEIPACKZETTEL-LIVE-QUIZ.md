@@ -230,6 +230,11 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 - **Deutlich stärkeres Aufholen:** Je weiter ein Pferd zurückliegt, desto stärker zieht es nach vorn. Es läuft mit der Zeit bis auf die Hälfte seines Abstands an die Spitze heran. Eine richtige Antwort gibt hinten bis zu dreimal so viel Schub. Wer mehr echte Punkte hat, liegt trotzdem immer vorn. Das ganze Feld liegt nie gemeinsam im Ziel.
 - **Neue Musik:** Statt ruhiger Klangflächen läuft jetzt ein fröhlicher Chiptune-Groove mit Bass, Melodie und Schlagzeug. Im Schlussspurt wird er schneller und bekommt Klatscher.
 
+## Automatische Siegerehrung und Zieleinlauf (neu, 09.12.2026)
+
+- **Automatische Siegerehrung:** Sobald 5 Pferde im Ziel sind, also alle Fragen beantwortet haben, öffnet sich nach ein paar Sekunden die Siegerehrung. Sind weniger als 5 im Raum, startet sie, wenn alle fertig sind. Das passiert nur einmal je Raum. Schließt du sie, öffnet sie sich nicht erneut. Über den Knopf **Siegerehrung** kannst du sie jederzeit wieder aufrufen. Das Quiz läuft im Hintergrund weiter.
+- **Zieleinlauf:** Kommt ein Pferd ins Ziel, steigt es auf. Ein Goldstreifen läuft über seine Bahn, dazu gibt es Feuerwerk und Konfetti, und die Tribüne jubelt. Ein Stempel zeigt „🏁 1. im Ziel“, „2. im Ziel“ usw. Platz 1 bis 3 sind gold, silber und bronze. Der Stempel bleibt stehen.
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**
