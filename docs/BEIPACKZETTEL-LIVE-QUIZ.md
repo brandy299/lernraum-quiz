@@ -49,7 +49,7 @@ Mit „Raum öffnen“ bekommst du einen 5-stelligen Code und einen QR-Code. Die
 
 - **Einstellungen → Quiz auf Zeit:** Wähle ein Zeitlimit (3, 5, 10, 15, 20 oder 30 Minuten). Die Uhr startet mit „Quiz starten“ und läuft für alle gleich. Danach können keine Antworten mehr abgegeben werden.
 - **Einstellungen → Aufholbonus:** Wer weit hinten liegt, bekommt für richtige Antworten doppelte Punkte (ab 4 Personen). Siehe „Wie wird gewertet?“ unten.
-- **Einstellungen → Anzeige & Ton:** **Namen ausblenden** zeigt „SuS 1, 2 …“ statt der Spitznamen (für den Beamer); **Musik** schaltet ruhige Hintergrundmusik nur auf deinem Gerät zu (Standard aus).
+- **Einstellungen → Anzeige & Ton:** **Namen ausblenden** zeigt „SuS 1, 2 …“ statt der Spitznamen (für den Beamer); **Musik** schaltet fröhliche Renn-Musik nur auf deinem Gerät zu (Standard aus).
 - **💰 Goldrausch:** Im Warte-Spiel regnet es bei allen sieben Sekunden lang Münzen. Gut, wenn die Klasse noch auf Nachzügler wartet. Danach hat der Knopf 30 Sekunden Pause.
 
 ![Goldrausch-Knopf im Warteraum](img/22-lehrer-goldrausch.jpg)
@@ -223,6 +223,12 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 - **Pferde mit Charakter:** Startnummer auf der Satteldecke, Satteldecken in verschiedenen Farben. Im Ziel schüttelt das Pferd die Mähne.
 
 ![Schlussspurt in der Beamer-Ansicht](img/48-rennbahn-schlussspurt.jpg)
+
+## Stärkeres Aufholen, nie rückwärts, neue Musik (neu, 09.12.2026)
+
+- **Kein Pferd läuft mehr zurück.** Vorher konnte ein Pferd kurz zurückrutschen, z. B. wenn es selbst gepunktet hat oder die Spitze sich änderte. Jetzt geht es nur vorwärts oder bleibt stehen.
+- **Deutlich stärkeres Aufholen:** Je weiter ein Pferd zurückliegt, desto stärker zieht es nach vorn. Es läuft mit der Zeit bis auf die Hälfte seines Abstands an die Spitze heran. Eine richtige Antwort gibt hinten bis zu dreimal so viel Schub. Wer mehr echte Punkte hat, liegt trotzdem immer vorn. Das ganze Feld liegt nie gemeinsam im Ziel.
+- **Neue Musik:** Statt ruhiger Klangflächen läuft jetzt ein fröhlicher Chiptune-Groove mit Bass, Melodie und Schlagzeug. Im Schlussspurt wird er schneller und bekommt Klatscher.
 
 ## Für die Technik (Wartung)
 
