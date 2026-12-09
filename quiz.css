@@ -1,5 +1,5 @@
 /* Live-Quiz – ergänzt app/styles.css (Typesafe-Stil) */
-:root { --quiz-css: 26; }
+:root { --quiz-css: 28; }
 .qz { max-width: 560px; margin: 0 auto; padding: calc(var(--safe-t) + 14px) var(--gutter) calc(var(--safe-b) + 60px); animation: enter .35s var(--ease) both; }
 .qz.still { animation: none; }
 .qz .row > .btn.sm { flex: 1 1 calc(50% - 10px); }
@@ -119,8 +119,7 @@ body.beamer .qz .stand { height: 84px; } body.beamer .qz .fan { width: 42px; hei
 .qz .dirt { position: relative; overflow: visible; }
 .qz .gate { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: repeating-linear-gradient(#fff 0 6px, #C1354F 6px 12px); border-right: 2px solid var(--ink); }
 .qz .goal { position: absolute; right: 0; top: 0; bottom: 0; width: 16px; background: conic-gradient(var(--ink) 25%, #fff 0 50%, var(--ink) 0 75%, #fff 0) 0 0 / 16px 16px; border-left: 2px solid var(--ink); }
-.qz .post { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dotted rgba(255, 255, 255, .55); }
-.qz .runner { --p: 0; position: absolute; top: 50%; left: calc((100% - var(--w) - 22px) * var(--p) + 12px); width: var(--w); height: calc(28px * var(--u)); margin-top: calc(-14px * var(--u)); color: var(--c); transition: left 1.1s cubic-bezier(.25, .8, .3, 1); z-index: 2; filter: drop-shadow(0 calc(1.2px * var(--s)) 0 rgba(0,0,0,.25)); }
+.qz .runner { --p: 0; position: absolute; top: 50%; left: calc((100% - var(--w) - 22px) * var(--p) + 12px); width: var(--w); height: calc(28px * var(--u)); margin-top: calc(-14px * var(--u)); color: var(--c); z-index: 2; filter: drop-shadow(0 calc(1.2px * var(--s)) 0 rgba(0,0,0,.25)); }
 .qz .horse { width: 100%; height: 100%; shape-rendering: crispEdges; overflow: visible; display: block; }
 .qz .horse .fa { opacity: 0; }
 .qz .runner.run .horse .fa { animation: fa .22s steps(1) infinite; }
@@ -130,6 +129,8 @@ body.beamer .qz .stand { height: 84px; } body.beamer .qz .fan { width: 42px; hei
 .qz .runner.run .horse { animation: bob .22s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(calc(-1px * var(--s))); } }
 .qz .runner:not(.run) .horse { animation: breathe 2.6s ease-in-out infinite; }
+.qz .runner.js .horse, .qz .runner.js .horse .fa, .qz .runner.js .horse .fb { animation: none !important; }
+.qz .runner.js .horse { transform-origin: 60% 90%; }
 @keyframes breathe { 50% { transform: translateY(calc(-.4px * var(--s))); } }
 .qz .crown { position: absolute; width: calc(9px * var(--u)); height: calc(6px * var(--u)); right: calc(3px * var(--u)); top: calc(-5px * var(--u)); opacity: 0; transform: scale(.4); transition: opacity .3s, transform .4s cubic-bezier(.3, 1.6, .5, 1); }
 .qz .lane.lead .crown { opacity: 1; transform: none; }

@@ -55,7 +55,7 @@ Mit „Raum öffnen“ bekommst du einen 5-stelligen Code und einen QR-Code. Die
 ![Goldrausch-Knopf im Warteraum](img/22-lehrer-goldrausch.jpg)
 
 ### 3. Quiz starten und beobachten
-„Quiz starten“ schickt alle los (Countdown 3-2-1). Du siehst die Rennbahn: Jede richtige Antwort bringt das Pferd ein Stück näher ans Ziel. Verlässt jemand bei aktivem Anti-Cheat die Seite, erscheint kurz eine Meldung („Fenster verlassen (−1)“), ein rotes `−1` über dem Pferd und die Punktzahl sinkt sofort (bei „Namen ausblenden“ anonym als `SuS …`). Mit **Beamer-Ansicht** wird alles groß und ohne Bedienknöpfe gezeigt.
+„Quiz starten“ schickt alle los (Countdown 3-2-1). Du siehst die Rennbahn: Jede richtige Antwort bringt das Pferd ein Stück näher ans Ziel. Verlässt jemand bei aktivem Anti-Cheat die Seite, erscheint kurz eine Meldung („Fenster verlassen (−1)“), ein rotes `−1` über dem Pferd und die Punktzahl sinkt sofort (bei „Namen ausblenden“ anonym als `SuS …`). Mit **Beamer-Ansicht** wird alles groß und ohne Bedienknöpfe gezeigt. Die Pferde gleiten fließend, und die Rennbahn zeigt nicht, wer welche Frage richtig oder falsch hatte (Details unten unter „Rennbahn ohne Richtig/Falsch, fließende Pferde“).
 
 ![Rennbahn am Beamer](img/09-lehrer-rennen-beamer.jpg)
 ![Rennbahn mit Anti-Cheat-Abzug](img/26-anticheat-lehrer-rennen.jpg)
@@ -162,7 +162,7 @@ Hat er nur noch die Hälfte seiner Leben, wirft und läuft er zusätzlich etwas 
 
 - **Punkte = richtige Antworten (+ Bonuspunkte bei Aufholbonus − Strafpunkte bei Anti-Cheat).** Falsche Antworten geben keine Minuspunkte. Wer bei 0 Punkten die App verlässt, landet direkt bei −1 Punkt.
 - **Gleichstand:** Haben zwei Personen gleich viele Punkte, liegt vorn, wer seine letzte richtige Antwort früher abgegeben hat (gemessen ab Start des Quiz). Bei Gleichstand sieht man die Zeit auch in der Siegerehrung.
-- **Warum kann jemand 33 von 30 Punkten haben?** Das kommt vom **Aufholbonus**: Wer weit hinten liegt, bekommt für eine richtige Antwort 2 Punkte statt 1. Mit 30 Fragen und 3 Bonus-Antworten sind das 33 Punkte. Das war früher in der Rennbahn missverständlich („33/30“). Jetzt steht bei eingeschaltetem Bonus „Pkt“ statt „/30“, und auf dem Handy steht „30 richtig + 3 Bonuspunkte = 33 Punkte“. Wer das nicht möchte, schaltet den Aufholbonus aus.
+- **Warum kann jemand 33 von 30 Punkten haben?** Das kommt vom **Aufholbonus**: Wer weit hinten liegt, bekommt für eine richtige Antwort 2 Punkte statt 1. Mit 30 Fragen und 3 Bonus-Antworten sind das 33 Punkte. Das war früher in der Rennbahn missverständlich („33/30“). Jetzt steht in der Rennbahn immer „Pkt“ statt „/30“, und auf dem Handy steht „30 richtig + 3 Bonuspunkte = 33 Punkte“. Wer das nicht möchte, schaltet den Aufholbonus aus.
 
 ## Häufige Fragen
 
@@ -182,6 +182,19 @@ Hat er nur noch die Hälfte seiner Leben, wirft und läuft er zusätzlich etwas 
 ![Schätzfrage mit Slider, Feinjustier-Knöpfen und integrierter Skala](img/37-schaetzfrage-slider.jpg)
 
 ![Rückmeldung zur Schätzfrage mit Vergleichsskala (Dein Tipp vs. Lösung)](img/38-schaetzfrage-feedback.jpg)
+
+## Rennbahn ohne Richtig/Falsch, fließende Pferde (neu, 08.12.2026)
+
+Die Rennbahn läuft meist auf dem Beamer. Darum zeigt sie jetzt weniger über einzelne Personen:
+- **Keine Einzelergebnisse am Beamer:** Keine „x Antw.“ mehr neben den Punkten, kein „/Fragenzahl“ und keine Zwischenmarken auf der Bahn. In der **Beamer-Ansicht** bleiben die grünen/roten Punkte je Frage, „x ✓ · y“ und „Serie“ immer aus, auch wenn „Einzelantworten: an“ gewählt ist. Auf dem eigenen Bildschirm der Lehrkraft (ohne Beamer-Ansicht) kann man sie weiter einschalten.
+- **Stattdessen ein Klassen-Zähler:** Oben rechts in der Rennbahn steht „Die Klasse hat schon 15 richtige Antworten“. Das ist anonym und spornt alle gemeinsam an.
+- **Fließende Pferde:** Die Pferde springen nicht mehr Frage für Frage, sondern gleiten. Zwischen zwei richtigen Antworten traben sie langsam weiter (höchstens etwas weniger als eine Frage). Bei der nächsten richtigen Antwort galoppieren sie weich an die neue Stelle. So kann man nicht abzählen, wie viele Fragen bis zum Ziel fehlen.
+- **Wertung unverändert:** Das Traben ist nur Anzeige. Mehr Punkte liegen immer vorn. Bei gleichen Punkten liegt vorn, wer die Punkte früher hatte (wie in der Wertung). Ins Ziel kommt nur, wer alle Punkte hat. Nach „Quiz beenden“ hört das Traben auf.
+- Spitzenreiter-Podest: „x Punkte“ statt „x von n richtig“.
+
+![Rennbahn am Beamer: Pferde gleiten, nur Punkte und Platz, oben der Klassen-Zähler](img/46-rennbahn-fliessend-beamer.jpg)
+
+Die Pferde gleiten weich an und laufen aus, statt zu rucken. Die Beine galoppieren im Takt: schnelle Pferde laufen schneller, wer gerade nichts beantwortet, trabt langsam.
 
 ## Für die Technik (Wartung)
 
