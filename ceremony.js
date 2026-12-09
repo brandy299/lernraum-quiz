@@ -93,19 +93,19 @@
     const reset = () => { slots.forEach((s) => { s.classList.add("pre"); s.classList.remove("in", "champ"); }); cer.classList.remove("done", "final"); fx.innerHTML = ""; drum.innerHTML = "&nbsp;"; };
     const run = () => {
       timers.splice(0).forEach(clearTimeout); reset();
-      let t = 400;
-      if (frames[2]) { at(t, () => { drum.textContent = "Platz 3 …"; show(2); }); t += 2000; }
-      if (frames[1]) { at(t, () => { drum.textContent = "Platz 2 …"; show(1); }); t += 2200; }
+      let t = 1500;   /* bewusst langsam: Spannung aufbauen (Platz 3 → 2 → Trommelwirbel → Sieger) */
+      if (frames[2]) { at(t, () => { drum.textContent = "Platz 3 …"; show(2); }); t += 5000; }
+      if (frames[1]) { at(t, () => { drum.textContent = "Platz 2 …"; show(1); }); t += 5500; }
       at(t, () => { drum.textContent = "Und der Sieger ist …"; cer.classList.add("drum"); });
-      t += 1900;
+      t += 4500;
       at(t, () => {
         cer.classList.remove("drum"); cer.classList.add("final");
         show(0); if (frames[0]) frames[0].classList.add("champ");
         drum.textContent = "🏆 Herzlichen Glückwunsch!";
         burst(90);
       });
-      for (let k = 1; k < 4; k++) at(t + k * 1400, () => burst(36, 30 + Math.random() * 40));
-      at(t + 3000, () => cer.classList.add("done"));
+      for (let k = 1; k < 5; k++) at(t + k * 2000, () => burst(36, 30 + Math.random() * 40));
+      at(t + 5000, () => cer.classList.add("done"));
     };
     const again = cer.querySelector("#cerAgain"); if (again) again.onclick = run;
     cer.onclick = (e) => { if (e.target.closest("button")) return; if (!cer.classList.contains("final")) { timers.splice(0).forEach(clearTimeout); slots.forEach(s => { s.classList.remove("pre"); s.classList.add("in"); }); if (frames[0]) frames[0].classList.add("champ"); cer.classList.add("final", "done"); drum.textContent = "🏆 Herzlichen Glückwunsch!"; burst(70); } };
