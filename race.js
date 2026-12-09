@@ -120,7 +120,7 @@
      die Fragen bis zum Ziel nicht abzählen. Nur Anzeige: Wertung und Plätze bleiben Punkte + Zeit. Mehr Punkte liegen
      immer vorn, bei gleichen Punkten liegt vorn, wer sie früher hatte (passt zur Wertung über lt).
      Der Zustand liegt außerhalb der Bahn (M), weil die Bahn bei Beitritt/Beamer/Namen neu gebaut wird. */
-  const TROT_MAX = 0.7, TROT_TAU = 20000, SPRING = 4.5;
+  const TROT_MAX = 0.7, TROT_TAU = 45000, SPRING = 1.4;
   const M = {};
   const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null, calm = () => !!(RM && RM.matches);
   const trotOf = (m, t) => TROT_MAX * (1 - Math.exp(-Math.max(0, t - m.at) / TROT_TAU));
@@ -139,7 +139,7 @@
     lanes.forEach((lane) => {
       const m = M[lane.dataset.id], r = lane.querySelector(".runner"); if (!m || !r) return;
       const g = goalOf(m, now), x0 = m.x;
-      /* Feder statt Sprung: das Pferd beschleunigt weich, läuft aus und schießt nicht übers Ziel */
+      /* Weiche Feder: jeder Punkt ist ein Schub über 2–3 s (beschleunigen, auslaufen), kein Sprung; dazwischen trabt das Pferd stetig */
       if (still) { m.x = g; m.v = 0; }
       else { m.v = (m.v || 0) + ((g - m.x) * SPRING * SPRING - 2 * SPRING * (m.v || 0)) * h; m.x += m.v * h; if (Math.abs(g - m.x) < 1e-4 && Math.abs(m.v) < 1e-3) { m.x = g; m.v = 0; } }
       r.style.setProperty("--p", m.x.toFixed(4));

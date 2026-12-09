@@ -196,6 +196,14 @@ Die Rennbahn läuft meist auf dem Beamer. Darum zeigt sie jetzt weniger über ei
 
 Die Pferde gleiten weich an und laufen aus, statt zu rucken. Die Beine galoppieren im Takt: schnelle Pferde laufen schneller, wer gerade nichts beantwortet, trabt langsam.
 
+## Probelauf, Schub statt Sprung, Fragen am Beamer ausblenden (neu, 09.12.2026)
+
+- **Probelauf mit Test-Pferden:** Unten auf der Seite „Neues Quiz“ steht „🏇 Probelauf mit Test-Pferden“. Ein Tipp öffnet einen Testraum, in dem 8 Test-Pferde schon im Warteraum sind. Nach „Quiz starten“ antworten sie von selbst, jedes mit eigenem Tempo. Genutzt werden die Fragen aus der Liste, ohne Fragen das Demo-Quiz. Der Probelauf läuft nur auf diesem Gerät: Handys können nicht beitreten, nichts geht an den Server, eine PIN braucht es nicht. Testräume haben einen Code mit 0 vorne.
+- **Schub statt Sprung:** Jedes Pferd trabt stetig ein Stück weiter. Eine richtige Antwort ist ein Schub über zwei bis drei Sekunden, kein Sprung.
+- **Fragen am Beamer ausblenden:** In der Beamer-Ansicht steht oben rechts „Fragen ausblenden“. Dann verschwindet „Fragen im Überblick“, bis man „Fragen zeigen“ tippt. Die Wahl bleibt auf diesem Gerät gespeichert.
+
+![Probelauf in der Beamer-Ansicht](img/47-probelauf-beamer.jpg)
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**
