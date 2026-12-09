@@ -1389,7 +1389,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     }
     onFsExit = () => { if (beamer) { beamer = false; document.body.classList.remove("beamer"); if (st) paint(); } };
     /* Rennbahn: Darstellung und Animationen in race.js */
-    const musicBtn = () => window.QuizMusic ? `<button class="btn sm ${window.QuizMusic.on ? "on" : "ghost"}" id="bMusic" type="button" title="Ruhige Hintergrundmusik, nur auf diesem Gerät (z. B. am Beamer)">♪ Musik: ${window.QuizMusic.on ? "an" : "aus"}</button>` : "";
+    const musicBtn = () => window.QuizMusic ? `<button class="btn sm ${window.QuizMusic.on ? "on" : "ghost"}" id="bMusic" type="button" title="Fröhliche Renn-Musik, nur auf diesem Gerät (z. B. am Beamer)">♪ Musik: ${window.QuizMusic.on ? "an" : "aus"}</button>` : "";
     const leftNow = () => (st && st.left != null && st.status === "open" ? Math.max(0, Math.ceil(st.left - (Date.now() - stAt) / 1000)) : null);
     function openCeremony(ps) {
       const list = ranked(ps).map((p) => ({ ...p, pts: pts(p) }));
