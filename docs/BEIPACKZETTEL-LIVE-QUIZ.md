@@ -194,6 +194,8 @@ Die Rennbahn läuft meist auf dem Beamer. Darum zeigt sie jetzt weniger über ei
 
 ![Rennbahn am Beamer: Pferde gleiten, nur Punkte und Platz, oben der Klassen-Zähler](img/46-rennbahn-fliessend-beamer.jpg)
 
+Die Pferde gleiten weich an und laufen aus, statt zu rucken. Die Beine galoppieren im Takt: schnelle Pferde laufen schneller, wer gerade nichts beantwortet, trabt langsam.
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**

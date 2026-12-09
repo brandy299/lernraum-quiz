@@ -120,7 +120,7 @@
      die Fragen bis zum Ziel nicht abzählen. Nur Anzeige: Wertung und Plätze bleiben Punkte + Zeit. Mehr Punkte liegen
      immer vorn, bei gleichen Punkten liegt vorn, wer sie früher hatte (passt zur Wertung über lt).
      Der Zustand liegt außerhalb der Bahn (M), weil die Bahn bei Beitritt/Beamer/Namen neu gebaut wird. */
-  const TROT_MAX = 0.7, TROT_TAU = 20000, GLIDE = 650;
+  const TROT_MAX = 0.7, TROT_TAU = 20000, SPRING = 4.5;
   const M = {};
   const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null, calm = () => !!(RM && RM.matches);
   const trotOf = (m, t) => TROT_MAX * (1 - Math.exp(-Math.max(0, t - m.at) / TROT_TAU));
@@ -135,13 +135,25 @@
     const lanes = document.querySelectorAll(".race .lane[data-id]");
     if (!lanes.length) { loopOn = false; return; }
     const dt = lastT ? Math.min(100, t - lastT) : 16; lastT = t;
-    const still = calm(), now = Date.now(), k = still ? 1 : 1 - Math.exp(-dt / GLIDE);
+    const still = calm(), now = Date.now(), h = dt / 1000;
     lanes.forEach((lane) => {
       const m = M[lane.dataset.id], r = lane.querySelector(".runner"); if (!m || !r) return;
-      const g = goalOf(m, now);
-      m.x += (g - m.x) * k; if (Math.abs(g - m.x) < 1e-4) m.x = g;
+      const g = goalOf(m, now), x0 = m.x;
+      /* Feder statt Sprung: das Pferd beschleunigt weich, läuft aus und schießt nicht übers Ziel */
+      if (still) { m.x = g; m.v = 0; }
+      else { m.v = (m.v || 0) + ((g - m.x) * SPRING * SPRING - 2 * SPRING * (m.v || 0)) * h; m.x += m.v * h; if (Math.abs(g - m.x) < 1e-4 && Math.abs(m.v) < 1e-3) { m.x = g; m.v = 0; } }
       r.style.setProperty("--p", m.x.toFixed(4));
-      r.classList.toggle("trot", !m.still && m.s < m.n && !still);
+      /* Galopp im Takt der Geschwindigkeit: Beine und Wippen laufen per Phase, nicht in festen CSS-Schritten */
+      const hs = r._h || (r._h = { horse: r.querySelector(".horse"), a: r.querySelector(".horse .fa"), b: r.querySelector(".horse .fb") });
+      const sp = Math.abs(m.x - x0) / h, moving = !still && !m.still && m.s < m.n && hs.horse;
+      r.classList.toggle("js", !!moving);
+      if (!moving) { if (r._on) { hs.horse.style.transform = ""; hs.a.style.opacity = ""; hs.b.style.opacity = ""; r._on = false; } return; }
+      r._on = true;
+      const hz = Math.min(5.5, 1.6 + sp * 60);
+      m.ph = ((m.ph || 0) + hz * h) % 1;
+      const up = m.ph < 0.5, w = Math.sin(m.ph * Math.PI * 2), amp = Math.min(1.6, 0.5 + sp * 25);
+      hs.a.style.opacity = up ? 1 : 0; hs.b.style.opacity = up ? 0 : 1;
+      hs.horse.style.transform = `translateY(calc(${(-Math.abs(w) * amp).toFixed(2)}px * var(--s))) rotate(${(w * amp * 0.9).toFixed(2)}deg)`;
     });
     requestAnimationFrame(tick);
   }
