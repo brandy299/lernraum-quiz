@@ -121,9 +121,14 @@
      immer vorn, bei gleichen Punkten liegt vorn, wer sie früher hatte (passt zur Wertung über lt).
      Der Zustand liegt außerhalb der Bahn (M), weil die Bahn bei Beitritt/Beamer/Namen neu gebaut wird. */
   const TROT_MAX = 0.7, TROT_TAU = 45000, SPRING = 1.4;
+  /* Heimliches Aufholen (nur Anzeige): Wer hinten liegt, bekommt auf der Bahn CATCH des Abstands zur Spitze dazu, trabt
+     weiter (LAG_TROT) und bekommt einen kräftigeren Schub (LAG_SPRING). Die Reihenfolge bleibt: mehr echte Punkte zeigen
+     nie weniger Bahnpunkte, niemand erreicht die Spitze ohne echten Gleichstand. Wertung, Plätze und Siegerehrung bleiben echt. */
+  const CATCH = 0.3, LAG_TROT = 0.9, LAG_TAU = 30000, LAG_SPRING = 2;
+  const shown = (s, top) => (s < top ? s + Math.round(CATCH * (top - s)) : s);
   const M = {};
   const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null, calm = () => !!(RM && RM.matches);
-  const trotOf = (m, t) => TROT_MAX * (1 - Math.exp(-Math.max(0, t - m.at) / TROT_TAU));
+  const trotOf = (m, t) => (m.lag ? LAG_TROT : TROT_MAX) * (1 - Math.exp(-Math.max(0, t - m.at) / (m.lag ? LAG_TAU : TROT_TAU)));
   function goalOf(m, t) {
     if (!m.n) return 0;
     if (m.s >= m.n) return 1;
@@ -141,7 +146,7 @@
       const g = goalOf(m, now), x0 = m.x;
       /* Weiche Feder: jeder Punkt ist ein Schub über 2–3 s (beschleunigen, auslaufen), kein Sprung; dazwischen trabt das Pferd stetig */
       if (still) { m.x = g; m.v = 0; }
-      else { m.v = (m.v || 0) + ((g - m.x) * SPRING * SPRING - 2 * SPRING * (m.v || 0)) * h; m.x += m.v * h; if (Math.abs(g - m.x) < 1e-4 && Math.abs(m.v) < 1e-3) { m.x = g; m.v = 0; } }
+      else { const K = m.lag ? LAG_SPRING : SPRING; m.v = (m.v || 0) + ((g - m.x) * K * K - 2 * K * (m.v || 0)) * h; m.x += m.v * h; if (Math.abs(g - m.x) < 1e-4 && Math.abs(m.v) < 1e-3) { m.x = g; m.v = 0; } }
       r.style.setProperty("--p", m.x.toFixed(4));
       /* Galopp im Takt der Geschwindigkeit: Beine und Wippen laufen per Phase, nicht in festen CSS-Schritten */
       const hs = r._h || (r._h = { horse: r.querySelector(".horse"), a: r.querySelector(".horse .fa"), b: r.querySelector(".horse .fb") });
@@ -164,6 +169,7 @@
     const det = !!o.detail && !o.beamer;   /* Einzelantworten nur auf dem eigenen Bildschirm der Lehrkraft, nie am Beamer */
     box.classList.toggle("detail", det);
     const S = box._s || (box._s = { prev: {}, ok: {}, pen: {}, fin: [], rank: {}, first: true, run: {} });
+    const lead0 = ps.length ? Math.max(...ps.map(stp)) : 0;
     ps.forEach((p) => {
       const lane = box.querySelector(`.lane[data-id="${CSS.escape(p.id)}"]`); if (!lane) return;
       const runner = lane.querySelector(".runner"), dirt = lane.querySelector(".dirt");
@@ -171,14 +177,16 @@
       if (pn && pn.textContent !== pname) pn.textContent = pname;
       const old = S.ok[p.id] ?? 0, oldPen = S.pen[p.id] ?? 0;
       const steps = stp(p), pen = p.pen || 0;
-      const m = M[p.id] || (M[p.id] = { s: steps, n, at: Date.now(), x: n ? Math.max(0, Math.min(1, steps / n)) : 0 });
+      const vis = shown(steps, lead0);   /* Bahnpunkte: echte Punkte plus heimliches Aufholen */
+      const m = M[p.id] || (M[p.id] = { s: vis, r: steps, n, at: Date.now(), x: n ? Math.max(0, Math.min(1, vis / n)) : 0 });
       const x0 = m.x;
-      if (steps > m.s) m.at = Date.now();   /* nur ein neuer Punkt startet den Trab neu; ein Abzug lässt ihn stehen, sonst passt das Bild nicht zur Wertung */
-      m.s = steps; m.n = n;
+      if (steps > (m.r ?? m.s)) m.at = Date.now();   /* nur ein neuer echter Punkt startet den Trab neu; ein Abzug lässt ihn stehen */
+      if (!m.still) m.lag = steps < lead0;   /* nach „Quiz beenden“ nichts mehr umschalten, sonst ruckt das Pferd */
+      m.s = vis; m.r = steps; m.n = n;
       if (o.closed && !m.still) m.frz = trotOf(m, Date.now());   /* am Ende bleibt jedes Pferd stehen, wo es ist, statt zurückzurollen */
       m.still = !!o.closed;
       runner.style.setProperty("--p", m.x.toFixed(4));
-      lane.querySelector(".num").textContent = steps;
+      lane.querySelector(".num").textContent = vis;
       /* Ohne Einzelantworten keine Zahl, aus der man richtig/falsch ablesen kann (keine „x Antw.“, kein „/n“) */
       lane.querySelector(".okc").textContent = det
         ? (pen > 0 ? `${p.ok} ✓ · −${pen}` : `${p.ok} ✓ · ${p.done}`)
@@ -244,7 +252,7 @@
     box.querySelector(".podium-wrap").style.display = top.length ? "" : "none";
     const order = [1, 0, 2];
     pod.innerHTML = order.map((k) => { const p = top[k]; return p
-      ? `<div class="step s${k + 1}"><span class="who" style="--c:${HORSE[p.i % HORSE.length]}">${esc(o.hide ? `SuS ${p.i + 1}` : p.nick)}</span><span class="pts">${stp(p)} Punkt${stp(p) === 1 ? "" : "e"}</span><div class="blk"><b>${k + 1}</b></div></div>`
+      ? `<div class="step s${k + 1}"><span class="who" style="--c:${HORSE[p.i % HORSE.length]}">${esc(o.hide ? `SuS ${p.i + 1}` : p.nick)}</span><span class="pts">${shown(stp(p), lead0)} Punkt${shown(stp(p), lead0) === 1 ? "" : "e"}</span><div class="blk"><b>${k + 1}</b></div></div>`
       : `<div class="step s${k + 1} none"><div class="blk"><b>${k + 1}</b></div></div>`; }).join("");
   }
 
