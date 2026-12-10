@@ -31,6 +31,8 @@ alter table quiz_rooms add column if not exists anticheat boolean not null defau
 alter table quiz_rooms add column if not exists time_limit int;
 alter table quiz_rooms add column if not exists started_at timestamptz;
 alter table quiz_rooms add column if not exists game_event int not null default 0;   -- Zähler „Goldrausch für alle“ im Warte-Spiel
+-- Ziel nach X Fragen: jede Person beantwortet nur X Fragen (eigene zufällige Reihenfolge), leer = alle Fragen
+alter table quiz_rooms add column if not exists goal int;
 
 create table if not exists quiz_players (
   id uuid primary key default gen_random_uuid(),
@@ -130,6 +132,19 @@ language sql stable as $$
 $$;
 
 -- Alte Räume löschen (> 24 h)
+-- Zielzahl eines Raums: so viele Fragen beantwortet jede Person (leer = alle)
+create or replace function quiz_goal(r quiz_rooms) returns int
+language sql stable as $$
+  select least(coalesce(r.goal, jsonb_array_length(r.questions)), jsonb_array_length(r.questions))
+$$;
+
+-- Zielzeit: Sekunden vom Start bis zur letzten nötigen Antwort (leer = noch nicht im Ziel). Entscheidet bei Punktgleichstand.
+create or replace function quiz_ft(r quiz_rooms, p_pid uuid) returns numeric
+language sql stable as $$
+  select round(extract(epoch from (a.at - coalesce(r.started_at, r.created_at)))::numeric, 2)
+    from quiz_answers a where a.player_id = p_pid order by a.at offset quiz_goal(r) - 1 limit 1
+$$;
+
 create or replace function quiz_cleanup() returns void
 language sql security definer set search_path = public as $$
   delete from quiz_rooms where created_at < now() - interval '24 hours'
@@ -172,7 +187,8 @@ begin
   v_tok := replace(gen_random_uuid()::text, '-', '');
   insert into quiz_players(code, nick, token) values (p_code, v_nick, v_tok) returning id into v_id;
   return jsonb_build_object('pid', v_id, 'token', v_tok, 'nick', v_nick, 'title', r.title,
-                            'questions', quiz_strip(r.questions), 'status', r.status, 'anticheat', r.anticheat);
+                            'questions', quiz_strip(r.questions), 'status', r.status, 'anticheat', r.anticheat,
+                            'goal', quiz_goal(r));
 end $$;
 
 -- Antworten (Schüler/in) --------------------------------------------------
@@ -201,6 +217,8 @@ begin
   if found then
     return jsonb_build_object('ok', ex.ok, 'a', v_a, 'e', qq->'e', 'bonus', ex.bonus);
   end if;
+  -- Ziel erreicht: keine weiteren Antworten
+  if (select count(*) from quiz_answers where player_id = p_pid) >= quiz_goal(r) then raise exception 'GOAL_DONE'; end if;
   -- Quiz auf Zeit: nach Ablauf (3 s Toleranz für die Leitung) keine neuen Antworten
   if r.time_limit is not null and r.started_at is not null
      and now() > r.started_at + (r.time_limit + 3) * interval '1 second' then
@@ -286,7 +304,7 @@ begin
                             'questions', quiz_strip(r.questions), 'answers', v_answers,
                             'count', (select count(*) from quiz_players where code = p_code),
                             'tl', r.time_limit, 'left', quiz_left(r), 'ge', r.game_event,
-                            'anticheat', r.anticheat, 'pen', v_pen);
+                            'anticheat', r.anticheat, 'pen', v_pen, 'goal', quiz_goal(r));
 end $$;
 
 -- Live-Stand (Lehrkraft) ------------------------------------------------------
@@ -300,13 +318,14 @@ begin
       'id', p.id, 'nick', p.nick, 'gs', p.game_best, 'pen', p.penalties,
       'bn', (select count(*) from quiz_answers a where a.player_id = p.id and a.bonus),
       'lt', (select round(extract(epoch from (max(a.at) - coalesce(r.started_at, r.created_at)))::numeric, 2) from quiz_answers a where a.player_id = p.id and a.ok),
+      'ft', quiz_ft(r, p.id),
       'r', (select jsonb_agg((select a.ok from quiz_answers a where a.player_id = p.id and a.q = g) order by g)
             from generate_series(0, jsonb_array_length(r.questions) - 1) g)
     ) order by p.joined_at), '[]'::jsonb)
   into v_players from quiz_players p where p.code = p_code;
   return jsonb_build_object('status', r.status, 'title', r.title, 'questions', r.questions,
                             'players', v_players, 'created', r.created_at, 'bonus', r.bonus,
-                            'anticheat', r.anticheat, 'tl', r.time_limit, 'left', quiz_left(r));
+                            'anticheat', r.anticheat, 'tl', r.time_limit, 'left', quiz_left(r), 'goal', quiz_goal(r));
 end $$;
 
 -- Zuschauer-Ansicht für fertige Schüler/innen: nur Spitzname und Fortschritt, keine Antworten ------
@@ -323,13 +342,14 @@ begin
       'done', (select count(*) from quiz_answers a where a.player_id = p.id),
       'ok', (select count(*) from quiz_answers a where a.player_id = p.id and a.ok),
       'bn', (select count(*) from quiz_answers a where a.player_id = p.id and a.bonus),
-      'lt', (select round(extract(epoch from (max(a.at) - coalesce(r.started_at, r.created_at)))::numeric, 2) from quiz_answers a where a.player_id = p.id and a.ok)
+      'lt', (select round(extract(epoch from (max(a.at) - coalesce(r.started_at, r.created_at)))::numeric, 2) from quiz_answers a where a.player_id = p.id and a.ok),
+      'ft', quiz_ft(r, p.id)
     ) order by p.n), '[]'::jsonb)
   into v_players
   from (select q.*, row_number() over (order by q.joined_at) as n from quiz_players q where q.code = p_code) p;
   return jsonb_build_object('status', r.status, 'n', jsonb_array_length(r.questions), 'bonus', r.bonus,
                             'anticheat', r.anticheat, 'players', v_players,
-                            'tl', r.time_limit, 'left', quiz_left(r));
+                            'tl', r.time_limit, 'left', quiz_left(r), 'goal', quiz_goal(r));
 end $$;
 
 -- Quiz beenden / wieder öffnen / Teilnehmer entfernen (Lehrkraft) ----------------
@@ -343,6 +363,15 @@ begin
                         or (time_limit is not null and now() > started_at + time_limit * interval '1 second'))
                       then now() else started_at end
    where code = p_code and secret = p_secret;
+  if not found then raise exception 'NO_ROOM'; end if;
+end $$;
+
+-- Ziel nach X Fragen setzen (nur im Warteraum; 0 oder leer = alle Fragen)
+create or replace function quiz_set_goal(p_code text, p_secret text, p_goal int)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  update quiz_rooms set goal = case when coalesce(p_goal, 0) <= 0 then null else least(p_goal, jsonb_array_length(questions)) end
+   where code = p_code and secret = p_secret and status = 'lobby';
   if not found then raise exception 'NO_ROOM'; end if;
 end $$;
 
@@ -386,7 +415,7 @@ begin
     return jsonb_build_object('pen', v_pen, 'applied', false);
   end if;
   select count(*) into v_done from quiz_answers where player_id = p_pid;
-  if v_done >= jsonb_array_length(r.questions) then
+  if v_done >= quiz_goal(r) then
     return jsonb_build_object('pen', v_pen, 'applied', false);
   end if;
   update quiz_players set penalties = least(penalties + 1, 999)
@@ -440,6 +469,8 @@ revoke all on function quiz_cleanup() from public, anon, authenticated;
 revoke all on function quiz_left(quiz_rooms) from public, anon, authenticated;
 revoke all on function quiz_num_cands(text) from public, anon, authenticated;
 revoke all on function quiz_num_ok(jsonb, text) from public, anon, authenticated;
+revoke all on function quiz_goal(quiz_rooms) from public, anon, authenticated;
+revoke all on function quiz_ft(quiz_rooms, uuid) from public, anon, authenticated;
 grant execute on function
   quiz_create(text, text, jsonb, text),
   quiz_join(text, text),
@@ -452,6 +483,7 @@ grant execute on function
   quiz_set_anticheat(text, text, boolean),
   quiz_penalize(text, uuid, text),
   quiz_set_time(text, text, int),
+  quiz_set_goal(text, text, int),
   quiz_game_rush(text, text),
   quiz_remove_player(text, text, uuid),
   quiz_game_score(text, uuid, text, int),

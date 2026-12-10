@@ -232,13 +232,24 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 
 ## Automatische Siegerehrung und Zieleinlauf (neu, 09.12.2026)
 
-- **Automatische Siegerehrung:** Sobald 5 Pferde im Ziel sind, also alle Fragen beantwortet haben, öffnet sich nach ein paar Sekunden die Siegerehrung. Sind weniger als 5 im Raum, startet sie, wenn alle fertig sind. Das passiert nur einmal je Raum. Schließt du sie, öffnet sie sich nicht erneut. Über den Knopf **Siegerehrung** kannst du sie jederzeit wieder aufrufen. Das Quiz läuft im Hintergrund weiter.
-- **Zieleinlauf:** Kommt ein Pferd ins Ziel, steigt es auf. Ein Goldstreifen läuft über seine Bahn, dazu gibt es Feuerwerk und Konfetti, und die Tribüne jubelt. Ein Stempel zeigt „🏁 1. im Ziel“, „2. im Ziel“ usw. Platz 1 bis 3 sind gold, silber und bronze. Der Stempel bleibt stehen.
+- **Automatische Siegerehrung:** Sobald das Podest feststeht, öffnet sich nach ein paar Sekunden die Siegerehrung. Das heißt: Die ersten 3 sind im Ziel, und wer noch unterwegs ist, kann sie selbst mit lauter richtigen Antworten nicht mehr einholen. *(Geändert am 10.12.2026, vorher: sobald 5 im Ziel waren.)* Das passiert nur einmal je Raum. Schließt du sie, öffnet sie sich nicht erneut. Über den Knopf **Siegerehrung** kannst du sie jederzeit wieder aufrufen. Das Quiz läuft im Hintergrund weiter.
+- **Zieleinlauf:** Kommt ein Pferd ins Ziel, steigt es auf. Ein Goldstreifen läuft über seine Bahn, dazu gibt es Feuerwerk und Konfetti, und die Tribüne jubelt. Ein Stempel zeigt den Platz in der Wertung, z. B. „🏁 Platz 1“. Platz 1 bis 3 sind gold, silber und bronze. *(Geändert am 10.12.2026, vorher: Reihenfolge im Ziel.)*
 
 ## Langsamere Siegerehrung, Abgeschlagene bleiben im Rennen (neu, 09.12.2026)
 
 - **Siegerehrung mit mehr Spannung:** Platz 3 und Platz 2 stehen jeweils 5 Sekunden allein auf dem Podest. Danach kommen wie vorher der kurze Trommelwirbel und der Sieger, insgesamt nach etwa 13 Sekunden. Die Plätze schweben langsamer ein. Ein Tipp auf die Ehrung zeigt sofort alles.
 - **Abgeschlagene bleiben dran, auch ohne richtige Antworten:** Wer weit hinten liegt, wird mit der Zeit von selbst schneller und läuft bis auf etwa ein Fünftel seines Abstands an die Spitze heran. Vorher war es die Hälfte. Je weiter zurück, desto schneller geht das. Wer mehr echte Punkte hat, bleibt trotzdem vorn. Die Wertung bleibt echt.
+
+## Ziel nach X Fragen und faire Wertung (neu, 10.12.2026)
+
+- **Ziel nach X Fragen:** Beim Erstellen stellst du unter den Fragen ein, nach wie vielen Fragen man im Ziel ist. Vorschlag: zwei Drittel, höchstens 15, also z. B. 15 von 25 oder 10 von 15. Trägst du die volle Zahl ein, beantworten alle alle Fragen.
+- **Gleiche Fragen, eigene Reihenfolge:** Für jeden Raum werden einmal zufällig X Fragen ausgewählt. Alle bekommen dieselben, jede Person aber in eigener Reihenfolge. So ist es fair, und Abschreiben vom Nachbarhandy lohnt sich kaum.
+- **Wertung:** Wer die meisten Punkte hat, gewinnt. Bei Gleichstand gewinnt, wer zuerst im Ziel war. Die Siegerehrung zeigt dazu „im Ziel nach … Min“. Die Stempel auf der Bahn zeigen jetzt den Platz in der Wertung („🏁 Platz 2“). Sie können sich noch ändern, wenn später jemand mit mehr Punkten ankommt.
+- **Siegerehrung startet, sobald das Podest feststeht:** Die ersten 3 sind im Ziel, und wer noch unterwegs ist, kann sie selbst mit lauter richtigen Antworten nicht mehr einholen. Meist laufen dann nur noch ein oder zwei.
+- **Krone wippt mit:** Die Krone des Siegers wippt jetzt im Takt mit dem Pferd.
+- **Für Yannik:** Das neue SQL aus `supabase/quiz.sql` muss einmal ausgeführt werden. Bis dahin beantworten im echten Raum alle weiterhin alle Fragen, wenn auch in eigener Reihenfolge. Im Probelauf funktioniert alles schon jetzt.
+
+![Siegerehrung mit Zielzeit: Bei gleichen Punkten gewinnt, wer zuerst im Ziel war](img/49-ziel-nach-fragen-siegerehrung.jpg)
 
 ## Für die Technik (Wartung)
 
