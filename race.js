@@ -98,8 +98,8 @@
 
   function rank(ps, fin) {
     const fo = (id) => { const k = fin.indexOf(id); return k < 0 ? 1e9 : k; };
-    const lt = (p) => (p.lt == null ? 1e9 : p.lt);        /* gleiche Punkte: wer schneller war, liegt vorn */
-    return [...ps].sort((a, b) => stp(b) - stp(a) || lt(a) - lt(b) || fo(a.id) - fo(b.id) || b.ok - a.ok || a.i - b.i);
+    const lt = (p) => (p.lt == null ? 1e9 : p.lt), ft = (p) => (p.ft == null ? 1e9 : p.ft);   /* gleiche Punkte: wer zuerst im Ziel war, sonst wer schneller war */
+    return [...ps].sort((a, b) => stp(b) - stp(a) || ft(a) - ft(b) || lt(a) - lt(b) || fo(a.id) - fo(b.id) || b.ok - a.ok || a.i - b.i);
   }
   function el(cls, parent, text) { const e = document.createElement("i"); e.className = cls; if (text) e.textContent = text; parent.appendChild(e); return e; }
   function toast(box, text) {
@@ -117,10 +117,10 @@
     }
   }
   const PLACE = ["1.", "2.", "3."];
-  /* Zieleinlauf: Stempel „1. im Ziel“, Pferd steigt, Goldstreifen über die Bahn, Feuerwerk und Konfetti, Tribüne jubelt */
+  /* Zieleinlauf: Stempel mit dem aktuellen Platz in der Wertung (wird bei jedem Update nachgeführt), Pferd steigt, Goldstreifen über die Bahn, Feuerwerk und Konfetti, Tribüne jubelt */
   function finish(box, lane, runner, dirt, k, show) {
     const old = dirt.querySelector(".fin-badge"); if (old) old.remove();
-    const b = el(`fin-badge k${Math.min(k, 4)}${show ? "" : " static"}`, dirt, `🏁 ${k}. im Ziel`);
+    const b = el(`fin-badge k${Math.min(k, 4)}${show ? "" : " static"}`, dirt, "🏁 Im Ziel");
     if (!show) return;
     b.style.animationDelay = ".5s";
     runner.classList.add("finish"); setTimeout(() => runner.classList.remove("finish"), 2000);
@@ -160,7 +160,7 @@
         if (m.vis < ceil) m.vis += (ceil - m.vis) * (1 - Math.exp(-Math.min(15000, now - m.dAt) / (DRIFT_TAU * (1 - 0.55 * far))));
         m.vis = Math.max(m.vis, s);
       }
-      m.dAt = now; m.r = s; m.n = n; m.still = !!o.closed; m.lag = s < lead; m.done = n > 0 && p.done === n;   /* alle Fragen beantwortet = im Ziel */
+      m.dAt = now; m.r = s; m.n = n; m.still = !!o.closed; m.lag = s < lead; m.done = n > 0 && p.done >= n;   /* Zielzahl beantwortet = im Ziel */
     });
     if (!o.closed) {
       const up = [...ps].sort((a, b) => stp(a) - stp(b));
@@ -296,10 +296,10 @@
         box.classList.add("cheer"); clearTimeout(box._cheer); box._cheer = setTimeout(() => box.classList.remove("cheer"), 1400);
       }
       S.ok[p.id] = steps; S.pen[p.id] = pen;
-      if (n > 0 && (steps >= n || p.done === n) && !S.fin.includes(p.id)) {
+      if (n > 0 && (steps >= n || p.done >= n) && !S.fin.includes(p.id)) {
         S.fin.push(p.id); lane.classList.add("win");
         finish(box, lane, runner, dirt, S.fin.length, !S.first);
-        if (!S.first) toast(box, `${o.hide ? `SuS ${p.i + 1}` : p.nick} ist als ${S.fin.length}. im Ziel!`);
+        if (!S.first) toast(box, `${o.hide ? `SuS ${p.i + 1}` : p.nick} ist im Ziel!`);
       }
       let streak = 0; for (let k = p.r.length - 1; k >= 0; k--) { if (p.r[k] === true) streak++; else if (p.r[k] === false) break; }
       const st = lane.querySelector(".streak"); st.textContent = det && streak >= 3 ? `Serie ${streak}` : "";
@@ -337,6 +337,12 @@
       if (!o.watch && window.QuizMusic && window.QuizMusic.finale) window.QuizMusic.finale(fin);
       S.fin1 = fin;
     }
+    /* Stempel im Ziel zeigen den Platz in der Wertung (Punkte, bei Gleichstand wer zuerst im Ziel war), wie bei der Siegerehrung */
+    S.fin.forEach((id) => {
+      const b = box.querySelector(`.lane[data-id="${CSS.escape(id)}"] .fin-badge`); if (!b || pos[id] == null) return;
+      const k = pos[id] + 1, t = `🏁 Platz ${k}`;
+      if (b.textContent !== t) { b.textContent = t; b.classList.remove("k1", "k2", "k3", "k4"); b.classList.add(`k${Math.min(k, 4)}`); }
+    });
     comment(box, S, rk, ps, n, o, fin, nm);
     /* Überholt? */
     if (!S.first) {

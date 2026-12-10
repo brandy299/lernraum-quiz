@@ -9,7 +9,7 @@
   "use strict";
   const root = document.getElementById("qz");
   /* Selbstheilung bei altem Stylesheet aus dem Browser-Cache (GitHub Pages cached bis ~10 Min.) */
-  const CSS_NEED = "31";
+  const CSS_NEED = "32";
   if (getComputedStyle(document.documentElement).getPropertyValue("--quiz-css").trim() !== CSS_NEED) {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `quiz.css?fresh=${Date.now()}`; document.head.appendChild(l);
   }
@@ -77,17 +77,33 @@
   const solText = (q, a) => (q.t === "text" ? [].concat(a).join(" / ") : q.t === "num" ? numText(a, q.unit) : q.t === "est" ? estVal(a, q.unit) : q.o[Number(a)]);
   const tolText = (q) => (!Number(q.d) ? "genau" : q.dp ? `± ${fmtNum(q.d)} %` : `± ${numText(q.d, q.unit)}`);
 
-  /* Wertung: Punkte = richtige Antworten + Aufholbonus − Anti-Cheat-Abzüge. Bei Gleichstand gewinnt, wer die letzte richtige Antwort früher abgegeben hat (lt = Sekunden seit Start). */
+  /* Wertung: Punkte = richtige Antworten + Aufholbonus − Anti-Cheat-Abzüge.
+     Bei Gleichstand gewinnt, wer zuerst im Ziel war (ft = Sekunden seit Start bis zur letzten nötigen Antwort; noch nicht im Ziel = hinten).
+     Ist auch das gleich (z. B. beide noch unterwegs), zählt die letzte richtige Antwort (lt). */
   const pts = (p) => (p.ok || 0) + (p.bn || 0) - (p.pen || 0);
   const ltv = (p) => (p.lt == null ? 1e9 : p.lt);
-  const ranked = (ps) => [...ps].sort((a, b) => pts(b) - pts(a) || ltv(a) - ltv(b) || a.i - b.i);
-  const beats = (a, b) => (pts(a) !== pts(b) ? pts(a) > pts(b) : ltv(a) < ltv(b));
+  const ftv = (p) => (p.ft == null ? 1e9 : p.ft);
+  const ranked = (ps) => [...ps].sort((a, b) => pts(b) - pts(a) || ftv(a) - ftv(b) || ltv(a) - ltv(b) || a.i - b.i);
+  const beats = (a, b) => (pts(a) !== pts(b) ? pts(a) > pts(b) : ftv(a) !== ftv(b) ? ftv(a) < ftv(b) : ltv(a) < ltv(b));
+  /* Ziel nach X Fragen (leer = alle) und eigene, feste Fragen-Reihenfolge je Person (aus der Spieler-ID, gleich auf Handy und Lehrer-Gerät) */
+  const goalOf = (n, g) => (Number(g) > 0 ? Math.min(Number(g), n) : n);
+  const goalAuto = (n) => Math.max(1, Math.min(15, Math.ceil((n * 2) / 3)));   /* Vorschlag: zwei Drittel, höchstens 15 */
+  function orderFor(seed, n) {
+    let h = 2166136261; for (const ch of String(seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    const rnd = () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const a = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  /* Fair: Alle bekommen dieselben „Ziel“ Fragen (einmal je Raum zufällig gewählt), jede Person in eigener Reihenfolge */
+  const planFor = (code, pid, n, g) => { const pick = orderFor(`room:${code}`, n).slice(0, g); return orderFor(pid, g).map((k) => pick[k]); };
   const fmtT = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
   const ERR = {
     NO_ROOM: "Diesen Raum gibt es nicht (mehr). Prüfe den Code.",
     CLOSED: "Das Quiz ist schon beendet.",
     TIME_UP: "Die Zeit ist abgelaufen.",
+    GOAL_DONE: "Du bist schon im Ziel.",
     NOT_STARTED: "Das Quiz hat noch nicht begonnen.",
     NICK_TAKEN: "Dieser Spitzname ist schon vergeben. Nimm einen anderen.",
     BAD_NICK: "Der Spitzname braucht mindestens 2 Zeichen.",
@@ -136,12 +152,14 @@
     };
     const solution = (q) => (q.t === "text" ? q.a[0] : q.a);
     const left = (r) => (r.tl == null ? null : !r.started ? r.tl : Math.max(0, Math.ceil((r.started + r.tl * 1000 - Date.now()) / 1000)));
+    const G = (r) => goalOf(r.questions.length, r.goal);
+    const ftOf = (r, pid) => { const xs = db.answers.filter((x) => x.pid === pid && x.at).sort((x, y) => x.at - y.at); const g = G(r); return xs.length >= g ? Math.round(((xs[g - 1].at - (r.started || Date.parse(r.created))) / 1000) * 100) / 100 : null; };
     const lastOk = (r, pid) => { const xs = db.answers.filter((x) => x.pid === pid && x.ok && x.at); return xs.length ? Math.round(((Math.max(...xs.map((x) => x.at)) - (r.started || Date.parse(r.created))) / 1000) * 100) / 100 : null; };
     switch (name) {
       case "quiz_create": {
         if (!a.p_questions.length || a.p_questions.length > MAX_Q) throw new Error("BAD_QUESTIONS");
         let code; do { code = a.p_probe ? "0" + String(1000 + Math.floor(Math.random() * 9000)) : String(10000 + Math.floor(Math.random() * 90000)); } while (db.rooms[code]);
-        db.rooms[code] = { code, secret: a.p_secret, title: (a.p_title || "Quiz").slice(0, 80), questions: a.p_questions, status: "open", bonus: false, anticheat: true, tl: null, started: null, created: new Date().toISOString() };
+        db.rooms[code] = { code, secret: a.p_secret, title: (a.p_title || "Quiz").slice(0, 80), questions: a.p_questions, status: "open", bonus: false, anticheat: true, tl: null, started: null, goal: null, created: new Date().toISOString() };
         save(); return code;
       }
       case "quiz_join": {
@@ -153,7 +171,7 @@
         if (db.players.filter((p) => p.code === a.p_code).length >= 80) throw new Error("FULL");
         const p = { id: rid(8), code: a.p_code, nick, token: rid(), pen: 0 };
         db.players.push(p); save();
-        return { pid: p.id, token: p.token, nick, title: r.title, questions: strip(r.questions), status: r.status, anticheat: r.anticheat !== false };
+        return { pid: p.id, token: p.token, nick, title: r.title, questions: strip(r.questions), status: r.status, anticheat: r.anticheat !== false, goal: G(r) };
       }
       case "quiz_answer": {
         const r = room(a.p_code); player(a.p_code, a.p_pid, a.p_token);
@@ -161,6 +179,7 @@
         if (r.status !== "open") throw new Error("CLOSED");
         const q = r.questions[a.p_q]; if (!q) throw new Error("BAD_Q");
         let ex = db.answers.find((x) => x.pid === a.p_pid && x.q === a.p_q);
+        if (!ex && db.answers.filter((x) => x.pid === a.p_pid).length >= G(r)) throw new Error("GOAL_DONE");
         if (!ex && r.tl != null && r.started && Date.now() > r.started + (r.tl + 3) * 1000) throw new Error("TIME_UP");
         if (!ex) {
           if (q.t === "est") {
@@ -201,30 +220,31 @@
         const r = room(a.p_code); const pl = player(a.p_code, a.p_pid, a.p_token);
         const answers = db.answers.filter((x) => x.pid === a.p_pid).sort((x, y) => x.q - y.q)
           .map((x) => ({ q: x.q, ok: x.ok, given: x.given, a: solution(r.questions[x.q]), e: r.questions[x.q].e || null, bonus: !!x.bonus }));
-        return { status: r.status, title: r.title, questions: strip(r.questions), answers, count: db.players.filter((p) => p.code === a.p_code).length, tl: r.tl, left: left(r), ge: r.ge || 0, anticheat: r.anticheat !== false, pen: pl.pen || 0 };
+        return { status: r.status, title: r.title, questions: strip(r.questions), answers, count: db.players.filter((p) => p.code === a.p_code).length, tl: r.tl, left: left(r), ge: r.ge || 0, anticheat: r.anticheat !== false, pen: pl.pen || 0, goal: G(r) };
       }
       case "quiz_watch_state": {
         const r = room(a.p_code); player(a.p_code, a.p_pid, a.p_token);
         const players = db.players.filter((p) => p.code === a.p_code).map((p, k) => ({
           id: String(k + 1), me: p.id === a.p_pid, nick: p.nick, pen: p.pen || 0,
-          done: db.answers.filter((x) => x.pid === p.id).length, ok: db.answers.filter((x) => x.pid === p.id && x.ok).length, bn: db.answers.filter((x) => x.pid === p.id && x.bonus).length, lt: lastOk(r, p.id) }));
-        return { status: r.status, n: r.questions.length, bonus: !!r.bonus, anticheat: r.anticheat !== false, players, tl: r.tl, left: left(r) };
+          done: db.answers.filter((x) => x.pid === p.id).length, ok: db.answers.filter((x) => x.pid === p.id && x.ok).length, bn: db.answers.filter((x) => x.pid === p.id && x.bonus).length, lt: lastOk(r, p.id), ft: ftOf(r, p.id) }));
+        return { status: r.status, n: r.questions.length, bonus: !!r.bonus, anticheat: r.anticheat !== false, players, tl: r.tl, left: left(r), goal: G(r) };
       }
       case "quiz_teacher_state": {
         const r = room(a.p_code, a.p_secret);
         const players = db.players.filter((p) => p.code === a.p_code).map((p) => ({
-          id: p.id, nick: p.nick, gs: p.gs || 0, pen: p.pen || 0, bn: db.answers.filter((x) => x.pid === p.id && x.bonus).length, lt: lastOk(r, p.id),
+          id: p.id, nick: p.nick, gs: p.gs || 0, pen: p.pen || 0, bn: db.answers.filter((x) => x.pid === p.id && x.bonus).length, lt: lastOk(r, p.id), ft: ftOf(r, p.id),
           r: r.questions.map((_, i) => { const x = db.answers.find((y) => y.pid === p.id && y.q === i); return x ? x.ok : null; })
         }));
-        return { status: r.status, title: r.title, questions: r.questions, players, created: r.created, bonus: !!r.bonus, anticheat: r.anticheat !== false, tl: r.tl, left: left(r) };
+        return { status: r.status, title: r.title, questions: r.questions, players, created: r.created, bonus: !!r.bonus, anticheat: r.anticheat !== false, tl: r.tl, left: left(r), goal: G(r) };
       }
+      case "quiz_set_goal": { const r = room(a.p_code, a.p_secret); if (r.status === "lobby") { r.goal = Number(a.p_goal) > 0 ? Math.min(Number(a.p_goal), r.questions.length) : null; save(); } return null; }
       case "quiz_set_bonus": room(a.p_code, a.p_secret).bonus = !!a.p_bonus; save(); return null;
       case "quiz_set_anticheat": room(a.p_code, a.p_secret).anticheat = !!a.p_anticheat; save(); return null;
       case "quiz_penalize": {
         const r = room(a.p_code); const pl = player(a.p_code, a.p_pid, a.p_token);
         const done = db.answers.filter((x) => x.pid === a.p_pid).length;
         const timeUp = r.tl != null && r.started && Date.now() > r.started + (r.tl + 3) * 1000;
-        if (r.status !== "open" || r.anticheat === false || timeUp || done >= r.questions.length) {
+        if (r.status !== "open" || r.anticheat === false || timeUp || done >= G(r)) {
           return { pen: pl.pen || 0, applied: false };
         }
         pl.pen = Math.min(999, (pl.pen || 0) + 1); save();
@@ -384,6 +404,7 @@
       state.tl = s.tl == null ? null : s.tl; state.endAt = s.left == null ? null : Date.now() + s.left * 1000;
       if (s.anticheat != null) state.anticheat = !!s.anticheat;
       if (s.pen != null) state.pen = Math.max(state.pen || 0, Number(s.pen) || 0);
+      if (s.goal != null) state.goal = Number(s.goal) || null;
       const m = {}; s.answers.forEach((x) => { m[x.q] = x; }); state.answers = m;
     };
     try { apply(await rpc("quiz_player_state", { p_code: code, p_pid: me.pid, p_token: me.token })); }
@@ -392,10 +413,13 @@
       show(`<header class="top"><span class="tag-box"><i class="sq"></i>Live-Quiz</span></header><p class="msg">${esc(errText(e))}</p><p style="margin-top:16px"><a class="btn ghost" href="#/">Zurück</a></p>`);
       return;
     }
-    const total = () => state.questions.length;
+    const allN = () => state.questions.length;
+    /* eigene Reihenfolge, nur die ersten „Ziel“ Fragen werden gestellt */
+    const plan = () => planFor(code, me.pid, allN(), goalOf(allN(), state.goal));
+    const total = () => plan().length;
     const answeredN = () => Object.keys(state.answers).length;
-    const nextIdx = () => { for (let i = 0; i < total(); i++) if (!state.answers[i]) return i; return -1; };
-    const segs = (active, justIdx = -1) => `<div class="seg" aria-label="Fortschritt">${state.questions.map((_, i) => {
+    const nextIdx = () => { if (answeredN() >= total()) return -1; for (const i of plan()) if (!state.answers[i]) return i; return -1; };
+    const segs = (active, justIdx = -1) => `<div class="seg" aria-label="Fortschritt">${plan().map((i) => {
       const x = state.answers[i]; return `<i class="${x ? (x.ok ? "ok" : "no") : (i === active ? "cur" : "")}${i === justIdx ? " seg-pop" : ""}"></i>`; }).join("")}</div>`;
     const head = `<header class="top"><span class="tag-box"><i class="sq"></i>${esc(me.nick)}</span><span class="q-count">Raum ${esc(code)}</span></header>`;
 
@@ -509,7 +533,7 @@
 
     function applyWatch(w) {
       const ps = w.players.map((p, i) => ({ ...p, i }));
-      state.watchPs = ps; state.watchN = w.n;
+      state.watchPs = ps; state.watchN = goalOf(w.n, w.goal);
       if (w.anticheat != null) state.anticheat = !!w.anticheat;
       if (w.left != null && w.status === "open") state.endAt = Date.now() + w.left * 1000;
       const myP = ps.find((p) => p.me);
@@ -622,7 +646,7 @@
       }
       const el = show(`${head}${rankHtml()}${segs(idx, justAns ? idx : -1)}<div id="acSlot">${penBannerHtml()}</div>
         <div class="q-stage${isNewQ ? " q-enter" : ""}">
-          <div class="q-count" style="margin-top:14px">Frage ${idx + 1} von ${total()}${q.s ? ` · ${esc(q.s)}` : ""}</div>
+          <div class="q-count" style="margin-top:14px">Frage ${plan().indexOf(idx) + 1} von ${total()}${q.s ? ` · ${esc(q.s)}` : ""}</div>
           <h2 class="q-text">${esc(q.q)}</h2>${body}${fb}${note ? `<p class="msg">${esc(note)}</p>` : ""}
         </div>`, false, true);
       note = "";
@@ -687,6 +711,7 @@
         if (isGone(e)) { busy = false; gone(); return; }
         if (String(e.message) === "CLOSED") state.status = "closed";
         else if (String(e.message) === "TIME_UP") state.endAt = Date.now();
+        else if (String(e.message) === "GOAL_DONE") { try { apply(await rpc("quiz_player_state", { p_code: code, p_pid: me.pid, p_token: me.token })); } catch { /* beim nächsten Poll */ } }
         else note = errText(e);
       }
       busy = false; render(); pollRank();
@@ -699,7 +724,7 @@
         <div class="waitdots" aria-hidden="true"><i></i><i></i><i></i></div>
         <p class="sub" id="tlInfo">${state.tl ? `⏱ Zeit für das ganze Quiz: <b>${fmtT(state.tl)} Min</b>` : ""}</p>
         <p class="sub ac-info" id="acInfo">${acLobbyText(state.anticheat)}</p>
-        <p class="sub"><b id="cnt">${state.count ?? 1}</b> <span id="cntl">${(state.count ?? 1) === 1 ? "Person" : "Personen"}</span> im Raum · ${total()} Fragen</p></div></div>
+        <p class="sub"><b id="cnt">${state.count ?? 1}</b> <span id="cntl">${(state.count ?? 1) === 1 ? "Person" : "Personen"}</span> im Raum · ${total() < allN() ? `${total()} von ${allN()} Fragen, eigene Reihenfolge` : `${total()} Fragen`}</p></div></div>
         <h3 class="section-head">Spiel zum Warten</h3>${window.QuizGame ? QuizGame.html() : ""}`);
       const stopGame = window.QuizGame ? QuizGame.mount(root, [...me.nick].reduce((a, c) => a + c.charCodeAt(0), 0), { onScore: (sc) => { rpc("quiz_game_score", { p_code: code, p_pid: me.pid, p_token: me.token, p_score: sc }).catch(() => {}); } }) : () => {};
       let ge = state.ge ?? null;                       /* Goldrausch der Lehrkraft: nur auf Änderungen reagieren */
@@ -756,14 +781,14 @@
         ${hasGame ? `<div id="paneGame" hidden></div>` : ""}`);
       root.querySelector("#rev").onclick = () => { cur = 0; renderReview(); };
       const paintWatch = (w) => {
-        const ps = w.players.map((p, i) => ({ ...p, i, r: Array(w.n).fill(null) }));
+        const wn = goalOf(w.n, w.goal), ps = w.players.map((p, i) => ({ ...p, i, r: Array(wn).fill(null) }));
         const o = { hide: false, beamer: false, detail: false, bonus: !!w.bonus, anticheat: !!w.anticheat, closed: false, watch: true, me: (ps.find((p) => p.me) || {}).id };
         const cur0 = root.querySelector("#race");
-        if (cur0 && cur0.dataset.sig === QuizRace.sig(ps, w.n, o)) { QuizRace.update(cur0, ps, w.n, o); return; }
+        if (cur0 && cur0.dataset.sig === QuizRace.sig(ps, wn, o)) { QuizRace.update(cur0, ps, wn, o); return; }
         const holder = cur0 || root.querySelector("#raceSlot");
         if (!holder) return;
-        holder.outerHTML = QuizRace.html(ps, w.n, o);
-        QuizRace.update(root.querySelector("#race"), ps, w.n, o);
+        holder.outerHTML = QuizRace.html(ps, wn, o);
+        QuizRace.update(root.querySelector("#race"), ps, wn, o);
       };
       if (hasGame) {
         const tR = root.querySelector("#tabRace"), tG = root.querySelector("#tabGame");
@@ -812,13 +837,13 @@
     }
     function renderReview() {
       clearTimer();
-      show(`${head}<h2 class="h2">Deine Antworten</h2><ul class="review" style="margin-top:14px">${state.questions.map((q, i) => reviewLine(q, state.answers[i], false)).join("")}</ul>
+      show(`${head}<h2 class="h2">Deine Antworten</h2><ul class="review" style="margin-top:14px">${plan().map((i) => reviewLine(state.questions[i], state.answers[i], false)).join("")}</ul>
         <p style="margin-top:16px"><button class="btn block" id="bk">Zurück</button></p>`);
       root.querySelector("#bk").onclick = () => { cur = null; render(); };
     }
     /* Persönlicher Lernzettel: was war falsch oder offen, mit richtiger Antwort, Erklärung und Thema */
     function missed() {
-      return state.questions.map((q, i) => ({ q, x: state.answers[i], i })).filter((m) => !m.x || !m.x.ok);
+      return plan().map((i) => ({ q: state.questions[i], x: state.answers[i], i })).filter((m) => !m.x || !m.x.ok);
     }
     const rightText = (m) => (m.x ? solText(m.q, m.x.a) : "");
     function learnHtml() {
@@ -870,7 +895,7 @@
         ${window.QuizGame ? `<p style="margin-top:12px"><button class="btn ghost block" id="bPlayMore" type="button">🐴 Hürdenritt weiterspielen</button></p>` : ""}
         ${learnHtml()}
         <h3 class="section-head">Alle Fragen</h3>
-        <ul class="review">${state.questions.map((q, i) => reviewLine(q, state.answers[i], true)).join("")}</ul>
+        <ul class="review">${plan().map((i) => reviewLine(state.questions[i], state.answers[i], true)).join("")}</ul>
         <p style="margin-top:20px"><button class="btn ghost block" id="leave">Raum verlassen</button></p>`);
       const pm = root.querySelector("#bPlayMore");
       if (pm && window.QuizGame) pm.onclick = () => {
@@ -896,7 +921,7 @@
   /* ── Lehrkraft: Ergebnis als Tabelle (CSV für Excel) ──────────── */
   /* Läuft nur im Browser der Lehrkraft. Spalten mit Semikolon und UTF-8-BOM, damit Excel (deutsch) Umlaute und Spalten richtig öffnet. */
   function exportCsv(st, ps, code) {
-    const n = st.questions.length;
+    const n = goalOf(st.questions.length, st.goal);
     const cell = (v) => {
       let s = String(v ?? "");
       if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; /* Schutz vor Formeln in Spitznamen */
@@ -905,12 +930,12 @@
     const line = (a) => a.map(cell).join(";");
     const d = new Date(), day = d.toISOString().slice(0, 10);
     const rows = [
-      line(["Quiz", st.title || ""]), line(["Raum", code]), line(["Datum", d.toLocaleDateString("de-DE")]), line(["Aufholbonus", st.bonus ? "an" : "aus"]), line(["Anti-Cheat", st.anticheat ? "an" : "aus"]), "",
-      line(["Nr", "Spitzname", "Richtig", "Falsch", "Nicht beantwortet", "Bonuspunkte", "Strafpunkte", "Punkte gesamt", "Prozent richtig", "Zeit bis letzte richtige Antwort", ...st.questions.map((_, i) => `Frage ${i + 1}`)])
+      line(["Quiz", st.title || ""]), line(["Raum", code]), line(["Datum", d.toLocaleDateString("de-DE")]), line(["Aufholbonus", st.bonus ? "an" : "aus"]), line(["Anti-Cheat", st.anticheat ? "an" : "aus"]), line(["Ziel nach", `${n} von ${st.questions.length} Fragen`]), "",
+      line(["Nr", "Spitzname", "Richtig", "Falsch", "Nicht beantwortet", "Bonuspunkte", "Strafpunkte", "Punkte gesamt", "Prozent richtig", "Zeit bis Ziel", "Zeit bis letzte richtige Antwort", ...st.questions.map((_, i) => `Frage ${i + 1}`)])
     ];
     ranked(ps).forEach((p, k) => {
       const wrong = p.r.filter((x) => x === false).length;
-      rows.push(line([k + 1, p.nick, p.ok, wrong, n - p.ok - wrong, p.bn || 0, p.pen || 0, pts(p), n ? Math.round((100 * p.ok) / n) + " %" : "", p.lt == null ? "" : fmtT(p.lt), ...p.r.map((x) => (x === true ? "richtig" : x === false ? "falsch" : "–"))]));
+      rows.push(line([k + 1, p.nick, p.ok, wrong, n - p.ok - wrong, p.bn || 0, p.pen || 0, pts(p), n ? Math.round((100 * p.ok) / n) + " %" : "", p.ft == null ? "" : fmtT(p.ft), p.lt == null ? "" : fmtT(p.lt), ...p.r.map((x) => (x === true ? "richtig" : x === false ? "falsch" : "–"))]));
     });
     rows.push("", line(["Frage", "Text", "Beantwortet", "Richtig", "Quote richtig"]));
     st.questions.forEach((q, i) => {
@@ -1152,6 +1177,8 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
           <details class="add" id="dFile"><summary>Quiz aus Datei laden</summary><div class="in" id="fileBox"></div></details>
           <details class="add" id="dKi"><summary>Quiz mit KI erstellen</summary><div class="in" id="kiBox"></div></details>
         </div>
+        <div class="goal-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px"><label for="goal">Ziel nach</label><input type="number" id="goal" min="1" step="1" inputmode="numeric" style="width:5.5em"><span id="goalTxt"></span></div>
+        <p class="hint" style="margin:4px 0 10px">Alle bekommen dieselben, zufällig ausgewählten Fragen, jede Person in eigener Reihenfolge, und sind nach dieser Zahl im Ziel. Es gewinnt, wer die meisten richtig hat; bei Gleichstand, wer zuerst im Ziel war.</p>
         <label class="check"><input type="checkbox" id="shuf" ${store.get("quiz.shuffle", true) ? "checked" : ""}><span>Antworten mischen (die richtige Antwort steht nicht immer an derselben Stelle)</span></label>
         <div id="err"></div>
         <button class="btn pink block" id="go">Raum öffnen</button>
@@ -1161,8 +1188,13 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
         </div>
       </div>`);
     const chosen = el.querySelector("#chosen");
+    const goalIn = el.querySelector("#goal");
+    const goalNow = () => { const n = draft.qs.length || DEMO_QS.length, v = Number(goalIn.value); return v > 0 ? Math.min(Math.round(v), n) : goalAuto(n); };
+    goalIn.oninput = () => { draft.goal = Number(goalIn.value) > 0 ? Math.round(Number(goalIn.value)) : null; save(); };
     function paint() {
       el.querySelector("#cnt").textContent = `${draft.qs.length} von max. ${MAX_Q}`;
+      { const n = draft.qs.length || DEMO_QS.length; goalIn.max = n; if (document.activeElement !== goalIn) goalIn.value = draft.goal ? Math.min(draft.goal, n) : goalAuto(n);
+        el.querySelector("#goalTxt").textContent = `von ${n} Fragen${draft.qs.length ? "" : " (Beispiel)"}`; }
       chosen.innerHTML = draft.qs.length ? draft.qs.map((q, i) => `<li><span class="n">${i + 1}</span><span class="t"><span class="tag">${q.t === "text" ? "Text" : q.t === "num" ? "Zahl" : q.t === "est" ? "Schätzen" : q.o.length === 2 ? "R/F" : "MC"}</span>${esc(q.q)}${q.t === "num" ? ` <span class="hint">= ${esc(numText(q.a, q.unit))} · ${esc(tolText(q))}</span>` : q.t === "est" ? ` <span class="hint">${esc(estVal(q.min, q.unit))}–${esc(estVal(q.max, q.unit))} · Lösung: ${esc(estVal(q.a, q.unit))}</span>` : ""}</span><button data-x="${i}" aria-label="Frage entfernen">×</button></li>`).join("")
         : `<li class="empty" style="display:block">Noch keine Fragen. Wähle unten eine Quelle aus.</li>`;
       const cq = el.querySelector("#clearQ"); if (cq) cq.style.display = draft.qs.length ? "" : "none";
@@ -1171,7 +1203,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     paint();
     el.querySelector("#clearQ").onclick = () => { if (draft.qs.length && confirm(`Alle ${draft.qs.length} Fragen löschen und neu anfangen?`)) { draft.qs = []; draft.title = ""; el.querySelector("#title").value = ""; save(); paint(); } };
     el.querySelector("#gameDemo").onclick = openGameDemo;
-    el.querySelector("#probe").onclick = () => startProbe(draft.qs.length ? draft.qs : DEMO_QS, draft.qs.length ? draft.title.trim() || "Quiz" : DEMO_TITLE);
+    el.querySelector("#probe").onclick = () => startProbe(draft.qs.length ? draft.qs : DEMO_QS, draft.qs.length ? draft.title.trim() || "Quiz" : DEMO_TITLE, goalNow());
     el.querySelector("#title").oninput = (e) => { draft.title = e.target.value; save(); };
     const add = (qs) => { const room = MAX_Q - draft.qs.length; draft.qs.push(...qs.slice(0, room)); save(); paint(); };
 
@@ -1356,6 +1388,8 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
         const shuf = el.querySelector("#shuf").checked; store.set("quiz.shuffle", shuf);
         const code = await rpc("quiz_create", { p_pin: pinV, p_title: draft.title.trim() || "Quiz", p_questions: shuf ? shuffleQs(draft.qs) : draft.qs, p_secret: secret });
         await rpc("quiz_set_status", { p_code: code, p_secret: secret, p_status: "lobby" });
+        /* Zielzahl: ohne SQL-Update auf dem Server schlägt das fehl, dann gilt wie bisher „alle Fragen“ */
+        const g = goalNow(); if (g < draft.qs.length) { try { await rpc("quiz_set_goal", { p_code: code, p_secret: secret, p_goal: g }); } catch { /* alte Datenbank */ } }
         if (LIVE) store.set("quiz.pin", pinV);
         store.set(`quiz.teacher.${code}`, secret);
         location.hash = `#/raum/${code}`;
@@ -1394,7 +1428,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     let lastPs = [];
     function openCeremony(ps) {
       const list = ranked(ps).map((p) => ({ ...p, pts: pts(p) }));
-      const o = { n: st.questions.length, hide };
+      const o = { n: goalOf(st.questions.length, st.goal), hide };
       openOverlay(QuizCeremony.html(list, o), "ov-cer", (ov) => { ovStop = QuizCeremony.play(ov, list, o); });
     }
     const TL_OPTS = [0, 180, 300, 600, 900, 1200, 1800];
@@ -1417,11 +1451,14 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       return `<h3 class="section-head">Hürdenritt · Bestenliste</h3><ol class="board">${top.map((p, k) => `<li><b>${k + 1}</b><span class="nm">${esc(hide ? `SuS ${p.i + 1}` : p.nick)}</span><span class="bar"><i style="width:${Math.max(6, Math.round((100 * p.gs) / max))}%"></i></span><em>${p.gs}</em></li>`).join("")}</ol>`;
     }
     function paint() {
-      const n = st.questions.length, ps = st.players.map((p, i) => {
+      /* n = Zielzahl (so viele Fragen beantwortet jede Person); qs = alle Fragen des Quiz */
+      const nAll = st.questions.length, n = goalOf(nAll, st.goal), ps = st.players.map((p, i) => {
         const done = p.r.filter((x) => x !== null).length, ok = p.r.filter((x) => x === true).length;
         return { ...p, i, done, ok };
       });
-      const finished = ps.filter((p) => p.done === n).length;
+      /* für die Rennbahn: Ergebnisse in der Reihenfolge, in der die Person ihre Fragen bekommt */
+      const rps = ps.map((p) => ({ ...p, r: planFor(code, p.id, nAll, n).map((k) => p.r[k]) }));
+      const finished = ps.filter((p) => p.done >= n).length;
       const answered = ps.reduce((s, p) => s + p.done, 0), right = ps.reduce((s, p) => s + p.ok, 0);
       const avg = answered ? Math.round((100 * right) / answered) : 0;
       const list = sortBy === "join" ? ps : [...ps].sort((a, b) => b.done - a.done || pts(b) - pts(a) || a.i - b.i);
@@ -1485,7 +1522,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
         </div>
         <h3 class="section-head">${view === "race" ? "Rennen" : "Fortschritt"}</h3>
         ${ps.length && view === "race" ? `<div id="raceSlot"></div>` : ps.length ? `<div class="tiles">${list.map((p) => `
-          <div class="tile ${p.done === n ? "done" : ""}"><div class="nm"><span>${esc(hide ? `SuS ${p.i + 1}` : p.nick)}</span>${beamer ? "" : `<button data-rn="${esc(p.id)}" data-nick="${esc(p.nick)}" aria-label="Umbenennen" title="Umbenennen">✎</button><button data-rm="${esc(p.id)}" aria-label="Entfernen" title="Entfernen">×</button>`}</div>
+          <div class="tile ${p.done >= n ? "done" : ""}"><div class="nm"><span>${esc(hide ? `SuS ${p.i + 1}` : p.nick)}</span>${beamer ? "" : `<button data-rn="${esc(p.id)}" data-nick="${esc(p.nick)}" aria-label="Umbenennen" title="Umbenennen">✎</button><button data-rm="${esc(p.id)}" aria-label="Entfernen" title="Entfernen">×</button>`}</div>
           <div class="bd"><div class="seg">${p.r.map((x) => `<i class="${x === true ? "ok" : x === false ? "no" : ""}"></i>`).join("")}</div>
           <div class="sc"><span>${p.ok} richtig${p.pen ? ` · <b class="pen-num">−${p.pen}</b>` : ""}</span><span>${p.done}/${n}</span></div></div></div>`).join("")}</div>`
           : `<p class="empty">Noch niemand im Raum. Zeige den Code oder den QR-Code.</p>`}
@@ -1494,13 +1531,21 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       if (view === "race") root.firstElementChild.classList.add("is-race");
       const slot = root.querySelector("#raceSlot");
       if (slot) {
-        if (oldRace && oldRace.dataset.sig === raceSig(ps, n)) { slot.replaceWith(oldRace); raceUpdate(ps, n); }
-        else { slot.outerHTML = raceHtml(ps, n); raceUpdate(ps, n); }
+        if (oldRace && oldRace.dataset.sig === raceSig(rps, n)) { slot.replaceWith(oldRace); raceUpdate(rps, n); }
+        else { slot.outerHTML = raceHtml(rps, n); raceUpdate(rps, n); }
       }
-      /* Automatische Siegerehrung: sobald 5 im Ziel sind (alle Fragen beantwortet; bei weniger Teilnehmenden alle), einmal je Raum */
+      /* Automatische Siegerehrung, einmal je Raum: sobald das Podest feststeht.
+         Fair heißt: Die ersten 3 der Wertung sind im Ziel (ihre Punkte ändern sich nicht mehr), und niemand, der noch unterwegs ist,
+         kann Platz 3 noch einholen, selbst wenn alle restlichen Antworten richtig wären (bei Gleichstand gewinnt ohnehin, wer zuerst im Ziel war). */
       lastPs = ps;
-      const inZiel = ps.filter((p) => p.done === n).length;
-      if (st.status !== "lobby" && n && ps.length && inZiel >= Math.min(5, ps.length) && !store.get(`quiz.cerAuto.${code}`)) {
+      const podiumFix = (() => {
+        if (!n || !ps.length) return false;
+        const rk = ranked(ps), top = rk.slice(0, Math.min(3, rk.length));
+        if (top.some((p) => p.done < n)) return false;
+        const third = pts(top[top.length - 1]), per = st.bonus ? 2 : 1;
+        return rk.slice(top.length).every((p) => p.done >= n || pts(p) + (n - p.done) * per <= third);
+      })();
+      if (st.status !== "lobby" && podiumFix && !store.get(`quiz.cerAuto.${code}`)) {
         store.set(`quiz.cerAuto.${code}`, true);
         setTimeout(() => { if (root.isConnected && location.hash === `#/raum/${code}` && !document.getElementById("qzOv")) openCeremony(lastPs); }, 3500);
       }
@@ -1550,7 +1595,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
 
   /* ── Probelauf: Testraum mit Test-Pferden, nur in diesem Browser ── */
   const BOT_NAMES = ["Blitz", "Komet", "Luna", "Tiger", "Pixel", "Sturm", "Keks", "Nova"];
-  async function startProbe(qs, title) {
+  async function startProbe(qs, title, goal) {
     const db = demoDB();
     Object.keys(db.rooms).filter(isProbe).forEach((c) => { delete db.rooms[c]; });
     const keep = new Set(db.players.filter((p) => !isProbe(p.code)).map((p) => p.id));
@@ -1559,6 +1604,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     const secret = rid(16);
     const code = await rpc("quiz_create", { p_probe: true, p_pin: "demo", p_title: `Probelauf: ${title}`.slice(0, 80), p_questions: structuredClone(qs), p_secret: secret });
     await rpc("quiz_set_status", { p_code: code, p_secret: secret, p_status: "lobby" });
+    if (goal && goal < qs.length) await rpc("quiz_set_goal", { p_code: code, p_secret: secret, p_goal: goal });
     for (const nick of BOT_NAMES) await rpc("quiz_join", { p_code: code, p_nick: nick });
     store.set(`quiz.teacher.${code}`, secret);
     location.hash = `#/raum/${code}`;
@@ -1581,9 +1627,10 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
         if (now < b.next) return;
         b.next = now + b.gap * (0.6 + Math.random() * 0.8);
         const done = db.answers.filter((x) => x.pid === p.id).length;
-        if (done >= r.questions.length) return;
-        const q = r.questions[done];
-        try { rpcDemo("quiz_answer", { p_code: code, p_pid: p.id, p_token: p.token, p_q: done, p_given: answerFor(q, Math.random() < b.hit) }); } catch { /* Zeit um o. Ä. */ }
+        if (done >= goalOf(r.questions.length, r.goal)) return;
+        const qi = planFor(code, p.id, r.questions.length, goalOf(r.questions.length, r.goal)).find((i) => !db.answers.some((x) => x.pid === p.id && x.q === i));
+        if (qi == null) return;
+        try { rpcDemo("quiz_answer", { p_code: code, p_pid: p.id, p_token: p.token, p_q: qi, p_given: answerFor(r.questions[qi], Math.random() < b.hit) }); } catch { /* Zeit um o. Ä. */ }
       });
     }, 500);
     return () => clearInterval(t);

@@ -47,7 +47,7 @@
       <div class="cer-horse" aria-hidden="true"></div>
       <div class="cer-name">${esc(nm(p, o))}${p.me ? ` <span class="cer-me">Du</span>` : ""}</div>
       <div class="cer-pts"><b>${p.pts}</b> Punkte</div>
-      <div class="cer-sub">${extra}${p.lt != null ? ` · ${fmtT(p.lt)} Min` : ""}</div>
+      <div class="cer-sub">${extra}${p.ft != null ? ` · im Ziel nach ${fmtT(p.ft)} Min` : p.lt != null ? ` · ${fmtT(p.lt)} Min` : ""}</div>
       <div class="cer-blk"><b>${k + 1}</b></div></div>`;
   };
 
@@ -61,9 +61,9 @@
       <h2 class="cer-title">Siegerehrung</h2>
       <p class="cer-drum" id="cerDrum" aria-live="polite">&nbsp;</p>
       <div class="cer-stage">${order.map((k) => slotHtml(top[k], k, o)).join("")}</div>
-      ${tie ? `<p class="cer-note">Bei gleichen Punkten gewinnt, wer schneller war.</p>` : ""}
+      ${tie ? `<p class="cer-note">Bei gleichen Punkten gewinnt, wer zuerst im Ziel war.</p>` : ""}
       ${o.meLine ? `<p class="cer-me-line">${esc(o.meLine)}</p>` : ""}
-      ${rest.length ? `<ol class="cer-rest">${rest.map((p, k) => `<li${p.me ? ` class="me"` : ""}><span><b class="rn">${top.length + k + 1}.</b> ${esc(nm(p, o))}${p.me ? " (Du)" : ""}</span><em>${p.pts}${p.lt != null && p.pts ? ` · ${fmtT(p.lt)}` : ""}</em></li>`).join("")}</ol>` : ""}
+      ${rest.length ? `<ol class="cer-rest">${rest.map((p, k) => `<li${p.me ? ` class="me"` : ""}><span><b class="rn">${top.length + k + 1}.</b> ${esc(nm(p, o))}${p.me ? " (Du)" : ""}</span><em>${p.pts}${p.ft != null ? ` · Ziel ${fmtT(p.ft)}` : p.lt != null && p.pts ? ` · ${fmtT(p.lt)}` : ""}</em></li>`).join("")}</ol>` : ""}
       <div class="cer-btns"><button class="btn sm ghost" type="button" id="cerAgain">Nochmal abspielen</button></div></div>`;
   }
 
