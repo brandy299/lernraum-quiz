@@ -1005,8 +1005,11 @@
     }
     if (/\.json$/i.test(name) || /^\s*[\[{]/.test(txt)) {
       let j; try { j = JSON.parse(txt); } catch { return { error: "Die JSON-Datei ist kaputt (Kommas oder Klammern prüfen)." }; }
+      if (j === null || typeof j !== "object") return { error: "Die JSON-Datei enthält keine Fragenliste." };
       if (!Array.isArray(j)) { title = j.title || ""; j = j.questions || j.fragen || []; }
+      if (!Array.isArray(j)) return { error: "Die JSON-Datei enthält keine Fragenliste." };
       j.forEach((x, i) => {
+        if (x === null || typeof x !== "object" || Array.isArray(x)) { problems.push(`Zeile/Frage ${i + 1}: keine Frage (Eintrag ist leer oder kein Objekt)`); return; }
         const q = String(x.q ?? x.frage ?? "").trim(), e = String(x.e ?? x.explain ?? x.erklaerung ?? "").trim();
         const o = x.o ?? x.options ?? x.antworten, a = x.a ?? x.answer ?? x.richtig;
         const src = String(x.s ?? x.thema ?? "").trim().slice(0, 120), url = /^https:\/\//.test(String(x.u ?? "")) ? String(x.u).slice(0, 300) : "";
