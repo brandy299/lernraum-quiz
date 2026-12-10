@@ -278,6 +278,7 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 ![Rennen mit Rechenaufgaben am Beamer](img/18-zahl-lehrer-rennen.jpg)
 
 - **Neu in dieser Version: SQL muss einmal ausgeführt werden.** Die ganze Datei `supabase/quiz.sql` im Supabase-SQL-Editor ausführen (sie ist wiederholbar). Sie ergänzt Zeitlimit (`time_limit`, `started_at`, `quiz_set_time`) und die Schnelligkeit (`lt`) in den Abfragen. Ohne dieses SQL laufen Quiz und Spiel weiter, nur das Zeitlimit und die Schnelligkeit bei Gleichstand fehlen.
+- **Neu (10.12.2026): Fehlerprüfung, kein SQL.** JSON-Dateien mit leeren oder falschen Einträgen (zum Beispiel `null` in der Fragenliste) brachten den Import zum Absturz, die Meldung blieb bei „Lese …“ stehen. Jetzt werden solche Einträge als „keine Frage“ übersprungen und aufgelistet, und eine Datei ohne Fragenliste meldet „Die JSON-Datei enthält keine Fragenliste.“ Außerdem wurde die versehentlich ins Repo geratene Programmdatei `pglast-….whl` (8 MB, wurde öffentlich mit ausgeliefert) entfernt.
 - Dateien: `quiz.js` (Ansichten, Demo-Backend), `fx.js` (Typesafe-Micro-FX: Pixelwolke, Konfetti, Punkte), `race.js` (Rennbahn), `ceremony.js` (Siegerehrung), `game.js` (Spiel), `quiz.css`.
 - Neue Screenshots für dieses Dokument entstehen mit Playwright im Demo-Modus (siehe `docs/LIVE-QUIZ.md`).
 
