@@ -242,7 +242,7 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 
 ## Ziel nach X Fragen und faire Wertung (neu, 10.12.2026)
 
-- **Ziel nach X Fragen:** Beim Erstellen stellst du unter den Fragen ein, nach wie vielen Fragen man im Ziel ist. Vorschlag: zwei Drittel, höchstens 15, also z. B. 15 von 25 oder 10 von 15. Trägst du die volle Zahl ein, beantworten alle alle Fragen.
+- **Ziel nach X Fragen:** Beim Erstellen stellst du unter den Fragen ein, nach wie vielen Fragen man im Ziel ist. Im Warteraum kannst du es unter **Einstellungen → Ziel nach** bis zum Start noch ändern (neu, 13.12.2026). Vorschlag: zwei Drittel, höchstens 15, also z. B. 15 von 25 oder 10 von 15. Trägst du die volle Zahl ein, beantworten alle alle Fragen.
 - **Gleiche Fragen, eigene Reihenfolge:** Für jeden Raum werden einmal zufällig X Fragen ausgewählt. Alle bekommen dieselben, jede Person aber in eigener Reihenfolge. So ist es fair, und Abschreiben vom Nachbarhandy lohnt sich kaum.
 - **Wertung:** Wer die meisten Punkte hat, gewinnt. Bei Gleichstand gewinnt, wer zuerst im Ziel war. Die Siegerehrung zeigt dazu „im Ziel nach … Min“. Die Stempel auf der Bahn zeigen jetzt den Platz in der Wertung („🏁 Platz 2“). Sie können sich noch ändern, wenn später jemand mit mehr Punkten ankommt.
 - **Siegerehrung startet, sobald das Podest feststeht:** Die ersten 3 sind im Ziel, und wer noch unterwegs ist, kann sie selbst mit lauter richtigen Antworten nicht mehr einholen. Meist laufen dann nur noch ein oder zwei.

@@ -1435,6 +1435,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
     const lobbySummary = () => [
       st.anticheat ? "Anti-Cheat an" : "Anti-Cheat aus",
       st.tl ? `${Math.round(st.tl / 60)} Min.` : "Kein Limit",
+      goalOf(st.questions.length, st.goal) < st.questions.length ? `Ziel nach ${goalOf(st.questions.length, st.goal)} von ${st.questions.length}` : "",
       st.bonus ? "Aufholbonus" : "",
       hide ? "Anonym" : "",
       window.QuizMusic && window.QuizMusic.on ? "Musik an" : ""
@@ -1490,11 +1491,12 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
           <div class="in">
             <div class="opt-sec">
               <div class="row timebox"><label for="tlSel" class="grow"><b>Quiz auf Zeit</b></label><select class="input" id="tlSel" aria-label="Zeitlimit">${(TL_OPTS.includes(st.tl || 0) ? TL_OPTS : [...TL_OPTS, st.tl].sort((a, b) => a - b)).map((v) => `<option value="${v}" ${v === (st.tl || 0) ? "selected" : ""}>${v ? `${Math.round(v / 60)} Minuten` : "Kein Zeitlimit"}</option>`).join("")}</select></div>
+              <div class="row timebox"><label for="goalSel" class="grow"><b>Ziel nach</b></label><select class="input" id="goalSel" aria-label="Ziel nach so vielen Fragen">${Array.from({ length: st.questions.length }, (_, k) => st.questions.length - k).map((v) => `<option value="${v}" ${v === goalOf(st.questions.length, st.goal) ? "selected" : ""}>${v === st.questions.length ? `allen ${v} Fragen` : `${v} von ${st.questions.length} Fragen`}</option>`).join("")}</select></div>
               <div class="opt-grid">
                 <button class="btn sm ${st.anticheat ? "on" : "ghost"}" id="bAc" type="button">🛡 Anti-Cheat: ${st.anticheat ? "an" : "aus"}</button>
                 <button class="btn sm ${st.bonus ? "on" : "ghost"}" id="bBonus" type="button">Aufholbonus: ${st.bonus ? "an" : "aus"}</button>
               </div>
-              <p class="hint opt-hint"><b>🛡 Anti-Cheat:</b> Über 3 s Fenster/App verlassen = −1 Punkt (Benachrichtigungen &amp; kurzes Neuladen zählen nicht).<br><b>Aufholbonus:</b> Letztes Drittel (ab 4 Personen) bekommt 2 Punkte pro richtiger Antwort.<br><b>Zeitlimit:</b> Läuft ab „Quiz starten“; bei Gleichstand gewinnt Tempo.</p>
+              <p class="hint opt-hint"><b>🛡 Anti-Cheat:</b> Über 3 s Fenster/App verlassen = −1 Punkt (Benachrichtigungen &amp; kurzes Neuladen zählen nicht).<br><b>Aufholbonus:</b> Letztes Drittel (ab 4 Personen) bekommt 2 Punkte pro richtiger Antwort.<br><b>Ziel nach:</b> Alle bekommen dieselben, zufällig ausgewählten Fragen, jede Person in eigener Reihenfolge. Bei Gleichstand gewinnt, wer zuerst im Ziel war.<br><b>Zeitlimit:</b> Läuft ab „Quiz starten“; bei Gleichstand gewinnt Tempo.</p>
             </div>
             <div class="opt-sec">
               <p class="sub-lbl" style="margin:0;padding:0;border:0">Anzeige &amp; Ton</p>
@@ -1564,6 +1566,11 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       if ($("#bBeam")) $("#bBeam").onclick = () => setBeamer(true);
       if ($("#bGame")) $("#bGame").onclick = openGameDemo;
       if ($("#bCer")) $("#bCer").onclick = () => openCeremony(ps);
+      if ($("#goalSel")) $("#goalSel").onchange = async (e) => {
+        try { await rpc("quiz_set_goal", { p_code: code, p_secret: secret, p_goal: Number(e.target.value) >= st.questions.length ? 0 : Number(e.target.value) }); }
+        catch { alert("Das geht erst, wenn das Datenbank-Update (supabase/quiz.sql) eingespielt ist. Bis dahin beantworten alle alle Fragen."); }
+        pull();
+      };
       if ($("#tlSel")) $("#tlSel").onchange = async (e) => { try { await rpc("quiz_set_time", { p_code: code, p_secret: secret, p_seconds: Number(e.target.value) }); } catch (er) { alert(errText(er)); } pull(); };
       if ($("#bQr")) $("#bQr").onclick = () => openOverlay(`<div class="qr-big"><p class="kick">Raumcode · ${esc(baseUrl().replace(/^https?:\/\//, ""))}</p><p class="code-big">${code}</p><div class="qr qr-huge" aria-label="QR-Code zum Beitreten">${qrSvg()}</div><p class="hint">Tippen oder Esc zum Schließen</p></div>`, "ov-qr", (o) => { o.addEventListener("click", closeOverlay); });
       root.querySelectorAll('a[href="#/lehrer"]').forEach((a) => { a.onclick = () => { store.del("quiz.draft"); }; });
