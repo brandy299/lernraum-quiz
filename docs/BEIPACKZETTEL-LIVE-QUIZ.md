@@ -296,6 +296,14 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 
 ![Beamer-Ansicht mit Knopf „Platzierung zeigen“ oben rechts](img/54-beamer-platzierung.jpg)
 
+## Rennen endet nach 5 Personen im Ziel (neu, 14.12.2026)
+
+- Sobald **5 Personen im Ziel** sind, endet das Quiz automatisch und die Siegerehrung startet. Wer noch unterwegs ist, kann danach nicht mehr antworten.
+- Sind weniger als 5 Personen im Raum, endet das Quiz wie bisher, wenn alle fertig sind (Ziel erreicht oder alle Fragen beantwortet).
+- Die Zahl 5 steht im Code als `END_AT` in `quiz.js`.
+
+![Siegerehrung startet automatisch, sobald 5 Personen im Ziel sind](img/55-ende-nach-5.jpg)
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**
