@@ -9,7 +9,7 @@
   "use strict";
   const root = document.getElementById("qz");
   /* Selbstheilung bei altem Stylesheet aus dem Browser-Cache (GitHub Pages cached bis ~10 Min.) */
-  const CSS_NEED = "36";
+  const CSS_NEED = "37";
   if (getComputedStyle(document.documentElement).getPropertyValue("--quiz-css").trim() !== CSS_NEED) {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `quiz.css?fresh=${Date.now()}`; document.head.appendChild(l);
   }
@@ -409,7 +409,10 @@
     let cur = null;   // Frage, deren Rückmeldung gerade sichtbar ist
     let busy = false, note = "", pulseN = 0, cerShown = false, inCountdown = false, penAlert = false, lastPenAt = 0, blurT = 0, hideT = 0, hiddenAt = 0, hiddenPen = false;
     let lastQIdx = -1, freshAns = false, lastPts = null, lastPos = null, waitUntil = 0, waitMs = 0, readUntil = 0;   /* Lesezeit vor den Antworten und Pause nach jeder Antwort: das Spiel soll nicht zu schnell sein */
-    const READ_MS = 5000, WAIT_OK = 10000, WAIT_NO = 13000;
+    /* Zeiten richten sich nach der Textlänge, damit es sich natürlich anfühlt: kurze Frage = kurze Lesezeit, lange Erklärung = längere Pause */
+    const clampMs = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const readMs = (q) => clampMs(1500 + 45 * String(q.q || "").length, 3000, 8000);
+    const waitFor = (ok, e) => clampMs(5000 + 55 * String(e || "").length, 6500, 12000) + (ok ? 0 : 2500);
 
     const apply = (s) => {
       state.status = s.status; state.questions = s.questions; state.title = s.title; state.count = s.count;
@@ -591,7 +594,7 @@
       const q = state.questions[idx], ans = state.answers[idx];
       const isNewQ = idx !== lastQIdx; lastQIdx = idx;
       const justAns = freshAns && !!ans; freshAns = false;
-      if (isNewQ && !ans) readUntil = Date.now() + READ_MS;
+      if (isNewQ && !ans) readUntil = Date.now() + readMs(q);
       const reading = !ans && Date.now() < readUntil;
       let body;
       if (q.t === "text") {
@@ -663,9 +666,9 @@
         }
       }
       const el = show(`${head}${rankHtml()}${segs(idx, justAns ? idx : -1)}<div id="acSlot">${penBannerHtml()}</div>
-        <div class="q-stage${isNewQ ? " q-enter" : ""}${reading ? " reading" : ""}">
+        <div class="q-stage${isNewQ ? " q-enter" : ""}${reading ? " reading" : ""}${justAns ? " just" : ""}">
           <div class="q-count" style="margin-top:14px">Frage ${plan().indexOf(idx) + 1} · Ziel: ${Math.min(myProg(), goalN())} von ${goalN()} richtig${q.s ? ` · ${esc(q.s)}` : ""}</div>
-          <h2 class="q-text">${esc(q.q)}</h2>${reading ? `<div class="read-bar" style="--rt:${readUntil - Date.now()}ms"><span>Lies die Frage in Ruhe …</span><i></i></div>` : ""}${justAns ? stampHtml(ans) + runHtml(ans) : ""}<div class="q-body">${body}</div>${fb}${note ? `<p class="msg">${esc(note)}</p>` : ""}
+          <h2 class="q-text">${esc(q.q)}</h2>${justAns ? stampHtml(ans) + runHtml(ans) : ""}<div class="q-body">${body}</div>${fb}${note ? `<p class="msg">${esc(note)}</p>` : ""}
         </div>`, false, true);
       note = "";
       if (justAns) {
@@ -717,13 +720,11 @@
         if (!reading) el.querySelector("#tv").focus();
       }
       const nx = el.querySelector("#next"); if (nx) nx.onclick = () => { if (nx.disabled) return; cur = null; penAlert = false; render(); };
-      /* Weiter erst nach der Pause: der Knopf füllt sich sichtbar */
+      /* Weiter erscheint erst nach der Pause, ohne Ladebalken: Stempel, Pferd und Erklärung füllen die Zeit */
       const rest = waitUntil - Date.now();
       if (nx && rest > 50) {
-        const label = nx.textContent;
-        nx.disabled = true; nx.classList.add("wait"); nx.style.setProperty("--wt", `${rest}ms`); nx.style.setProperty("--wf", `${Math.max(0, 1 - rest / (waitMs || rest)).toFixed(3)}`);
-        nx.innerHTML = `<span class="wfill" aria-hidden="true"></span><span class="wlbl">${esc(label)}</span>`;
-        setTimeout(() => { if (nx.isConnected) { nx.disabled = false; nx.classList.remove("wait"); } }, rest);
+        nx.disabled = true; nx.classList.add("later");
+        setTimeout(() => { if (nx.isConnected) { nx.disabled = false; nx.classList.remove("later"); nx.classList.add("appear"); } }, rest);
       }
       /* Neue Frage: Antworten erscheinen nacheinander und sind erst dann wählbar */
       const opts = el.querySelector(".options:not(.locked)");
@@ -734,7 +735,6 @@
         setTimeout(() => {
           if (!stage.isConnected) return;
           stage.classList.remove("reading", "q-enter"); void stage.offsetWidth; stage.classList.add("q-enter");
-          const rb = stage.querySelector(".read-bar"); if (rb) rb.remove();
           arm(); const tv = stage.querySelector("#tv"); if (tv && !tv.disabled) tv.focus();
         }, readUntil - Date.now());
       } else if (isNewQ) arm();
@@ -755,7 +755,7 @@
         const r = await rpc("quiz_answer", { p_code: code, p_pid: me.pid, p_token: me.token, p_q: idx, p_given: given });
         state.answers[idx] = { q: idx, ok: r.ok, given, a: r.a, e: r.e, bonus: !!r.bonus };
         cur = idx; freshAns = true;
-        waitMs = r.ok ? WAIT_OK : WAIT_NO; waitUntil = Date.now() + waitMs;   /* falsch: länger, um die richtige Antwort zu lesen */
+        waitMs = waitFor(r.ok, r.e); waitUntil = Date.now() + waitMs;   /* falsch: länger, um die richtige Antwort zu lesen */
       } catch (e) {
         if (isGone(e)) { busy = false; gone(); return; }
         if (String(e.message) === "CLOSED") state.status = "closed";
