@@ -9,7 +9,7 @@
   "use strict";
   const root = document.getElementById("qz");
   /* Selbstheilung bei altem Stylesheet aus dem Browser-Cache (GitHub Pages cached bis ~10 Min.) */
-  const CSS_NEED = "35";
+  const CSS_NEED = "36";
   if (getComputedStyle(document.documentElement).getPropertyValue("--quiz-css").trim() !== CSS_NEED) {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `quiz.css?fresh=${Date.now()}`; document.head.appendChild(l);
   }
@@ -408,7 +408,8 @@
     let state = { status: "open", questions: me.questions, answers: me.answers || {}, title: me.title, anticheat: true, pen: 0 };
     let cur = null;   // Frage, deren Rückmeldung gerade sichtbar ist
     let busy = false, note = "", pulseN = 0, cerShown = false, inCountdown = false, penAlert = false, lastPenAt = 0, blurT = 0, hideT = 0, hiddenAt = 0, hiddenPen = false;
-    let lastQIdx = -1, freshAns = false, lastPts = null, lastPos = null, waitUntil = 0, waitMs = 0;   /* Pause nach jeder Antwort: Rückmeldung in Ruhe ansehen */
+    let lastQIdx = -1, freshAns = false, lastPts = null, lastPos = null, waitUntil = 0, waitMs = 0, readUntil = 0;   /* Lesezeit vor den Antworten und Pause nach jeder Antwort: das Spiel soll nicht zu schnell sein */
+    const READ_MS = 5000, WAIT_OK = 10000, WAIT_NO = 13000;
 
     const apply = (s) => {
       state.status = s.status; state.questions = s.questions; state.title = s.title; state.count = s.count;
@@ -590,6 +591,8 @@
       const q = state.questions[idx], ans = state.answers[idx];
       const isNewQ = idx !== lastQIdx; lastQIdx = idx;
       const justAns = freshAns && !!ans; freshAns = false;
+      if (isNewQ && !ans) readUntil = Date.now() + READ_MS;
+      const reading = !ans && Date.now() < readUntil;
       let body;
       if (q.t === "text") {
         body = `<form id="tf"${justAns && !ans.ok ? ` class="qz-shake"` : ""} autocomplete="off"><input class="input" id="tv" maxlength="120" placeholder="Deine Antwort" ${ans ? "disabled" : ""} value="${esc(ans ? ans.given : "")}">
@@ -660,9 +663,9 @@
         }
       }
       const el = show(`${head}${rankHtml()}${segs(idx, justAns ? idx : -1)}<div id="acSlot">${penBannerHtml()}</div>
-        <div class="q-stage${isNewQ ? " q-enter" : ""}">
+        <div class="q-stage${isNewQ ? " q-enter" : ""}${reading ? " reading" : ""}">
           <div class="q-count" style="margin-top:14px">Frage ${plan().indexOf(idx) + 1} · Ziel: ${Math.min(myProg(), goalN())} von ${goalN()} richtig${q.s ? ` · ${esc(q.s)}` : ""}</div>
-          <h2 class="q-text">${esc(q.q)}</h2>${justAns ? stampHtml(ans) : ""}${body}${fb}${note ? `<p class="msg">${esc(note)}</p>` : ""}
+          <h2 class="q-text">${esc(q.q)}</h2>${reading ? `<div class="read-bar" style="--rt:${readUntil - Date.now()}ms"><span>Lies die Frage in Ruhe …</span><i></i></div>` : ""}${justAns ? stampHtml(ans) + runHtml(ans) : ""}<div class="q-body">${body}</div>${fb}${note ? `<p class="msg">${esc(note)}</p>` : ""}
         </div>`, false, true);
       note = "";
       if (justAns) {
@@ -711,7 +714,7 @@
           if (q.t === "num" && !numCands(v).length) { const h = el.querySelector(".num-hint"); h.textContent = "Bitte nur eine Zahl eingeben, z. B. 12,5 oder 1.250,50."; h.classList.add("bad"); tf.classList.remove("qz-shake"); void tf.offsetWidth; tf.classList.add("qz-shake"); return; }
           send(idx, v);
         };
-        el.querySelector("#tv").focus();
+        if (!reading) el.querySelector("#tv").focus();
       }
       const nx = el.querySelector("#next"); if (nx) nx.onclick = () => { if (nx.disabled) return; cur = null; penAlert = false; render(); };
       /* Weiter erst nach der Pause: der Knopf füllt sich sichtbar */
@@ -724,9 +727,26 @@
       }
       /* Neue Frage: Antworten erscheinen nacheinander und sind erst dann wählbar */
       const opts = el.querySelector(".options:not(.locked)");
-      if (opts && isNewQ) { opts.classList.add("arming"); setTimeout(() => opts.classList.remove("arming"), 1100); }
+      const arm = () => { if (opts) { opts.classList.add("arming"); setTimeout(() => opts.classList.remove("arming"), 1100); } };
+      if (reading) {
+        /* Lesezeit: erst die Frage, dann erscheinen die Antworten nacheinander */
+        const stage = el.querySelector(".q-stage");
+        setTimeout(() => {
+          if (!stage.isConnected) return;
+          stage.classList.remove("reading", "q-enter"); void stage.offsetWidth; stage.classList.add("q-enter");
+          const rb = stage.querySelector(".read-bar"); if (rb) rb.remove();
+          arm(); const tv = stage.querySelector("#tv"); if (tv && !tv.disabled) tv.focus();
+        }, readUntil - Date.now());
+      } else if (isNewQ) arm();
       pulse();
     }
+    /* eigenes Pferd nach der Antwort: richtig = galoppiert los, falsch = stolpert und bleibt stehen */
+    const runHtml = (ans) => {
+      const mineI = ((state.watchPs || []).find((p) => p.me) || {}).i || 0;
+      const horse = window.QuizRace && window.QuizRace.mini ? window.QuizRace.mini(mineI) : "🐎";
+      return `<div class="ans-run ${ans.ok ? "ok" : "no"}" aria-hidden="true"><div class="ar-track"><span class="ar-horse">${horse}</span>${ans.ok ? "" : `<span class="ar-dizzy">💫</span>`}</div>
+        <p class="ar-txt">${ans.ok ? (ans.bonus ? "Doppelter Sprung nach vorn! Lies dir die Erklärung durch." : "Dein Pferd galoppiert ein Stück nach vorn. Lies dir die Erklärung durch.") : "Dein Pferd ist gestolpert. Schau dir die richtige Lösung genau an."}</p></div>`;
+    };
     /* Stempel nach der Antwort */
     const stampHtml = (ans) => `<div class="ans-fx ${ans.ok ? "ok" : "no"}" aria-hidden="true"><span class="ans-stamp">${ans.ok ? (ans.bonus ? "RICHTIG! +2 ★" : "RICHTIG! +1") : "LEIDER FALSCH"}</span></div>`;
     async function send(idx, given) {
@@ -735,7 +755,7 @@
         const r = await rpc("quiz_answer", { p_code: code, p_pid: me.pid, p_token: me.token, p_q: idx, p_given: given });
         state.answers[idx] = { q: idx, ok: r.ok, given, a: r.a, e: r.e, bonus: !!r.bonus };
         cur = idx; freshAns = true;
-        waitMs = r.ok ? 2600 : 3600; waitUntil = Date.now() + waitMs;   /* falsch: etwas länger, um die richtige Antwort zu lesen */
+        waitMs = r.ok ? WAIT_OK : WAIT_NO; waitUntil = Date.now() + waitMs;   /* falsch: länger, um die richtige Antwort zu lesen */
       } catch (e) {
         if (isGone(e)) { busy = false; gone(); return; }
         if (String(e.message) === "CLOSED") state.status = "closed";

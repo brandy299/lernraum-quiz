@@ -281,6 +281,14 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 
 ![Ergebnisliste: alle im Ziel, eine Person ohne Ziel nach allen Fragen](img/52-ziel-richtige-auto-ende.jpg)
 
+## Lesezeit und längere Pause je Frage (neu, 14.12.2026)
+
+- **Lesezeit:** Bei jeder neuen Frage erscheint zuerst nur der Fragetext mit dem Balken „Lies die Frage in Ruhe …“. Nach 5 Sekunden kommen die Antworten nacheinander dazu.
+- **Längere Pause:** Nach dem Antworten galoppiert das eigene Pferd ein Stück nach vorn (richtig) oder stolpert (falsch). „Weiter“ ist erst nach 10 Sekunden (richtig) bzw. 13 Sekunden (falsch) klickbar. In der Zeit lesen die Lernenden Erklärung und richtige Lösung.
+- **Wirkung:** Pro Frage kommen etwa 12 Sekunden dazu. Ein Quiz mit 10 Fragen dauert so ungefähr doppelt so lange wie vorher. Bei einem Zeitlimit zählen Lesezeit und Pause mit.
+
+![Rückmeldung nach einer richtigen Antwort mit Pferd und Stempel](img/53-lesezeit-pause.jpg)
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**
