@@ -1452,7 +1452,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
   async function viewRoom(code) {
     const secret = store.get(`quiz.teacher.${code}`);
     if (!secret) { show(`<header class="top"><a class="tag-box" href="#/lehrer">← Neues Quiz</a></header><p class="msg">Dieser Raum wurde auf einem anderen Gerät angelegt. Öffne ihn dort, oder lege ein neues Quiz an.</p>`); return; }
-    let st = null, stAt = 0, timeUpSeen = false, hide = store.get("quiz.hideNames", false), view = store.get("quiz.view", "race"), detail = store.get("quiz.detail", false), sortBy = store.get("quiz.sort", "join"), showRes = false, autoEnd = false, beamer = false, rushUntil = 0, optsOpen = false, qsOff = store.get("quiz.beamerQs", false);
+    let st = null, stAt = 0, timeUpSeen = false, hide = store.get("quiz.hideNames", false), view = store.get("quiz.view", "race"), detail = store.get("quiz.detail", false), sortBy = store.get("quiz.sort", "join"), showRes = false, autoEnd = false, beamer = false, rushUntil = 0, optsOpen = false, qsOff = store.get("quiz.beamerQs", false), podOff = store.get("quiz.beamerPod", false);
     const probe = isProbe(code);
     const qrSvg = () => {
       if (typeof qrcode !== "function") return "";
@@ -1491,7 +1491,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       hide ? "Anonym" : "",
       window.QuizMusic && window.QuizMusic.on ? "Musik an" : ""
     ].filter(Boolean).join(" · ");
-    const raceOpts = () => ({ hide, beamer, detail, bonus: !!st.bonus, anticheat: !!st.anticheat, closed: st.status === "closed", left: leftNow() });
+    const raceOpts = () => ({ hide, beamer, detail, podOff: beamer && podOff, bonus: !!st.bonus, anticheat: !!st.anticheat, closed: st.status === "closed", left: leftNow() });
     const raceSig = (ps, n) => QuizRace.sig(ps, n, raceOpts());
     function raceHtml(ps, n) { return QuizRace.html(ps, n, raceOpts()); }
     function raceUpdate(ps, n) { QuizRace.update(root.querySelector("#race"), ps, n, raceOpts()); }
@@ -1525,7 +1525,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       show(`
         ${probe ? `<p class="demo no-beamer">PROBELAUF · Nur auf diesem Gerät mit Test-Pferden. Handys können hier nicht beitreten, nichts wird gespeichert.</p>` : ""}
         <header class="top no-beamer"><a class="tag-box" href="#/lehrer">← Neues Quiz</a><span class="tag-box ink">${closed ? "Beendet" : lobby ? "Warteraum" : leftNow() === 0 ? "Zeit abgelaufen" : "Läuft"}${!lobby && !closed && leftNow() ? ` · <span class="tag-time" id="tcount">⏱ ${fmtT(leftNow())}</span>` : ""}</span></header>
-        <div class="win"><div class="bar"><span class="d"></span><span class="id">${esc(st.title)}</span><span class="r beamer-only" >${lobby ? "" : `<button id="bQs" style="color:var(--paper);margin-right:14px">${qsOff ? "Fragen zeigen" : "Fragen ausblenden"}</button>`}<button id="bOff" style="color:var(--paper)">✕ Beamer aus</button></span></div>
+        <div class="win"><div class="bar"><span class="d"></span><span class="id">${esc(st.title)}</span><span class="r beamer-only" >${lobby ? "" : `<button id="bQs" style="color:var(--paper);margin-right:14px">${qsOff ? "Fragen zeigen" : "Fragen ausblenden"}</button>${view === "race" ? `<button id="bPod" style="color:var(--paper);margin-right:14px">${podOff ? "Platzierung zeigen" : "Platzierung ausblenden"}</button>` : ""}`}<button id="bOff" style="color:var(--paper)">✕ Beamer aus</button></span></div>
           <div class="body join-grid"><div><p class="kick">Raumcode · ${esc(baseUrl().replace(/^https?:\/\//, ""))}</p><p class="code-big">${code}</p>
           ${closed ? `<p class="sub">Quiz beendet. Neue Teilnehmer können nicht mehr beitreten.</p>` : lobby ? `<p class="sub">Warteraum: Das Quiz beginnt erst, wenn du auf „Quiz starten“ tippst.</p>` : `<p class="sub">Schüler/innen scannen den QR-Code oder geben den Code auf der Quiz-Seite ein.</p>`}</div>
           <button type="button" class="qr qr-btn" id="bQr" aria-label="QR-Code vergrößern" title="Tippen zum Vergrößern">${qrSvg()}<span class="qr-zoom no-beamer">⤢ vergrößern</span></button></div></div>
@@ -1637,6 +1637,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
       if ($("#bCsv")) $("#bCsv").onclick = () => exportCsv(st, ps, code);
       if ($("#bOff")) $("#bOff").onclick = () => setBeamer(false);
       if ($("#bQs")) $("#bQs").onclick = () => { qsOff = !qsOff; store.set("quiz.beamerQs", qsOff); paint(); };
+      if ($("#bPod")) $("#bPod").onclick = () => { podOff = !podOff; store.set("quiz.beamerPod", podOff); paint(); };
       if ($("#bEnd")) $("#bEnd").onclick = async () => { if (confirm("Quiz für alle beenden? Danach kann niemand mehr antworten.")) { await rpc("quiz_set_status", { p_code: code, p_secret: secret, p_status: "closed" }); pull(); } };
       if ($("#bOpen")) $("#bOpen").onclick = async () => { await rpc("quiz_set_status", { p_code: code, p_secret: secret, p_status: "open" }); pull(); };
       if ($("#bDel")) $("#bDel").onclick = async () => { if (confirm("Raum und alle Antworten löschen?")) { await rpc("quiz_delete_room", { p_code: code, p_secret: secret }); store.del(`quiz.teacher.${code}`); location.hash = "#/lehrer"; } };

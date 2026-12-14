@@ -369,7 +369,7 @@
     /* Podest */
     const pod = box.querySelector(".podium"), top = rk.slice(0, 3).filter((p) => stp(p) > 0);
     box.querySelector(".podium-title").textContent = o.closed ? "Siegerehrung" : "Spitzenreiter";
-    box.querySelector(".podium-wrap").style.display = top.length ? "" : "none";
+    box.querySelector(".podium-wrap").style.display = top.length && !o.podOff ? "" : "none";   /* am Beamer abschaltbar */
     const order = [1, 0, 2];
     pod.innerHTML = order.map((k) => { const p = top[k]; return p
       ? `<div class="step s${k + 1}"><span class="who" style="--c:${HORSE[p.i % HORSE.length]}">${esc(o.hide ? `SuS ${p.i + 1}` : p.nick)}</span><span class="pts">${lbl(p)} Punkt${lbl(p) === 1 ? "" : "e"}</span><div class="blk"><b>${k + 1}</b></div></div>`

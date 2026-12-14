@@ -289,6 +289,13 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 
 ![Rückmeldung nach einer richtigen Antwort mit Pferd und Stempel](img/53-lesezeit-pause.jpg)
 
+## Platzierung am Beamer ausblenden (neu, 14.12.2026)
+
+- In der Beamer-Ansicht steht oben rechts der Knopf **„Platzierung ausblenden“**. Er blendet das Podest „Spitzenreiter“ unter der Rennbahn aus. Mit „Platzierung zeigen“ kommt es zurück.
+- Die Einstellung bleibt auf diesem Gerät gespeichert. In der normalen Ansicht ist das Podest weiterhin zu sehen. Die Siegerehrung am Ende kommt trotzdem.
+
+![Beamer-Ansicht mit Knopf „Platzierung zeigen“ oben rechts](img/54-beamer-platzierung.jpg)
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**
