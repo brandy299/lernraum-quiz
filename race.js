@@ -131,54 +131,41 @@
     box.classList.add("cheer"); clearTimeout(box._cheer); box._cheer = setTimeout(() => box.classList.remove("cheer"), 2600);
   }
 
-  /* Fließende Bewegung mit Bahnpunkten (nur Anzeige, Wertung und Plätze bleiben echt: Punkte + Zeit).
-     Jedes Pferd hat einen Bahnwert vis (in Fragen-Schritten), der NIE kleiner wird, also läuft kein Pferd zurück.
-     - Stetig, auch ohne richtige Antworten: vis nähert sich mit der Zeit s + CREEP + f · (Abstand zur Spitze).
-       f wächst mit dem Abstand von CATCH bis CATCH_MAX, und weit hinten ist der Zug auch schneller (kürzeres τ).
-     - Schub: eine richtige Antwort gibt 1 Schritt, hinten bis zu 1 + BOOST Schritte (je nach Abstand), aber nie über die obige Grenze.
-     - Fair: wer mehr echte Punkte hat, liegt immer vorn, je Punkt Unterschied mindestens GAP (bis 2 Punkte).
-     Die Feder in tick() macht daraus weiche Bewegung. Der Zustand liegt außerhalb der Bahn (M), weil die Bahn neu gebaut wird. */
-  const SPRING = 1.4, LAG_SPRING = 2.2, CATCH = 0.3, CATCH_MAX = 0.6, CREEP = 0.6, BOOST = 2, DRIFT_TAU = 15000, GAP = 0.45;
+  /* Bewegung (nur Anzeige, Wertung und Plätze bleiben echt: Punkte, bei Gleichstand wer schneller war).
+     - Grundtempo: Das ganze Feld kommt mit dem Fortschritt der Klasse voran (Mittel aus Durchschnitt und Schnellsten).
+       Die Feldlinie ld läuft weich hinterher und ein wenig voraus, damit die Pferde auch zwischen zwei Antworten traben.
+     - Punkte: Jedes Pferd steht bei ld · (C + Punkte) / (C + Punkte der Spitze). Wer mehr Punkte hat, ist immer weiter vorn,
+       Abgeschlagene bleiben durch C trotzdem im Rennen. Bei gleichen Punkten liegt vorn, wer schneller war.
+     - Am Ende (alle fertig oder beendet) läuft die Feldlinie weich bis ins Ziel: Der Beste kommt an, die anderen dahinter.
+     - Nie rückwärts (hi), und eine Feder macht aus jeder Änderung einen Schub über 2–3 s, nie einen Sprung. */
+  const SPRING = 1.4, LAG_SPRING = 2.2, TIE = 0.5, AHEAD = 0.6, TAU = 7000, TAU_END = 2600;
   const M = {};
+  let R = null;   /* Feldlinie des aktuellen Rennens */
   const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null, calm = () => !!(RM && RM.matches);
   function goalOf(m) {
-    if (!m.n) return 0;
-    const g = m.T ? Math.max(0, Math.min(1, m.vis / m.T)) : 0;
+    const g = R ? Math.max(0, Math.min(1, R.ld * (m.share || 0))) : 0;
     m.hi = Math.max(m.hi || 0, g);   /* nie rückwärts */
     return m.hi;
   }
-  function bahn(ps, n, o, lead, end) {
-    const now = Date.now();
+  function feld(dt) {   /* Feldlinie weich nachführen, einmal pro Bild */
+    if (!R) return;
+    const cap = R.end ? 1 : Math.min(1, R.raw + AHEAD / Math.max(1, R.n));
+    if (cap > R.ld) R.ld += (cap - R.ld) * (1 - Math.exp(-dt / (R.end ? TAU_END : TAU)));
+  }
+  function bahn(ps, n, o, end, rk) {
+    const key = `${n}:${ps.length ? ps[0].id : ""}`;
+    const prog = ps.map((p) => (n ? Math.min(1, (p.done || 0) / n) : 0));
+    const raw = end ? 1 : prog.length ? (prog.reduce((a, x) => a + x, 0) / prog.length + Math.max(...prog)) / 2 : 0;
+    if (!R || R.key !== key) R = { key, ld: raw, raw, n, end };   /* neues Rennen oder Ansicht neu geöffnet: ohne Anlauf */
+    R.raw = Math.max(R.raw, raw); R.n = n; R.end = end;
+    const top = Math.max(0, ...ps.map(stp)), C = Math.max(2, 0.5 * n);
+    const grp = {}; rk.forEach((p) => { (grp[stp(p)] = grp[stp(p)] || []).push(p.id); });
     ps.forEach((p) => {
-      const s = stp(p);
-      const m = M[p.id] || (M[p.id] = { vis: Math.max(0, s), r: s, n, x: n ? Math.max(0, Math.min(1, s / n)) : 0, dAt: now });
-      if (!o.closed) {
-        const dS = s - m.r;
-        const gap = Math.max(0, lead - s), far = Math.min(1, gap / Math.max(3, lead * 0.4));   /* 0 = dicht dran, 1 = weit abgeschlagen */
-        const ceil = s + CREEP + (CATCH + (CATCH_MAX - CATCH) * far) * gap;   /* höchstens so weit, sonst läge am Ende das ganze Feld im Ziel */
-        if (dS > 0) m.vis = Math.max(m.vis, Math.min(m.vis + dS * (1 + BOOST * Math.min(1, Math.max(0, (lead - s) / Math.max(4, lead)))), ceil));
-        if (m.vis < ceil) m.vis += (ceil - m.vis) * (1 - Math.exp(-Math.min(15000, now - m.dAt) / (DRIFT_TAU * (1 - 0.55 * far))));
-        m.vis = Math.max(m.vis, s);
-      }
-      m.dAt = now; m.r = s; m.n = n; m.still = !!o.closed; m.lag = s < lead; m.done = n > 0 && p.done >= n;   /* fertig heißt NICHT im Ziel: die Position hängt nur an den Punkten */
-    });
-    if (!o.closed) {
-      const up = [...ps].sort((a, b) => stp(a) - stp(b));
-      let below = -Infinity, sb = 0;
-      for (let i = 0; i < up.length;) {
-        const s = stp(up[i]); let top = below;
-        for (; i < up.length && stp(up[i]) === s; i++) { const m = M[up[i].id]; m.vis = Math.max(m.vis, below + GAP * Math.min(2, s - sb)); top = Math.max(top, m.vis); }
-        below = top; sb = s;
-      }
-    }
-    /* Bahnlänge T: im Rennen reicht sie bis zur Zielzahl (die Spitze bleibt davor), am Ende (alle fertig oder beendet) bis zur Spitze.
-       Dann läuft das Pferd mit den meisten Punkten ins Ziel und alle anderen rücken im Verhältnis ihrer Punkte nach. */
-    const top = ps.length ? Math.max(...ps.map((p) => M[p.id].vis)) : 0;
-    const T = end ? Math.max(0.001, top) : Math.max(n + 1, top + 0.4);   /* fest, wächst nur mit Aufholbonus über die Zielzahl hinaus */
-    ps.forEach((p) => {
-      const m = M[p.id], s = stp(p);
-      m.T = T; m.end = end;
-      m.lbl = s;   /* Pkt-Anzeige: immer die echten Punkte */
+      const s = stp(p), g = grp[s], k = g.indexOf(p.id);
+      const m = M[p.id] || (M[p.id] = {});
+      m.share = (C + Math.max(0, s)) / (C + top) - (g.length > 1 ? TIE * k / (g.length * (C + top)) : 0);
+      if (m.x == null) { m.x = Math.max(0, Math.min(1, R.ld * m.share)); m.hi = m.x; }
+      m.r = s; m.n = n; m.lag = s < top; m.done = n > 0 && p.done >= n; m.lbl = s;   /* Pkt-Anzeige: immer die echten Punkte */
     });
   }
   const lbl = (p) => (M[p.id] && M[p.id].lbl != null ? M[p.id].lbl : stp(p));
@@ -189,6 +176,7 @@
     const now = Date.now(), slow = now < slowUntil;   /* Fotofinish: alles läuft kurz in Zeitlupe */
     const dt = (lastT ? Math.min(100, t - lastT) : 16) * (slow ? 0.25 : 1); lastT = t;
     const still = calm(), h = dt / 1000;
+    feld(dt);
     lanes.forEach((lane) => {
       const m = M[lane.dataset.id], r = lane.querySelector(".runner"); if (!m || !r) return;
       const g = goalOf(m), x0 = m.x;
@@ -198,7 +186,7 @@
       r.style.setProperty("--p", m.x.toFixed(4));
       /* Galopp im Takt der Geschwindigkeit: Beine und Wippen laufen per Phase, nicht in festen CSS-Schritten */
       const hs = r._h || (r._h = { horse: r.querySelector(".horse"), a: r.querySelector(".horse .fa"), b: r.querySelector(".horse .fb") });
-      const sp = Math.abs(m.x - x0) / h, moving = !still && hs.horse && (m.end ? sp > 0.01 : !m.still);
+      const sp = Math.abs(m.x - x0) / h, moving = !still && hs.horse && (sp > 0.004 || (!R.end && !m.done));
       r.classList.toggle("js", !!moving);
       if (!moving) { if (r._on) { hs.horse.style.transform = ""; hs.a.style.opacity = ""; hs.b.style.opacity = ""; r._on = false; } return; }
       r._on = true;
@@ -218,7 +206,7 @@
       lanes.forEach((lane) => {
         const m = M[lane.dataset.id]; if (!m) return;
         const i = sorted.findIndex((x) => x > m.x + 0.004);
-        if (!still && !m.still && m.x > 0.08 && !m.end && i >= 0 && sorted[i] - m.x < 0.035) gaps.push([sorted[i] - m.x, lane]);
+        if (!still && m.x > 0.08 && !R.end && i >= 0 && sorted[i] - m.x < 0.035) gaps.push([sorted[i] - m.x, lane]);
       });
       const on = new Set(gaps.sort((a, b) => a[0] - b[0]).slice(0, 2).map((g) => g[1]));   /* höchstens zwei zugleich, sonst wird es unruhig */
       lanes.forEach((lane) => { const r = lane.querySelector(".runner"); if (r) r.classList.toggle("draft", on.has(lane)); });
@@ -266,9 +254,8 @@
     const det = !!o.detail && !o.beamer;   /* Einzelantworten nur auf dem eigenen Bildschirm der Lehrkraft, nie am Beamer */
     box.classList.toggle("detail", det);
     const S = box._s || (box._s = { prev: {}, ok: {}, pen: {}, fin: [], rank: {}, first: true, run: {} });
-    const lead0 = ps.length ? Math.max(...ps.map(stp)) : 0;
     const end = n > 0 && ps.length > 0 && (!!o.closed || ps.every((p) => p.done >= n));   /* Rennen entschieden: beendet oder alle haben die Zielzahl beantwortet */
-    bahn(ps, n, o, lead0, end);
+    bahn(ps, n, o, end, rank(ps, S.fin));
     ps.forEach((p) => {
       const lane = box.querySelector(`.lane[data-id="${CSS.escape(p.id)}"]`); if (!lane) return;
       const runner = lane.querySelector(".runner"), dirt = lane.querySelector(".dirt");
@@ -322,7 +309,7 @@
           const lane = box.querySelector(`.lane[data-id="${CSS.escape(p.id)}"]`); if (!lane) return;
           lane.classList.add("win"); finish(box, lane, lane.querySelector(".runner"), lane.querySelector(".dirt"), k + 1, !S.first);
         };
-        if (S.first) go(); else setTimeout(go, 1800 + (podium.length - 1 - k) * 1000);
+        if (S.first) go(); else setTimeout(go, 3200 + (podium.length - 1 - k) * 1100);
       });
     }
     /* Platz gewonnen: Bahn leuchtet kurz, Platzzahl hüpft */
@@ -341,7 +328,7 @@
     S.end = end;
     /* Schlussspurt: Spitze bei 80 % der Fragen oder letzte Minute */
     const lead1 = rk.length ? stp(rk[0]) : 0;
-    const fin = !o.closed && n > 0 && lead1 > 0 && (lead1 >= 0.8 * n || (o.left != null && o.left > 0 && o.left <= 60));
+    const fin = !end && n > 0 && lead1 > 0 && (lead1 >= 0.8 * n || (o.left != null && o.left > 0 && o.left <= 60));
     if (fin !== !!S.fin1) {
       box.classList.toggle("finale", fin);
       if (fin && !S.first) toast(box, "Schlussspurt!");

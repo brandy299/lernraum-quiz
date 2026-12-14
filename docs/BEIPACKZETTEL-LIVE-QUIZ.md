@@ -263,6 +263,15 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 
 ![Rennbahn am Ende: Platz 1 bis 3 mit Stempel, alle anderen nach Punkten dahinter](img/50-rennen-nach-punkten.jpg)
 
+## Ergebnisliste, Rennen mit Grundtempo, Bonus voreingestellt (neu, 14.12.2026)
+
+- **📋 Ergebnisse:** Neuer Knopf in der Live-Ansicht. Er klappt eine Liste mit Platz, Name, richtigen Antworten, beantworteten Fragen, Punkten (mit Bonus oder Abzug) und Zeit auf. Die Liste erscheint nur auf deinem Bildschirm, nicht in der Beamer-Ansicht. Bei „Namen ausblenden“ steht dort „SuS 1“ usw.
+- **Wertung:** Es zählen zuerst die Punkte. Bei Gleichstand gewinnt, wer schneller im Ziel war. Mit Aufholbonus zählen die Bonuspunkte mit.
+- **Rennen ohne Sprünge:** Das ganze Feld läuft im Grundtempo mit dem Fortschritt der Klasse. Die Punkte bestimmen, wie weit vorn ein Pferd innerhalb des Feldes liegt. Bei gleichen Punkten liegt vorn, wer schneller war. Jede Änderung wird über zwei bis drei Sekunden weich gelaufen. Am Ende läuft das Feld gemeinsam weiter, der Punktbeste kommt im Ziel an.
+- **Voreingestellt:** „Antworten mischen“ und „Aufholbonus“ sind beim Erstellen immer angehakt, auch im Probelauf. Die Fragen kommen ohnehin für jede Person in eigener Reihenfolge.
+
+![Ergebnisliste über der Rennbahn](img/51-ergebnisliste.jpg)
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**
