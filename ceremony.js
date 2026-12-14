@@ -43,8 +43,7 @@
     if (p.pen) parts.push(`− ${p.pen} Abzug`);
     const extra = parts.join(" ");
     return `<div class="cer-slot s${k + 1} pre" data-k="${k}" data-i="${p.i}">
-      ${k === 0 ? `<svg class="cer-crown" viewBox="0 0 9 6" width="54" height="36" aria-hidden="true"><path d="M0 6V1l2 2 2.5-3L7 3l2-2v5z" fill="#FFD84D" stroke="#1E1E1E" stroke-width=".7" stroke-linejoin="round"/></svg>` : ""}
-      <div class="cer-horse" aria-hidden="true"></div>
+      <div class="cer-horse" aria-hidden="true">${k === 0 ? `<svg class="cer-crown" viewBox="0 0 9 6" width="54" height="36" aria-hidden="true"><path d="M0 6V1l2 2 2.5-3L7 3l2-2v5z" fill="#FFD84D" stroke="#1E1E1E" stroke-width=".7" stroke-linejoin="round"/></svg>` : ""}</div>
       <div class="cer-name">${esc(nm(p, o))}${p.me ? ` <span class="cer-me">Du</span>` : ""}</div>
       <div class="cer-pts"><b>${p.pts}</b> Punkte</div>
       <div class="cer-sub">${extra}${p.ft != null ? ` · im Ziel nach ${fmtT(p.ft)} Min` : p.lt != null ? ` · ${fmtT(p.lt)} Min` : ""}</div>

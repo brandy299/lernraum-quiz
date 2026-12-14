@@ -251,6 +251,18 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 
 ![Siegerehrung mit Zielzeit: Bei gleichen Punkten gewinnt, wer zuerst im Ziel war](img/49-ziel-nach-fragen-siegerehrung.jpg)
 
+## Rennen nach Punkten, Krone auf dem Kopf (neu, 14.12.2026)
+
+- **Vorne ist, wer die meisten Punkte hat:** Die Position auf der Bahn hängt nur an den Punkten. Wer früher fertig ist, läuft deshalb nicht mehr ins Ziel. Bei mehr Punkten liegt ein Pferd immer sichtbar vor allen mit weniger Punkten, je Punkt Unterschied ein Stück weiter.
+- **Zieleinlauf erst am Ende:** Wenn alle die Zielzahl beantwortet haben oder du das Quiz beendest, läuft das Pferd mit den meisten Punkten ins Ziel. Alle anderen rücken im Verhältnis ihrer Punkte nach. Nur die Plätze 3, 2 und 1 bekommen dann nacheinander ihren Stempel mit Feuerwerk.
+- **Abgeschlagene bleiben dran, aber weniger stark:** Sie rücken weiterhin langsam nach, damit niemand allein ganz hinten steht. Am Abstand sieht man aber jetzt deutlich, wer mehr richtig hat.
+- **Echte Punkte:** Neben der Bahn stehen immer die echten Punkte, ohne geschönte Zwischenwerte.
+- **Keine Antwortreihe mehr unter dem Pferd:** Die grünen und roten Kästchen sind weg. Auf deinem eigenen Bildschirm steht bei Fertigen klein „fertig“.
+- **Krone auf dem Kopf:** Die Krone in der Siegerehrung sitzt jetzt auf dem Helm des Reiters und wippt mit.
+- **Fragenreihenfolge:** Wie seit dem letzten Update bekommt jede Person die Fragen in eigener, zufälliger Reihenfolge. Im Probelauf hatten die 8 Test-Pferde 6 verschiedene erste Fragen.
+
+![Rennbahn am Ende: Platz 1 bis 3 mit Stempel, alle anderen nach Punkten dahinter](img/50-rennen-nach-punkten.jpg)
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**
