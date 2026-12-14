@@ -376,5 +376,7 @@
       : `<div class="step s${k + 1} none"><div class="blk"><b>${k + 1}</b></div></div>`; }).join("");
   }
 
-  window.QuizRace = { html, update, sig, pix: { FRAME_A, FRAME_B, HORSE, JOCKEY }, epx };
+  /* kleines Pferd für die Rückmeldung nach einer Antwort (Farben wie in der Rennbahn) */
+  const mini = (i) => `<svg class="mini-horse" viewBox="0 0 72 56" width="72" height="56" aria-hidden="true" style="--c:${HORSE[i % HORSE.length]};--jc:${JOCKEY[(i + 3) % JOCKEY.length]};--sc:${SADDLE[(i * 3 + 1) % SADDLE.length]};color:var(--c)"><g class="fa">${rects(epx(FRAME_A))}</g><g class="fb">${rects(epx(FRAME_B))}</g></svg>`;
+  window.QuizRace = { html, update, sig, mini, pix: { FRAME_A, FRAME_B, HORSE, JOCKEY }, epx };
 })();
