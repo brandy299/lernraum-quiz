@@ -138,11 +138,20 @@ language sql stable as $$
   select least(coalesce(r.goal, jsonb_array_length(r.questions)), jsonb_array_length(r.questions))
 $$;
 
--- Zielzeit: Sekunden vom Start bis zur letzten nötigen Antwort (leer = noch nicht im Ziel). Entscheidet bei Punktgleichstand.
+-- Ziel = so viele richtige Antworten (Aufholbonus zählt doppelt). Fertig ist, wer das Ziel erreicht oder alle Fragen beantwortet hat.
+create or replace function quiz_fin(r quiz_rooms, p_pid uuid) returns boolean
+language sql stable as $$
+  select coalesce(sum(a.ok::int + a.bonus::int), 0) >= quiz_goal(r) or count(*) >= jsonb_array_length(r.questions)
+    from quiz_answers a where a.player_id = p_pid
+$$;
+
+-- Zielzeit: Sekunden vom Start bis zu der Antwort, mit der das Ziel erreicht wurde (leer = nicht im Ziel). Entscheidet bei Punktgleichstand.
 create or replace function quiz_ft(r quiz_rooms, p_pid uuid) returns numeric
 language sql stable as $$
-  select round(extract(epoch from (a.at - coalesce(r.started_at, r.created_at)))::numeric, 2)
-    from quiz_answers a where a.player_id = p_pid order by a.at offset quiz_goal(r) - 1 limit 1
+  select round(extract(epoch from (x.at - coalesce(r.started_at, r.created_at)))::numeric, 2)
+    from (select a.at, sum(a.ok::int + a.bonus::int) over (order by a.at, a.q) as c
+            from quiz_answers a where a.player_id = p_pid) x
+   where x.c >= quiz_goal(r) order by x.at limit 1
 $$;
 
 create or replace function quiz_cleanup() returns void
@@ -218,7 +227,7 @@ begin
     return jsonb_build_object('ok', ex.ok, 'a', v_a, 'e', qq->'e', 'bonus', ex.bonus);
   end if;
   -- Ziel erreicht: keine weiteren Antworten
-  if (select count(*) from quiz_answers where player_id = p_pid) >= quiz_goal(r) then raise exception 'GOAL_DONE'; end if;
+  if quiz_fin(r, p_pid) then raise exception 'GOAL_DONE'; end if;
   -- Quiz auf Zeit: nach Ablauf (3 s Toleranz für die Leitung) keine neuen Antworten
   if r.time_limit is not null and r.started_at is not null
      and now() > r.started_at + (r.time_limit + 3) * interval '1 second' then
@@ -401,7 +410,7 @@ end $$;
 -- Anti-Cheat: Fenster/App während des laufenden Quiz verlassen -> direkt 1 Punkt Abzug
 create or replace function quiz_penalize(p_code text, p_pid uuid, p_token text)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare r quiz_rooms; v_pen int; v_done int;
+declare r quiz_rooms; v_pen int;
 begin
   select * into r from quiz_rooms where code = p_code;
   if not found then raise exception 'NO_ROOM'; end if;
@@ -414,8 +423,7 @@ begin
      and now() > r.started_at + (r.time_limit + 3) * interval '1 second' then
     return jsonb_build_object('pen', v_pen, 'applied', false);
   end if;
-  select count(*) into v_done from quiz_answers where player_id = p_pid;
-  if v_done >= quiz_goal(r) then
+  if quiz_fin(r, p_pid) then
     return jsonb_build_object('pen', v_pen, 'applied', false);
   end if;
   update quiz_players set penalties = least(penalties + 1, 999)
@@ -471,6 +479,7 @@ revoke all on function quiz_num_cands(text) from public, anon, authenticated;
 revoke all on function quiz_num_ok(jsonb, text) from public, anon, authenticated;
 revoke all on function quiz_goal(quiz_rooms) from public, anon, authenticated;
 revoke all on function quiz_ft(quiz_rooms, uuid) from public, anon, authenticated;
+revoke all on function quiz_fin(quiz_rooms, uuid) from public, anon, authenticated;
 grant execute on function
   quiz_create(text, text, jsonb, text),
   quiz_join(text, text),

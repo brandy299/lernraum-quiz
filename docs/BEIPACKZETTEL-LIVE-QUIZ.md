@@ -272,6 +272,15 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 
 ![Ergebnisliste über der Rennbahn](img/51-ergebnisliste.jpg)
 
+## Ziel nach richtigen Antworten, automatisches Ende, mehr Zeit je Frage (neu, 14.12.2026)
+
+- **Ziel = richtige Antworten:** „Ziel“ heißt jetzt: so viele **richtige** Antworten. Wer z. B. bei Ziel 10 nach 10 Fragen erst 7 richtig hat, bekommt weitere Fragen, bis 10 richtig sind, höchstens alle Fragen des Quiz (z. B. 15). Mit Aufholbonus zählt eine richtige Antwort doppelt, wie bei den Punkten.
+- **Automatisches Ende:** Sobald alle fertig sind (Ziel erreicht oder alle Fragen beantwortet), beendet das Quiz sich selbst und die Siegerehrung startet. Wer alle Fragen beantwortet und das Ziel nicht erreicht hat, steht in der Ergebnisliste mit „alle Fragen beantwortet, Ziel nicht erreicht“.
+- **Mehr Zeit je Frage:** Die Antworten erscheinen nacheinander (gut 1 Sekunde). Nach dem Antworten kommt ein Stempel „RICHTIG! +1“ (mit Bonus „+2 ★“) oder „LEIDER FALSCH“. „Weiter“ füllt sich und ist erst nach etwa 2,5 Sekunden (richtig) bzw. 3,5 Sekunden (falsch) klickbar. So bleibt Zeit für Erklärung und richtige Lösung. Bei einem Zeitlimit zählt diese Pause mit.
+- **Für Yannik:** Neue SQL-Funktion `quiz_fin`; `quiz_answer`, `quiz_penalize` und `quiz_ft` wurden angepasst. Bitte `supabase/quiz.sql` einmal ausführen. Bis dahin endet ein Lernender weiterhin nach der eingestellten Zahl von Fragen.
+
+![Ergebnisliste: alle im Ziel, eine Person ohne Ziel nach allen Fragen](img/52-ziel-richtige-auto-ende.jpg)
+
 ## Für die Technik (Wartung)
 
 - **Typesafe-Polish für Login & Quiz (07.12.2026, kein SQL nötig):**

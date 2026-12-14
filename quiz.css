@@ -1,5 +1,5 @@
 /* Live-Quiz – ergänzt app/styles.css (Typesafe-Stil) */
-:root { --quiz-css: 34; }
+:root { --quiz-css: 35; }
 .qz { max-width: 560px; margin: 0 auto; padding: calc(var(--safe-t) + 14px) var(--gutter) calc(var(--safe-b) + 60px); animation: enter .35s var(--ease) both; }
 .qz.still { animation: none; }
 .qz .row > .btn.sm { flex: 1 1 calc(50% - 10px); }
@@ -468,9 +468,21 @@ body.ov-open { overflow: hidden; }
 /* ── Typesafe-Polish: Quiz-Übergänge, taktile Optionen & Feedback ── */
 .qz .q-stage.q-enter { animation: qIn .24s var(--ease) both; }
 .qz .q-stage.q-enter .option { animation: qOptIn .22s var(--ease) both; }
-.qz .q-stage.q-enter .option:nth-child(2) { animation-delay: 35ms; }
-.qz .q-stage.q-enter .option:nth-child(3) { animation-delay: 70ms; }
-.qz .q-stage.q-enter .option:nth-child(4) { animation-delay: 105ms; }
+.qz .q-stage.q-enter .option { animation-duration: .32s; animation-delay: .25s; }
+.qz .q-stage.q-enter .option:nth-child(2) { animation-delay: .45s; }
+.qz .q-stage.q-enter .option:nth-child(3) { animation-delay: .65s; }
+.qz .q-stage.q-enter .option:nth-child(4) { animation-delay: .85s; }
+.qz .options.arming { pointer-events: none; }
+/* Rückmeldung nach der Antwort: Stempel, Weiter füllt sich */
+.qz .ans-fx { position: relative; height: 0; }
+.qz .ans-stamp { position: absolute; right: 4px; top: -14px; z-index: 3; padding: 4px 12px; border: 3px solid currentColor; font: 800 18px/1.2 var(--mono, monospace); letter-spacing: .06em; background: var(--paper); transform: rotate(-6deg); animation: ansStamp .45s cubic-bezier(.2,1.6,.4,1) both; box-shadow: 3px 3px 0 var(--ink); }
+.qz .ans-fx.ok .ans-stamp { color: var(--good); } .qz .ans-fx.no .ans-stamp { color: var(--bad); }
+@keyframes ansStamp { from { transform: rotate(-6deg) scale(2.4); opacity: 0; } 70% { transform: rotate(-6deg) scale(.95); opacity: 1; } }
+.qz .btn.wait { position: relative; overflow: hidden; cursor: progress; opacity: 1; }
+.qz .btn.wait .wfill { position: absolute; inset: 0; background: var(--pink-fill); transform-origin: left; transform: scaleX(var(--wf, 0)); animation: wFill var(--wt, 3s) linear forwards; }
+.qz .btn.wait .wlbl { position: relative; }
+@keyframes wFill { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .qz .ans-stamp { animation: none; } }
 .qz .option { box-shadow: 3px 3px 0 var(--ink); transition: transform .1s var(--ease), box-shadow .1s var(--ease), background .15s, border-color .15s; }
 @media (hover: hover) {
   .qz .option:hover { background: var(--pink-soft); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }

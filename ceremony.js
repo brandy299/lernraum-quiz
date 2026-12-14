@@ -38,7 +38,7 @@
 
   const slotHtml = (p, k, o) => {
     if (!p) return `<div class="cer-slot s${k + 1} none"><div class="cer-blk"><b>${k + 1}</b></div></div>`;
-    const parts = [p.bn || p.pen ? `${p.ok} richtig` : `${p.ok} von ${o.n} richtig`];
+    const parts = [p.bn || p.pen ? `${p.ok} richtig` : `${p.ok} von ${p.done ?? o.n} richtig`];
     if (p.bn) parts.push(`+ ${p.bn} Bonus`);
     if (p.pen) parts.push(`− ${p.pen} Abzug`);
     const extra = parts.join(" ");
