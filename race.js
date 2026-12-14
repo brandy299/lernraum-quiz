@@ -66,6 +66,7 @@
   const SADDLE = ["#fff", "#FFD84D", "#C1354F", "#3B82C4", "#5CE0A8", "#9B5DE5", "#FF8C42", "#F386A1"];
   const JOCKEY = ["#C1354F", "#3B82C4", "#FFD84D", "#0A8F57", "#9B5DE5", "#FF8C42", "#F386A1", "#1E1E1E", "#E9E9E6", "#4DD0E1"];
 
+  const isFin = (p, n) => (p.fin != null ? !!p.fin : n > 0 && (p.done || 0) >= n);   /* fertig: kommt aus quiz.js (Ziel erreicht oder alle Fragen beantwortet) */
   const stp = (p) => (p.ok || 0) + (p.bn || 0) - (p.pen || 0);   /* Schritte = richtige Antworten + Aufholbonus − Anti-Cheat-Abzüge */
   const sig = (ps, n, o) => `${n}|${o.hide}|${o.beamer}|${ps.length > 10}|` + ps.map((p) => p.id).join(",");
 
@@ -154,7 +155,7 @@
   }
   function bahn(ps, n, o, end, rk) {
     const key = `${n}:${ps.length ? ps[0].id : ""}`;
-    const prog = ps.map((p) => (n ? Math.min(1, (p.done || 0) / n) : 0));
+    const prog = ps.map((p) => (isFin(p, n) ? 1 : n ? Math.min(1, ((p.ok || 0) + (p.bn || 0)) / n) : 0));   /* Fortschritt zum Ziel (richtige Antworten) */
     const raw = end ? 1 : prog.length ? (prog.reduce((a, x) => a + x, 0) / prog.length + Math.max(...prog)) / 2 : 0;
     if (!R || R.key !== key) R = { key, ld: raw, raw, n, end };   /* neues Rennen oder Ansicht neu geöffnet: ohne Anlauf */
     R.raw = Math.max(R.raw, raw); R.n = n; R.end = end;
@@ -165,7 +166,7 @@
       const m = M[p.id] || (M[p.id] = {});
       m.share = (C + Math.max(0, s)) / (C + top) - (g.length > 1 ? TIE * k / (g.length * (C + top)) : 0);
       if (m.x == null) { m.x = Math.max(0, Math.min(1, R.ld * m.share)); m.hi = m.x; }
-      m.r = s; m.n = n; m.lag = s < top; m.done = n > 0 && p.done >= n; m.lbl = s;   /* Pkt-Anzeige: immer die echten Punkte */
+      m.r = s; m.n = n; m.lag = s < top; m.done = isFin(p, n); m.lbl = s;   /* Pkt-Anzeige: immer die echten Punkte */
     });
   }
   const lbl = (p) => (M[p.id] && M[p.id].lbl != null ? M[p.id].lbl : stp(p));
@@ -254,7 +255,7 @@
     const det = !!o.detail && !o.beamer;   /* Einzelantworten nur auf dem eigenen Bildschirm der Lehrkraft, nie am Beamer */
     box.classList.toggle("detail", det);
     const S = box._s || (box._s = { prev: {}, ok: {}, pen: {}, fin: [], rank: {}, first: true, run: {} });
-    const end = n > 0 && ps.length > 0 && (!!o.closed || ps.every((p) => p.done >= n));   /* Rennen entschieden: beendet oder alle haben die Zielzahl beantwortet */
+    const end = n > 0 && ps.length > 0 && (!!o.closed || ps.every((p) => isFin(p, n)));   /* Rennen entschieden: beendet oder alle fertig */
     bahn(ps, n, o, end, rank(ps, S.fin));
     ps.forEach((p) => {
       const lane = box.querySelector(`.lane[data-id="${CSS.escape(p.id)}"]`); if (!lane) return;
@@ -288,7 +289,7 @@
       }
       S.ok[p.id] = steps; S.pen[p.id] = pen;
       let streak = 0; for (let k = p.r.length - 1; k >= 0; k--) { if (p.r[k] === true) streak++; else if (p.r[k] === false) break; }
-      const st = lane.querySelector(".streak"); st.textContent = det && streak >= 3 ? `Serie ${streak}` : det && !end && n > 0 && p.done >= n ? "fertig" : "";
+      const st = lane.querySelector(".streak"); st.textContent = det && streak >= 3 ? `Serie ${streak}` : det && !end && isFin(p, n) ? (p.ft != null ? "im Ziel" : "fertig") : "";
     });
     const rk = rank(ps, S.fin), pos = {};
     rk.forEach((p, k) => { pos[p.id] = k; });
