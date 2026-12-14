@@ -100,6 +100,7 @@
   const planFor = (code, pid, n, g) => { const pick = orderFor(`room:${code}`, n); return [...orderFor(pid, g).map((k) => pick[k]), ...orderFor(`${pid}+`, n - g).map((k) => pick[g + k])]; };
   /* Ziel = so viele richtige Antworten (Aufholbonus zählt doppelt). Fertig ist, wer das Ziel erreicht oder alle Fragen beantwortet hat. */
   const progOf = (p) => (p.ok || 0) + (p.bn || 0);
+  const END_AT = 5;   /* so viele Personen im Ziel beenden das Rennen */
   const finOf = (p, nAll, g) => progOf(p) >= g || (p.done || 0) >= nAll;
   const fmtT = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   /* Ergebnisliste nur für den Bildschirm der Lehrkraft (nicht am Beamer): Platz wie in der Siegerehrung, richtige Antworten, Punkte, Zeit */
@@ -1227,7 +1228,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
           <details class="add" id="dKi"><summary>Quiz mit KI erstellen</summary><div class="in" id="kiBox"></div></details>
         </div>
         <div class="goal-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px"><label for="goal">Ziel:</label><input type="number" id="goal" min="1" step="1" inputmode="numeric" style="width:5.5em"><span id="goalTxt"></span></div>
-        <p class="hint" style="margin:4px 0 10px">Wer so viele richtig hat, ist im Ziel (mit Aufholbonus zählt eine richtige doppelt). Bis dahin kommen weitere Fragen, höchstens alle. Alle bekommen zuerst dieselben, zufällig ausgewählten Fragen, jede Person in eigener Reihenfolge. Sind alle im Ziel oder ohne Fragen, endet das Quiz und die Siegerehrung startet. Es gewinnt, wer die meisten Punkte hat; bei Gleichstand, wer zuerst im Ziel war.</p>
+        <p class="hint" style="margin:4px 0 10px">Wer so viele richtig hat, ist im Ziel (mit Aufholbonus zählt eine richtige doppelt). Bis dahin kommen weitere Fragen, höchstens alle. Alle bekommen zuerst dieselben, zufällig ausgewählten Fragen, jede Person in eigener Reihenfolge. Sobald 5 Personen im Ziel sind (oder alle fertig), endet das Quiz und die Siegerehrung startet. Es gewinnt, wer die meisten Punkte hat; bei Gleichstand, wer zuerst im Ziel war.</p>
         <label class="check"><input type="checkbox" id="shuf" checked><span>Antworten mischen (die richtige Antwort steht nicht immer an derselben Stelle)</span></label>
         <label class="check"><input type="checkbox" id="bonusNew" checked><span>Aufholbonus (das letzte Drittel bekommt 2 Punkte pro richtiger Antwort, ab 4 Personen)</span></label>
         <div id="err"></div>
@@ -1548,7 +1549,7 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
                 <button class="btn sm ${st.anticheat ? "on" : "ghost"}" id="bAc" type="button">🛡 Anti-Cheat: ${st.anticheat ? "an" : "aus"}</button>
                 <button class="btn sm ${st.bonus ? "on" : "ghost"}" id="bBonus" type="button">Aufholbonus: ${st.bonus ? "an" : "aus"}</button>
               </div>
-              <p class="hint opt-hint"><b>🛡 Anti-Cheat:</b> Über 3 s Fenster/App verlassen = −1 Punkt (Benachrichtigungen &amp; kurzes Neuladen zählen nicht).<br><b>Aufholbonus:</b> Letztes Drittel (ab 4 Personen) bekommt 2 Punkte pro richtiger Antwort.<br><b>Ziel:</b> So viele richtige (Bonus zählt doppelt), bis dahin kommen weitere Fragen, höchstens alle. Sind alle im Ziel oder ohne Fragen, endet das Quiz automatisch. Bei Gleichstand gewinnt, wer zuerst im Ziel war.<br><b>Zeitlimit:</b> Läuft ab „Quiz starten“; bei Gleichstand gewinnt Tempo.</p>
+              <p class="hint opt-hint"><b>🛡 Anti-Cheat:</b> Über 3 s Fenster/App verlassen = −1 Punkt (Benachrichtigungen &amp; kurzes Neuladen zählen nicht).<br><b>Aufholbonus:</b> Letztes Drittel (ab 4 Personen) bekommt 2 Punkte pro richtiger Antwort.<br><b>Ziel:</b> So viele richtige (Bonus zählt doppelt), bis dahin kommen weitere Fragen, höchstens alle. Sobald 5 Personen im Ziel sind (oder alle fertig), endet das Quiz automatisch. Bei Gleichstand gewinnt, wer zuerst im Ziel war.<br><b>Zeitlimit:</b> Läuft ab „Quiz starten“; bei Gleichstand gewinnt Tempo.</p>
             </div>
             <div class="opt-sec">
               <p class="sub-lbl" style="margin:0;padding:0;border:0">Anzeige &amp; Ton</p>
@@ -1602,11 +1603,13 @@ Wie hoch ist der Mount Everest?;8849;2000;11000;m;SCHAETZEN;;Der Mount Everest i
         return rk.slice(top.length).every((p) => p.fin || pts(p) + Math.min(n - progOf(p) + 1, (nAll - p.done) * per) <= third);
       })();
       /* Alle fertig (Ziel erreicht oder alle Fragen beantwortet): Quiz automatisch beenden, die Siegerehrung folgt */
-      if (st.status === "open" && ps.length && ps.every((p) => p.fin) && !autoEnd) {
+      /* Rennen vorbei: 5 Personen im Ziel (END_AT) oder alle fertig */
+      const raceOver = ps.length > 0 && (ps.filter((p) => progOf(p) >= n).length >= END_AT || ps.every((p) => p.fin));
+      if (st.status === "open" && raceOver && !autoEnd) {
         autoEnd = true;
         rpc("quiz_set_status", { p_code: code, p_secret: secret, p_status: "closed" }).then(pull, () => { autoEnd = false; });
       }
-      if (st.status !== "lobby" && (podiumFix || (ps.length && ps.every((p) => p.fin))) && !store.get(`quiz.cerAuto.${code}`)) {
+      if (st.status !== "lobby" && (podiumFix || raceOver) && !store.get(`quiz.cerAuto.${code}`)) {
         store.set(`quiz.cerAuto.${code}`, true);
         setTimeout(() => { if (root.isConnected && location.hash === `#/raum/${code}` && !document.getElementById("qzOv")) openCeremony(lastPs); }, 3500);
       }
