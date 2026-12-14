@@ -77,7 +77,7 @@
       <div class="lane${o.me && String(o.me) === String(p.id) ? " me" : ""}" data-id="${esc(p.id)}" style="--c:${HORSE[p.i % HORSE.length]};--jc:${JOCKEY[(p.i + 3) % JOCKEY.length]};--sc:${SADDLE[(p.i * 3 + 1) % SADDLE.length]}">
         <div class="plate"><b>${p.i + 1}</b><span>${esc(o.hide ? `SuS ${p.i + 1}` : p.nick)}</span><em class="streak"></em></div>
         <div class="dirt"><div class="gate"></div>
-          <div class="mid" aria-hidden="true"></div><div class="goal"></div><div class="dots">${Array.from({ length: n }, () => "<i></i>").join("")}</div>
+          <div class="mid" aria-hidden="true"></div><div class="goal"></div>
           <div class="runner" style="--p:0">
             <svg class="crown" width="21" height="14"><use href="#rh-crown"/></svg>
             <svg class="horse" viewBox="0 0 72 56" width="59" height="46"><use class="fa" href="#rh-a"/><use class="fb" href="#rh-b"/><text class="bib" x="30" y="23.5" text-anchor="middle">${p.i + 1}</text></svg>
@@ -120,7 +120,7 @@
   /* Zieleinlauf: Stempel mit dem aktuellen Platz in der Wertung (wird bei jedem Update nachgeführt), Pferd steigt, Goldstreifen über die Bahn, Feuerwerk und Konfetti, Tribüne jubelt */
   function finish(box, lane, runner, dirt, k, show) {
     const old = dirt.querySelector(".fin-badge"); if (old) old.remove();
-    const b = el(`fin-badge k${Math.min(k, 4)}${show ? "" : " static"}`, dirt, "🏁 Im Ziel");
+    const b = el(`fin-badge k${Math.min(k, 4)}${show ? "" : " static"}`, dirt, `🏁 Platz ${k}`);
     if (!show) return;
     b.style.animationDelay = ".5s";
     runner.classList.add("finish"); setTimeout(() => runner.classList.remove("finish"), 2000);
@@ -136,18 +136,18 @@
      - Stetig, auch ohne richtige Antworten: vis nähert sich mit der Zeit s + CREEP + f · (Abstand zur Spitze).
        f wächst mit dem Abstand von CATCH bis CATCH_MAX, und weit hinten ist der Zug auch schneller (kürzeres τ).
      - Schub: eine richtige Antwort gibt 1 Schritt, hinten bis zu 1 + BOOST Schritte (je nach Abstand), aber nie über die obige Grenze.
-     - Fair: wer mehr echte Punkte hat, liegt immer mindestens GAP vor allen mit weniger Punkten.
+     - Fair: wer mehr echte Punkte hat, liegt immer vorn, je Punkt Unterschied mindestens GAP (bis 2 Punkte).
      Die Feder in tick() macht daraus weiche Bewegung. Der Zustand liegt außerhalb der Bahn (M), weil die Bahn neu gebaut wird. */
-  const SPRING = 1.4, LAG_SPRING = 2.2, CATCH = 0.5, CATCH_MAX = 0.82, CREEP = 0.6, BOOST = 2, DRIFT_TAU = 15000, GAP = 0.3;
+  const SPRING = 1.4, LAG_SPRING = 2.2, CATCH = 0.3, CATCH_MAX = 0.6, CREEP = 0.6, BOOST = 2, DRIFT_TAU = 15000, GAP = 0.45;
   const M = {};
   const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null, calm = () => !!(RM && RM.matches);
   function goalOf(m) {
     if (!m.n) return 0;
-    const g = m.r >= m.n || m.done ? 1 : Math.max(0, Math.min(1, m.vis / m.n));
+    const g = m.T ? Math.max(0, Math.min(1, m.vis / m.T)) : 0;
     m.hi = Math.max(m.hi || 0, g);   /* nie rückwärts */
     return m.hi;
   }
-  function bahn(ps, n, o, lead) {
+  function bahn(ps, n, o, lead, end) {
     const now = Date.now();
     ps.forEach((p) => {
       const s = stp(p);
@@ -160,21 +160,25 @@
         if (m.vis < ceil) m.vis += (ceil - m.vis) * (1 - Math.exp(-Math.min(15000, now - m.dAt) / (DRIFT_TAU * (1 - 0.55 * far))));
         m.vis = Math.max(m.vis, s);
       }
-      m.dAt = now; m.r = s; m.n = n; m.still = !!o.closed; m.lag = s < lead; m.done = n > 0 && p.done >= n;   /* Zielzahl beantwortet = im Ziel */
+      m.dAt = now; m.r = s; m.n = n; m.still = !!o.closed; m.lag = s < lead; m.done = n > 0 && p.done >= n;   /* fertig heißt NICHT im Ziel: die Position hängt nur an den Punkten */
     });
     if (!o.closed) {
       const up = [...ps].sort((a, b) => stp(a) - stp(b));
-      let below = -Infinity;
+      let below = -Infinity, sb = 0;
       for (let i = 0; i < up.length;) {
         const s = stp(up[i]); let top = below;
-        for (; i < up.length && stp(up[i]) === s; i++) { const m = M[up[i].id]; m.vis = Math.max(m.vis, below + GAP); top = Math.max(top, m.vis); }
-        below = top;
+        for (; i < up.length && stp(up[i]) === s; i++) { const m = M[up[i].id]; m.vis = Math.max(m.vis, below + GAP * Math.min(2, s - sb)); top = Math.max(top, m.vis); }
+        below = top; sb = s;
       }
     }
+    /* Bahnlänge T: im Rennen reicht sie bis zur Zielzahl (die Spitze bleibt davor), am Ende (alle fertig oder beendet) bis zur Spitze.
+       Dann läuft das Pferd mit den meisten Punkten ins Ziel und alle anderen rücken im Verhältnis ihrer Punkte nach. */
+    const top = ps.length ? Math.max(...ps.map((p) => M[p.id].vis)) : 0;
+    const T = end ? Math.max(0.001, top) : Math.max(n + 1, top + 0.4);   /* fest, wächst nur mit Aufholbonus über die Zielzahl hinaus */
     ps.forEach((p) => {
       const m = M[p.id], s = stp(p);
-      m.vis = s >= n ? Math.max(m.vis, n) : Math.min(m.vis, n - 0.05);
-      m.lbl = s >= lead ? s : Math.max(s, Math.min(Math.floor(m.vis), lead - 1));   /* Pkt-Anzeige: nie gleich der Spitze ohne echten Gleichstand */
+      m.T = T; m.end = end;
+      m.lbl = s;   /* Pkt-Anzeige: immer die echten Punkte */
     });
   }
   const lbl = (p) => (M[p.id] && M[p.id].lbl != null ? M[p.id].lbl : stp(p));
@@ -194,7 +198,7 @@
       r.style.setProperty("--p", m.x.toFixed(4));
       /* Galopp im Takt der Geschwindigkeit: Beine und Wippen laufen per Phase, nicht in festen CSS-Schritten */
       const hs = r._h || (r._h = { horse: r.querySelector(".horse"), a: r.querySelector(".horse .fa"), b: r.querySelector(".horse .fb") });
-      const sp = Math.abs(m.x - x0) / h, moving = !still && !m.still && !m.done && m.r < m.n && hs.horse;
+      const sp = Math.abs(m.x - x0) / h, moving = !still && hs.horse && (m.end ? sp > 0.01 : !m.still);
       r.classList.toggle("js", !!moving);
       if (!moving) { if (r._on) { hs.horse.style.transform = ""; hs.a.style.opacity = ""; hs.b.style.opacity = ""; r._on = false; } return; }
       r._on = true;
@@ -214,7 +218,7 @@
       lanes.forEach((lane) => {
         const m = M[lane.dataset.id]; if (!m) return;
         const i = sorted.findIndex((x) => x > m.x + 0.004);
-        if (!still && !m.still && m.x > 0.08 && !m.done && m.r < m.n && i >= 0 && sorted[i] - m.x < 0.035) gaps.push([sorted[i] - m.x, lane]);
+        if (!still && !m.still && m.x > 0.08 && !m.end && i >= 0 && sorted[i] - m.x < 0.035) gaps.push([sorted[i] - m.x, lane]);
       });
       const on = new Set(gaps.sort((a, b) => a[0] - b[0]).slice(0, 2).map((g) => g[1]));   /* höchstens zwei zugleich, sonst wird es unruhig */
       lanes.forEach((lane) => { const r = lane.querySelector(".runner"); if (r) r.classList.toggle("draft", on.has(lane)); });
@@ -263,7 +267,8 @@
     box.classList.toggle("detail", det);
     const S = box._s || (box._s = { prev: {}, ok: {}, pen: {}, fin: [], rank: {}, first: true, run: {} });
     const lead0 = ps.length ? Math.max(...ps.map(stp)) : 0;
-    bahn(ps, n, o, lead0);
+    const end = n > 0 && ps.length > 0 && (!!o.closed || ps.every((p) => p.done >= n));   /* Rennen entschieden: beendet oder alle haben die Zielzahl beantwortet */
+    bahn(ps, n, o, lead0, end);
     ps.forEach((p) => {
       const lane = box.querySelector(`.lane[data-id="${CSS.escape(p.id)}"]`); if (!lane) return;
       const runner = lane.querySelector(".runner"), dirt = lane.querySelector(".dirt");
@@ -279,7 +284,6 @@
         ? (pen > 0 ? `${p.ok} ✓ · −${pen}` : `${p.ok} ✓ · ${p.done}`)
         : pen > 0 ? `−${pen}` : "";
       lane.classList.toggle("has-pen", pen > 0);
-      lane.querySelectorAll(".dots i").forEach((d, k) => { d.className = p.r[k] === true ? "ok" : p.r[k] === false ? "no" : ""; });
       if (pen > oldPen && !S.first) {
         const dp = pen - oldPen;
         const pop = el("pop pen", runner, `−${dp}`);
@@ -296,13 +300,8 @@
         box.classList.add("cheer"); clearTimeout(box._cheer); box._cheer = setTimeout(() => box.classList.remove("cheer"), 1400);
       }
       S.ok[p.id] = steps; S.pen[p.id] = pen;
-      if (n > 0 && (steps >= n || p.done >= n) && !S.fin.includes(p.id)) {
-        S.fin.push(p.id); lane.classList.add("win");
-        finish(box, lane, runner, dirt, S.fin.length, !S.first);
-        if (!S.first) toast(box, `${o.hide ? `SuS ${p.i + 1}` : p.nick} ist im Ziel!`);
-      }
       let streak = 0; for (let k = p.r.length - 1; k >= 0; k--) { if (p.r[k] === true) streak++; else if (p.r[k] === false) break; }
-      const st = lane.querySelector(".streak"); st.textContent = det && streak >= 3 ? `Serie ${streak}` : "";
+      const st = lane.querySelector(".streak"); st.textContent = det && streak >= 3 ? `Serie ${streak}` : det && !end && n > 0 && p.done >= n ? "fertig" : "";
     });
     const rk = rank(ps, S.fin), pos = {};
     rk.forEach((p, k) => { pos[p.id] = k; });
@@ -314,6 +313,18 @@
       pl.textContent = stp(p) > 0 && k < 3 ? PLACE[k] : ""; pl.dataset.k = k;
     });
     const nm = (x) => (o.hide ? `SuS ${x.i + 1}` : x.nick);
+    /* Zieleinlauf erst, wenn das Rennen entschieden ist: Platz 3, 2, 1 nacheinander, jeweils mit Stempel und Feuerwerk */
+    if (end && !S.end) {
+      const podium = rk.slice(0, 3).filter((p) => stp(p) > 0);
+      S.fin = podium.map((p) => p.id); S.endAt = Date.now();
+      podium.forEach((p, k) => {
+        const go = () => {
+          const lane = box.querySelector(`.lane[data-id="${CSS.escape(p.id)}"]`); if (!lane) return;
+          lane.classList.add("win"); finish(box, lane, lane.querySelector(".runner"), lane.querySelector(".dirt"), k + 1, !S.first);
+        };
+        if (S.first) go(); else setTimeout(go, 1800 + (podium.length - 1 - k) * 1000);
+      });
+    }
     /* Platz gewonnen: Bahn leuchtet kurz, Platzzahl hüpft */
     if (!S.first) ps.forEach((p) => {
       const a = S.rank[p.id]; if (a === undefined || pos[p.id] >= a || stp(p) <= 0) return;
@@ -323,11 +334,11 @@
     });
     /* Fotofinish: beim ersten Pferd im Ziel oder bei „Quiz beenden“, wenn Platz 1 und 2 höchstens einen Punkt auseinander liegen */
     const close = rk[1] && stp(rk[1]) > 0 && stp(rk[0]) - stp(rk[1]) <= 1;
-    if (!S.first && !S.photo && close && ((o.closed && !S.closed) || (S.fin.length && !S.fin0))) {
+    if (!S.first && !S.photo && close && end && !S.end) {
       S.photo = true;
-      photo(box, rk[0], rk[1], stp(rk[0]) === stp(rk[1]) ? `Gleich viele Punkte: ${nm(rk[0])} war schneller als ${nm(rk[1])}!` : o.closed ? `${nm(rk[0])} gewinnt knapp vor ${nm(rk[1])}!` : `${nm(rk[0])} ist zuerst im Ziel, knapp vor ${nm(rk[1])}!`);
+      photo(box, rk[0], rk[1], stp(rk[0]) === stp(rk[1]) ? `Gleich viele Punkte: ${nm(rk[0])} war schneller als ${nm(rk[1])}!` : `${nm(rk[0])} gewinnt knapp vor ${nm(rk[1])}!`);
     }
-    S.closed = !!o.closed; S.fin0 = S.fin.length > 0;
+    S.end = end;
     /* Schlussspurt: Spitze bei 80 % der Fragen oder letzte Minute */
     const lead1 = rk.length ? stp(rk[0]) : 0;
     const fin = !o.closed && n > 0 && lead1 > 0 && (lead1 >= 0.8 * n || (o.left != null && o.left > 0 && o.left <= 60));
@@ -339,7 +350,10 @@
     }
     /* Stempel im Ziel zeigen den Platz in der Wertung (Punkte, bei Gleichstand wer zuerst im Ziel war), wie bei der Siegerehrung */
     S.fin.forEach((id) => {
-      const b = box.querySelector(`.lane[data-id="${CSS.escape(id)}"] .fin-badge`); if (!b || pos[id] == null) return;
+      const lane = box.querySelector(`.lane[data-id="${CSS.escape(id)}"]`); if (!lane || pos[id] == null) return;
+      let b = lane.querySelector(".fin-badge");
+      if (!b && Date.now() - (S.endAt || 0) > 5000) { lane.classList.add("win"); b = el(`fin-badge k${Math.min(pos[id] + 1, 4)} static`, lane.querySelector(".dirt"), ""); }   /* Bahn neu gebaut: Stempel ohne Feier wieder anbringen */
+      if (!b) return;
       const k = pos[id] + 1, t = `🏁 Platz ${k}`;
       if (b.textContent !== t) { b.textContent = t; b.classList.remove("k1", "k2", "k3", "k4"); b.classList.add(`k${Math.min(k, 4)}`); }
     });
