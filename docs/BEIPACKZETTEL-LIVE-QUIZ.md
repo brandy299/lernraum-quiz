@@ -276,18 +276,10 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 
 - **Ziel = richtige Antworten:** „Ziel“ heißt jetzt: so viele **richtige** Antworten. Wer z. B. bei Ziel 10 nach 10 Fragen erst 7 richtig hat, bekommt weitere Fragen, bis 10 richtig sind, höchstens alle Fragen des Quiz (z. B. 15). Mit Aufholbonus zählt eine richtige Antwort doppelt, wie bei den Punkten.
 - **Automatisches Ende:** Sobald alle fertig sind (Ziel erreicht oder alle Fragen beantwortet), beendet das Quiz sich selbst und die Siegerehrung startet. Wer alle Fragen beantwortet und das Ziel nicht erreicht hat, steht in der Ergebnisliste mit „alle Fragen beantwortet, Ziel nicht erreicht“.
-- **Mehr Zeit je Frage:** Die Antworten erscheinen nacheinander (gut 1 Sekunde). Nach dem Antworten kommt ein Stempel „RICHTIG! +1“ (mit Bonus „+2 ★“) oder „LEIDER FALSCH“. „Weiter“ füllt sich und ist erst nach etwa 2,5 Sekunden (richtig) bzw. 3,5 Sekunden (falsch) klickbar. So bleibt Zeit für Erklärung und richtige Lösung. Bei einem Zeitlimit zählt diese Pause mit.
+- **Stempel:** Nach dem Antworten kommt ein Stempel „RICHTIG! +1“ (mit Bonus „+2 ★“) oder „LEIDER FALSCH“. Die anfängliche Wartezeit gibt es nicht mehr, siehe „Keine Wartezeit mehr je Frage“.
 - **Für Yannik:** Neue SQL-Funktion `quiz_fin`; `quiz_answer`, `quiz_penalize` und `quiz_ft` wurden angepasst. Bitte `supabase/quiz.sql` einmal ausführen. Bis dahin endet ein Lernender weiterhin nach der eingestellten Zahl von Fragen.
 
 ![Ergebnisliste: alle im Ziel, eine Person ohne Ziel nach allen Fragen](img/52-ziel-richtige-auto-ende.jpg)
-
-## Lesezeit und längere Pause je Frage (neu, 14.12.2026)
-
-- **Lesezeit:** Bei jeder neuen Frage erscheint zuerst nur der Fragetext. Danach kommen die Antworten nacheinander dazu. Die Lesezeit richtet sich nach der Länge der Frage: 3 Sekunden bei kurzen, bis 8 Sekunden bei langen Fragen. Es gibt keinen Ladebalken.
-- **Pause nach der Antwort:** Zuerst kommt der Stempel, dann galoppiert das eigene Pferd ein Stück nach vorn (richtig) oder stolpert (falsch). Danach blendet die Erklärung ein, zuletzt erscheint „Weiter“. Die Pause richtet sich nach der Länge der Erklärung: 6,5 bis 12 Sekunden, bei falscher Antwort 2,5 Sekunden mehr für die richtige Lösung.
-- **Wirkung:** Pro Frage kommen etwa 10 bis 12 Sekunden dazu. Ein Quiz mit 10 Fragen dauert so ungefähr doppelt so lange wie vorher. Bei einem Zeitlimit zählen Lesezeit und Pause mit.
-
-![Rückmeldung nach einer richtigen Antwort mit Pferd und Stempel](img/53-lesezeit-pause.jpg)
 
 ## Platzierung am Beamer ausblenden (neu, 14.12.2026)
 
@@ -303,6 +295,13 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 - Die Zahl 5 steht im Code als `END_AT` in `quiz.js`.
 
 ![Siegerehrung startet automatisch, sobald 5 Personen im Ziel sind](img/55-ende-nach-5.jpg)
+
+## Keine Wartezeit mehr je Frage (neu, 20.12.2026)
+
+- Frage und Antworten erscheinen sofort zusammen. Nach der Antwort ist „Weiter“ gleich klickbar. Die Lesezeit und die Pause vom 14.12.2026 sind wieder entfernt, jede Person bestimmt ihr Tempo selbst.
+- Geblieben sind der Stempel und das eigene Pferd, das nach vorn galoppiert (richtig) oder stolpert (falsch). Beides läuft nebenbei und hält niemanden auf.
+
+![Rückmeldung nach einer richtigen Antwort, „Weiter“ ist sofort da](img/56-ohne-wartezeit.jpg)
 
 ## Für die Technik (Wartung)
 
