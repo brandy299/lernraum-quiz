@@ -290,7 +290,7 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 
 ## Rennen endet nach 5 Personen im Ziel (neu, 14.12.2026)
 
-- Sobald **5 Personen im Ziel** sind, endet das Quiz automatisch und die Siegerehrung startet. Wer noch unterwegs ist, kann danach nicht mehr antworten.
+- **Seit 20.12.2026 einstellbar**, siehe „Rennende einstellbar“. Voreinstellung: Sobald **5 Personen im Ziel** sind, endet das Quiz automatisch und die Siegerehrung startet. Wer noch unterwegs ist, kann danach nicht mehr antworten.
 - Sind weniger als 5 Personen im Raum, endet das Quiz wie bisher, wenn alle fertig sind (Ziel erreicht oder alle Fragen beantwortet).
 - Die Zahl 5 steht im Code als `END_AT` in `quiz.js`.
 
@@ -302,6 +302,16 @@ Damit das Rennen knapper wirkt, holen hintere Pferde unbemerkt auf:
 - Geblieben sind der Stempel und das eigene Pferd, das nach vorn galoppiert (richtig) oder stolpert (falsch). Beides läuft nebenbei und hält niemanden auf.
 
 ![Rückmeldung nach einer richtigen Antwort, „Weiter“ ist sofort da](img/56-ohne-wartezeit.jpg)
+
+## Rennende einstellbar (neu, 20.12.2026)
+
+- Im Warteraum unter **Einstellungen** gibt es „Rennen endet, wenn“: **3 Personen im Ziel sind**, **5 Personen im Ziel sind** (Voreinstellung), **die Hälfte im Ziel ist** oder **alle fertig sind**.
+- Danach ist für alle Schluss und die Siegerehrung startet. Sind vorher alle fertig, endet das Rennen sofort.
+- Bei „alle fertig“ wartet das Quiz auch auf Personen, die nicht mehr antworten (z. B. Handy aus). Dann auf „Quiz beenden“ tippen.
+- Die Siegerehrung startet während des Rennens nicht mehr von allein, nur weil die ersten drei Plätze schon feststehen. Sie kommt erst, wenn das Rennen vorbei ist.
+- Die Auswahl merkt sich das Gerät der Lehrkraft, sie gilt auch beim nächsten Quiz.
+
+![Einstellungen im Warteraum mit „Rennen endet, wenn“](img/57-rennende-einstellbar.jpg)
 
 ## Für die Technik (Wartung)
 
